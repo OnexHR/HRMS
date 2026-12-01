@@ -10,8 +10,9 @@ async function start() {
       await connectDatabase()
       console.log('MongoDB connected')
     } catch (error) {
-      console.warn(`MongoDB unavailable: ${error.message}`)
-      console.warn('Starting API without a database connection')
+      if (env.nodeEnv === 'production') throw error
+      console.warn(`MongoDB connection failed: ${error.message}`)
+      console.warn('Starting the API without a database connection (development only).')
     }
   } else {
     console.warn('MONGODB_URI is not set; starting without a database connection')
