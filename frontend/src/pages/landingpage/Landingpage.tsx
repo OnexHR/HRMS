@@ -144,6 +144,8 @@ export default function Landingpage() {
 
       sessionStorage.setItem("hrms.demo.accessToken", accessToken);
       sessionStorage.setItem("hrms.demo.user", JSON.stringify(user));
+      localStorage.setItem("employeeToken", accessToken);
+      localStorage.setItem("token", accessToken);
       setPassword("");
       navigate(roleRoutes[user.role]);
     } catch (error) {

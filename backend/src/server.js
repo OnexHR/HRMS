@@ -6,8 +6,13 @@ let server
 
 async function start() {
   if (env.mongodbUri) {
-    await connectDatabase()
-    console.log('MongoDB connected')
+    try {
+      await connectDatabase()
+      console.log('MongoDB connected')
+    } catch (error) {
+      console.warn(`MongoDB unavailable: ${error.message}`)
+      console.warn('Starting API without a database connection')
+    }
   } else {
     console.warn('MONGODB_URI is not set; starting without a database connection')
   }

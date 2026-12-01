@@ -14,7 +14,7 @@ export const env = {
   mongodbUri: process.env.MONGODB_URI ?? '',
   otpProvider: process.env.OTP_PROVIDER ?? '',
   jwtSecret: process.env.JWT_SECRET ?? '',
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1h',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? process.env.EMPLOYEE_JWT_EXPIRES_IN ?? '1h',
   demoAccounts,
   demoAuthEnabled:
     process.env.NODE_ENV !== 'production' &&
