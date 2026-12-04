@@ -10,7 +10,7 @@ import LeavePolicySummary from "./LeavePolicySummary";
 const LeaveManagement: React.FC = () => {
   return (
     <div className="space-y-6">
-      <div>
+      <div className="admin-page-banner">
         <h1 className="text-2xl font-bold text-slate-800">
           Leave Management
         </h1>
@@ -25,12 +25,12 @@ const LeaveManagement: React.FC = () => {
 
       <EmployeeLeaveRequests />
 
-      <LeaveHistory />
-
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <TeamLeaveOverview />
         <RecentLeaveActivity />
       </div>
+
+      <LeaveHistory />
 
       <LeavePolicySummary />
     </div>

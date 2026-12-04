@@ -9,7 +9,7 @@ import PostJobForm from "./PostJobForm";
 const RecruitmentHiring: React.FC = () => {
   return (
     <div className="space-y-6">
-      <div>
+      <div className="admin-page-banner">
         <h1 className="text-2xl font-bold text-slate-800">
           Recruitment & Hiring
         </h1>

@@ -6,8 +6,8 @@ import {
   Upload,
   Trash2,
   RefreshCw,
-  FileSpreadsheet,
 } from "lucide-react";
+import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 
 const DataManagement: React.FC = () => {
   const [autoBackup, setAutoBackup] = useState(true);
@@ -35,7 +35,7 @@ const DataManagement: React.FC = () => {
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-5 flex items-center gap-3">
         <Database className="h-7 w-7 text-blue-600" />
         <div>
@@ -48,8 +48,8 @@ const DataManagement: React.FC = () => {
         </div>
       </div>
 
-      <div className="space-y-5">
-        <div className="rounded-lg border border-slate-200 p-4">
+      <div className="flex flex-1 flex-col justify-between gap-5">
+        <div className="rounded-lg border border-slate-300 p-5">
           <div className="flex items-center gap-3">
             <RefreshCw className="text-blue-600" size={21} />
             <div>
@@ -80,15 +80,17 @@ const DataManagement: React.FC = () => {
               <label className="mb-2 block text-xs font-medium text-slate-600">
                 Backup Frequency
               </label>
-              <select
+              <StyledSelect
                 value={backupFrequency}
-                onChange={(e) => setBackupFrequency(e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500 sm:w-56"
-              >
-                <option>Daily</option>
-                <option>Weekly</option>
-                <option>Monthly</option>
-              </select>
+                onChange={setBackupFrequency}
+                options={[
+                  { value: "Daily", label: "Daily" },
+                  { value: "Weekly", label: "Weekly" },
+                  { value: "Monthly", label: "Monthly" },
+                ]}
+                ariaLabel="Backup frequency"
+                triggerClassName="!rounded-lg !border-slate-300 !py-2.5 !pl-3 !pr-10 !text-sm !font-medium !shadow-none"
+              />
             </div>
           )}
 
@@ -101,7 +103,7 @@ const DataManagement: React.FC = () => {
           <button
             type="button"
             onClick={handleExport}
-            className="flex items-center gap-3 rounded-lg border border-slate-200 p-4 text-left transition hover:bg-slate-50"
+            className="flex items-center gap-3 rounded-lg border border-slate-300 p-5 text-left transition hover:bg-slate-50"
           >
             <Download className="text-green-600" size={22} />
             <div>
@@ -117,7 +119,7 @@ const DataManagement: React.FC = () => {
           <button
             type="button"
             onClick={() => alert("Data import is not connected yet.")}
-            className="flex items-center gap-3 rounded-lg border border-slate-200 p-4 text-left transition hover:bg-slate-50"
+            className="flex items-center gap-3 rounded-lg border border-slate-300 p-5 text-left transition hover:bg-slate-50"
           >
             <Upload className="text-blue-600" size={22} />
             <div>
@@ -131,20 +133,7 @@ const DataManagement: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex items-start gap-3 rounded-lg bg-blue-50 p-4">
-          <FileSpreadsheet className="mt-0.5 text-blue-600" size={20} />
-          <div>
-            <p className="text-sm font-semibold text-blue-800">
-              Data Export Information
-            </p>
-            <p className="mt-1 text-xs text-blue-700">
-              The export currently downloads demonstration employee records.
-              It is not connected to your database.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-red-100 p-4">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-red-200 p-5">
           <div className="flex items-center gap-2">
             <Trash2 className="text-red-500" size={20} />
             <div>

@@ -5,14 +5,12 @@ import {
   Moon,
   Mail,
   Database,
-  Users,
 } from "lucide-react";
 
 const initialPreferences = [
   { label: "Enable Dark Mode", enabled: true, icon: Moon },
   { label: "Enable Email Notifications", enabled: true, icon: Mail },
   { label: "Auto Backup Data", enabled: true, icon: Database },
-  { label: "Allow Employee Self-Update", enabled: false, icon: Users },
 ];
 
 const SystemPreferences: React.FC = () => {

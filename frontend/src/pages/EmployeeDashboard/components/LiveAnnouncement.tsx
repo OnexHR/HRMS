@@ -1,6 +1,7 @@
 import React from "react";
 import { CalendarDays, Clock3, Megaphone } from "lucide-react";
 import type { Announcement } from "./AllAnnouncement";
+import AnnouncementReactions from "../../../components/AnnouncementReactions";
 
 const formatDate = (value?: string | null) => {
   if (!value) return "-";
@@ -36,39 +37,45 @@ const LiveAnnouncement: React.FC<{ announcement?: Announcement | null; loading?:
             <p className="text-[16px] font-medium text-[#14226B]">There is no current announcement right now.</p>
           </div>
         ) : (
-          <div className="relative flex min-h-[132px] items-center gap-6">
-            {/* Illustration */}
-            <div className="flex h-[132px] w-[160px] shrink-0 items-center justify-center border-r border-blue-200 pr-6">
-              <span className="flex h-[132px] w-[132px] items-center justify-center rounded-full bg-[#D3E0FF]">
-                <Megaphone size={64} strokeWidth={1.8} className="-rotate-12 fill-[#2F6BFF] text-[#1D4ED8]" />
-              </span>
-            </div>
-
-            {/* Details */}
-            <div className="min-w-0 flex-1 self-center">
-              <span className="inline-block rounded-full bg-[#4C8DFF] px-3.5 py-1 text-[13px] font-bold text-white">
-                Current
-              </span>
-
-              <h3 className="mt-2 text-[22px] font-extrabold leading-tight text-[#14226B]">
-                {announcement.title}
-              </h3>
-
-              <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-[15px] leading-relaxed text-[#1E2A63]">
-                {announcement.message}
-              </p>
-
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-medium text-[#14226B]">
-                <span className="flex items-center gap-2">
-                  <CalendarDays size={16} />
-                  Published: {formatDate(announcement.publishedAt)}
-                </span>
-                <span className="text-gray-400">|</span>
-                <span className="flex items-center gap-2">
-                  <Clock3 size={16} />
-                  Expires: {formatDate(announcement.expiresAt)}
+          <div className="relative">
+            <div className="flex min-h-[132px] items-center gap-6">
+              <div className="flex h-[132px] w-[160px] shrink-0 items-center justify-center border-r border-blue-200 pr-6">
+                <span className="flex h-[132px] w-[132px] items-center justify-center rounded-full bg-[#D3E0FF]">
+                  <Megaphone size={64} strokeWidth={1.8} className="-rotate-12 fill-[#2F6BFF] text-[#1D4ED8]" />
                 </span>
               </div>
+
+              <div className="min-w-0 flex-1 self-center">
+                <span className="inline-block rounded-full bg-[#4C8DFF] px-3.5 py-1 text-[13px] font-bold text-white">
+                  Current
+                </span>
+
+                <h3 className="mt-2 text-[22px] font-extrabold leading-tight text-[#14226B]">
+                  {announcement.title}
+                </h3>
+
+                <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-[15px] leading-relaxed text-[#1E2A63]">
+                  {announcement.message}
+                </p>
+
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-medium text-[#14226B]">
+                  <span className="flex items-center gap-2">
+                    <CalendarDays size={16} />
+                    Published: {formatDate(announcement.publishedAt)}
+                  </span>
+                  <span className="text-gray-400">|</span>
+                  <span className="flex items-center gap-2">
+                    <Clock3 size={16} />
+                    Expires: {formatDate(announcement.expiresAt)}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="mt-4">
+              <AnnouncementReactions
+                announcement={announcement}
+                mode="employee"
+              />
             </div>
           </div>
         )}

@@ -1,0 +1,201 @@
+import React from "react";
+import { Check, Search, UsersRound } from "lucide-react";
+import AttendanceCalendar, { type AttendanceCalendarPerson } from "./AttendanceCalendar";
+import { INITIAL_EMPLOYEES, INITIAL_MANAGERS, type Employee, type Manager } from "../directoryData";
+
+type SelectablePerson = AttendanceCalendarPerson & {
+  image: string;
+  department: string;
+};
+
+const toSelectablePerson = (person: Employee | Manager): SelectablePerson => ({
+  employeeCode: person.employeeCode,
+  name: person.name,
+  role: person.type === "manager" ? "Manager" : "Employee",
+  image: person.image,
+  department: person.department,
+});
+
+const managers = INITIAL_MANAGERS.map(toSelectablePerson);
+const employees = INITIAL_EMPLOYEES.map(toSelectablePerson);
+
+const PersonButton: React.FC<{
+  person: SelectablePerson;
+  selected: boolean;
+  onClick: () => void;
+}> = ({ person, selected, onClick }) => (
+  <button
+    type="button"
+    aria-pressed={selected}
+    onClick={onClick}
+    className={`group relative flex h-16 w-full shrink-0 items-center gap-2.5 rounded-xl border px-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+      selected
+        ? "border-[#C9D8FF] bg-gradient-to-r from-[#EDF3FF] to-white text-[#14226B] shadow-[0_6px_18px_rgba(37,70,170,0.10)]"
+        : "border-transparent text-slate-700 hover:border-blue-100 hover:bg-blue-50/60"
+    }`}
+  >
+    {selected && (
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-1 rounded-l-xl bg-gradient-to-b from-[#0B1F4D] to-[#1D5BFF]"
+      />
+    )}
+    <img
+      src={person.image}
+      alt=""
+      className={`h-9 w-9 shrink-0 rounded-full border-2 object-cover ${
+        selected ? "border-blue-200" : "border-slate-100"
+      }`}
+    />
+    <span className="min-w-0 flex-1">
+      <span className="block truncate text-sm font-semibold leading-5">{person.name}</span>
+      <span className="mt-0.5 block truncate text-[11px] text-slate-500">{person.department}</span>
+    </span>
+    {selected ? (
+      <span className="employee-primary-action flex h-5 w-5 shrink-0 items-center justify-center rounded-full">
+        <Check size={12} />
+      </span>
+    ) : (
+      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500 group-hover:bg-white group-hover:text-blue-700">
+        {person.employeeCode}
+      </span>
+    )}
+  </button>
+);
+
+const PeoplePanel: React.FC<{
+  title: "Managers" | "Employees";
+  people: SelectablePerson[];
+  selectedPerson?: SelectablePerson;
+  onSelect: (person: SelectablePerson) => void;
+}> = ({ title, people, selectedPerson, onSelect }) => (
+  <nav aria-label={title} className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="mb-2 flex items-center justify-between gap-2 px-1">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8EEFF] text-[#1D4ED8]">
+          <UsersRound size={18} />
+        </span>
+        <div className="min-w-0">
+          <h2 className="truncate text-base font-bold text-blue-950">{title}</h2>
+          <p className="mt-0.5 truncate text-[11px] text-slate-500">Choose to see attendance</p>
+        </div>
+      </div>
+      <span className="shrink-0 rounded-full bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+        {people.length}
+      </span>
+    </div>
+    <PeopleSearchList
+      title={title}
+      people={people}
+      selectedPerson={selectedPerson}
+      onSelect={onSelect}
+    />
+  </nav>
+);
+
+const PeopleSearchList: React.FC<{
+  title: "Managers" | "Employees";
+  people: SelectablePerson[];
+  selectedPerson?: SelectablePerson;
+  onSelect: (person: SelectablePerson) => void;
+}> = ({ title, people, selectedPerson, onSelect }) => {
+  const [query, setQuery] = React.useState("");
+  const filteredPeople = people.filter((person) => {
+    const search = query.trim().toLowerCase();
+    return (
+      !search ||
+      person.name.toLowerCase().includes(search) ||
+      person.employeeCode.toLowerCase().includes(search) ||
+      person.department.toLowerCase().includes(search)
+    );
+  });
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <label className="relative mb-2 block">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={`Search ${title.toLowerCase()}...`}
+          aria-label={`Search ${title.toLowerCase()}`}
+          className="h-10 w-full rounded-xl border border-blue-100 bg-[#F8FAFF] pl-9 pr-3 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-4 focus:ring-blue-50"
+        />
+      </label>
+      {people.length > 0 ? (
+        <div className="flex min-h-0 max-h-[422px] flex-1 flex-col overflow-hidden rounded-xl bg-[#F8FAFF] p-1">
+          <ul className="attendance-scrollbar min-h-0 max-h-[414px] flex-1 space-y-1 overflow-y-auto rounded-lg p-1">
+            {filteredPeople.map((person) => {
+              const isSelected =
+                selectedPerson?.role === person.role &&
+                selectedPerson.employeeCode === person.employeeCode;
+              return (
+                <li key={`${person.role}-${person.employeeCode}`}>
+                  <PersonButton
+                    person={person}
+                    selected={isSelected}
+                    onClick={() => onSelect(person)}
+                  />
+                </li>
+              );
+            })}
+            {filteredPeople.length === 0 && (
+              <li className="rounded-xl border border-dashed border-slate-200 px-3 py-8 text-center text-xs text-slate-500">
+                No matches found.
+              </li>
+            )}
+          </ul>
+        </div>
+      ) : (
+        <p className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 px-3 py-8 text-center text-sm text-slate-500">
+          No {title.toLowerCase()} available.
+        </p>
+      )}
+    </div>
+  );
+};
+
+const ManagerAttendanceOverview: React.FC = () => {
+  const [selectedPerson, setSelectedPerson] = React.useState<SelectablePerson | undefined>();
+
+  return (
+    <div className="grid w-full min-w-0 grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,2.2fr)_minmax(400px,0.8fr)]">
+      <section className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#DCE6FF] bg-white shadow-[0_12px_30px_rgba(37,70,170,0.10)]">
+        <div className="flex items-center gap-3 p-5">
+          <UsersRound className="h-6 w-6 shrink-0 text-blue-600" />
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Select a Person</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Choose a manager or employee to view their attendance calendar
+            </p>
+          </div>
+        </div>
+        <div className="grid min-h-0 flex-1 gap-4 p-4 md:grid-cols-2">
+          <div className="flex min-h-0 flex-col rounded-2xl bg-[#EAF0FF] p-2">
+            <PeoplePanel
+              title="Managers"
+              people={managers}
+              selectedPerson={selectedPerson}
+              onSelect={setSelectedPerson}
+            />
+          </div>
+          <div className="flex min-h-0 flex-col rounded-2xl bg-[#EAF0FF] p-2">
+            <PeoplePanel
+              title="Employees"
+              people={employees}
+              selectedPerson={selectedPerson}
+              onSelect={setSelectedPerson}
+            />
+          </div>
+        </div>
+      </section>
+      <AttendanceCalendar person={selectedPerson} />
+    </div>
+  );
+};
+
+export default ManagerAttendanceOverview;

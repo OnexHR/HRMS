@@ -84,7 +84,7 @@ const AdminDashboard: React.FC = () => {
   const isActive = (path: string) => location.pathname.startsWith(path)
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-soft-green via-cream to-soft-coral">
+    <div className="admin-shell flex min-h-screen bg-gradient-to-br from-soft-green via-cream to-soft-coral">
       {/* Sidebar overlay for mobile */}
       {sidebarOpen && (
         <div

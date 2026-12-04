@@ -1,122 +1,708 @@
-import React, { useState } from "react";
-import { ClipboardList, Search, Filter } from "lucide-react";
+import React from 'react'
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Search, UsersRound } from 'lucide-react'
+import attendanceApi, {
+  attendanceErrorMessage,
+  isAttendanceStorageUnavailable,
+  type AttendanceRecord,
+  type AttendanceStatus,
+} from '../../../lib/attendanceApi'
+import {
+  readLocalAttendanceRecords,
+  writeLocalAttendanceRecord,
+} from '../../../lib/localAttendanceStorage'
+import StyledSelect from '../../EmployeeDashboard/components/StyledSelect'
+import { INITIAL_EMPLOYEES, INITIAL_MANAGERS } from '../directoryData'
 
-const records = [
-  { id: "EMP001", name: "Rahul Sharma", department: "Engineering", checkIn: "09:02 AM", checkOut: "06:05 PM", hours: "9h 03m", status: "Present" },
-  { id: "EMP002", name: "Priya Verma", department: "HR", checkIn: "09:25 AM", checkOut: "06:10 PM", hours: "8h 45m", status: "Late" },
-  { id: "EMP003", name: "Amit Singh", department: "Finance", checkIn: "--", checkOut: "--", hours: "--", status: "Absent" },
-  { id: "EMP004", name: "Neha Gupta", department: "Marketing", checkIn: "08:55 AM", checkOut: "05:55 PM", hours: "9h 00m", status: "Present" },
-  { id: "EMP005", name: "Karan Mehta", department: "Engineering", checkIn: "09:10 AM", checkOut: "06:00 PM", hours: "8h 50m", status: "Late" },
-];
+type AttendancePerson = {
+  employeeCode: string
+  name: string
+  department: string
+  image: string
+  role: 'employee' | 'manager'
+}
+type CalendarDay = { day: number; inMonth: boolean }
+type DisplayStatus = AttendanceStatus | 'none'
 
-const AttendanceRecords: React.FC = () => {
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
+const people: AttendancePerson[] = [
+  ...INITIAL_MANAGERS.map((person) => ({
+    employeeCode: person.employeeCode,
+    name: person.name,
+    department: person.department,
+    image: person.image,
+    role: 'manager' as const,
+  })),
+  ...INITIAL_EMPLOYEES.map((person) => ({
+    employeeCode: person.employeeCode,
+    name: person.name,
+    department: person.department,
+    image: person.image,
+    role: 'employee' as const,
+  })),
+]
 
-  const filteredRecords = records.filter((record) => {
-    const matchesSearch =
-      record.name.toLowerCase().includes(search.toLowerCase()) ||
-      record.id.toLowerCase().includes(search.toLowerCase());
+const manualAttendanceOptions = [
+  {
+    value: 'present',
+    status: 'present',
+    overtime: false,
+    label: 'Present',
+    dot: 'bg-green-500',
+    marker: 'bg-green-100',
+  },
+  {
+    value: 'late',
+    status: 'late',
+    overtime: false,
+    label: 'Late',
+    dot: 'bg-orange-500',
+    marker: 'bg-orange-100',
+  },
+  {
+    value: 'half_day',
+    status: 'half_day',
+    overtime: false,
+    label: 'Half Day',
+    dot: 'bg-yellow-400',
+    marker: 'bg-yellow-100',
+  },
+  {
+    value: 'leave',
+    status: 'leave',
+    overtime: false,
+    label: 'Leave',
+    dot: 'bg-blue-500',
+    marker: 'bg-blue-100',
+  },
+  {
+    value: 'absent',
+    status: 'absent',
+    overtime: false,
+    label: 'Absent',
+    dot: 'bg-red-500',
+    marker: 'bg-red-100',
+  },
+  {
+    value: 'present_overtime',
+    status: 'present',
+    overtime: true,
+    label: 'Present + Overtime',
+    dot: 'bg-green-500',
+    marker: 'border-2 border-green-400 bg-white',
+  },
+  {
+    value: 'late_overtime',
+    status: 'late',
+    overtime: true,
+    label: 'Late + Overtime',
+    dot: 'bg-orange-500',
+    marker: 'border-2 border-orange-400 bg-white',
+  },
+  {
+    value: 'half_day_overtime',
+    status: 'half_day',
+    overtime: true,
+    label: 'Half Day + Overtime',
+    dot: 'bg-yellow-400',
+    marker: 'border-2 border-yellow-400 bg-white',
+  },
+  {
+    value: 'leave_overtime',
+    status: 'leave',
+    overtime: true,
+    label: 'Leave + Overtime',
+    dot: 'bg-blue-500',
+    marker: 'border-2 border-blue-400 bg-white',
+  },
+  {
+    value: 'absent_overtime',
+    status: 'absent',
+    overtime: true,
+    label: 'Absent + Overtime',
+    dot: 'bg-red-500',
+    marker: 'border-2 border-red-400 bg-white',
+  },
+] as const
 
-    const matchesStatus =
-      statusFilter === "All" || record.status === statusFilter;
+type ManualAttendanceSelection = (typeof manualAttendanceOptions)[number]['value'] | ''
 
-    return matchesSearch && matchesStatus;
-  });
+const manualStatusOptions = manualAttendanceOptions.map(({ value, label }) => ({ value, label }))
+const attendanceLegend = [
+  ...manualAttendanceOptions,
+  { label: 'No record', dot: 'bg-slate-300', marker: 'bg-slate-100' },
+]
+
+const statusColor: Record<DisplayStatus, { dot: string; badge: string; ring: string }> = {
+  present: { dot: 'bg-green-500', badge: 'bg-green-100 text-green-700', ring: 'border-green-400' },
+  late: { dot: 'bg-orange-500', badge: 'bg-orange-100 text-orange-700', ring: 'border-orange-400' },
+  half_day: {
+    dot: 'bg-yellow-400',
+    badge: 'bg-yellow-100 text-yellow-700',
+    ring: 'border-yellow-400',
+  },
+  leave: { dot: 'bg-blue-500', badge: 'bg-blue-100 text-blue-700', ring: 'border-blue-400' },
+  absent: { dot: 'bg-red-500', badge: 'bg-red-100 text-red-700', ring: 'border-red-400' },
+  on_break: { dot: 'bg-amber-500', badge: 'bg-amber-100 text-amber-700', ring: 'border-amber-400' },
+  on_call: {
+    dot: 'bg-violet-500',
+    badge: 'bg-violet-100 text-violet-700',
+    ring: 'border-violet-400',
+  },
+  none: { dot: 'bg-slate-300', badge: 'bg-slate-100 text-slate-600', ring: 'border-slate-300' },
+}
+
+const recordOption = (record: AttendanceRecord | undefined) => {
+  if (!record) return undefined
+  const overtime = record.manualOvertime ?? record.overtimeMinutes > 0
+  return manualAttendanceOptions.find(
+    (option) => option.status === record.status && option.overtime === overtime,
+  )
+}
+
+const dayKey = (year: number, month: number, day: number) =>
+  `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+
+const displayStatus = (status: AttendanceStatus | undefined): DisplayStatus => status ?? 'none'
+
+const formatStatus = (status: string) =>
+  status.replace('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+
+const PersonRow: React.FC<{
+  person: AttendancePerson
+  selected: boolean
+  onSelect: () => void
+}> = ({ person, selected, onSelect }) => (
+  <button
+    type="button"
+    aria-pressed={selected}
+    onClick={onSelect}
+    className={`group flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+      selected
+        ? 'border-[#C9D8FF] bg-gradient-to-r from-[#EDF3FF] to-white shadow-[0_6px_18px_rgba(37,70,170,0.10)]'
+        : 'border-transparent hover:border-blue-100 hover:bg-white'
+    }`}
+  >
+    <img
+      src={person.image}
+      alt=""
+      className="h-10 w-10 shrink-0 rounded-full border-2 border-blue-100 object-cover"
+    />
+    <span className="min-w-0 flex-1">
+      <span className="block truncate text-sm font-semibold text-[#14226B]">{person.name}</span>
+      <span className="mt-0.5 block truncate text-[11px] text-slate-500">
+        {person.role === 'manager' ? 'Manager' : person.department} · {person.employeeCode}
+      </span>
+    </span>
+    {selected ? (
+      <span className="employee-primary-action flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white">
+        <Check size={13} />
+      </span>
+    ) : (
+      <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500 group-hover:bg-blue-50 group-hover:text-blue-700">
+        {person.role === 'manager' ? 'Manager' : 'Employee'}
+      </span>
+    )}
+  </button>
+)
+
+const ManualAttendancePanel: React.FC = () => {
+  const [selectedPerson, setSelectedPerson] = React.useState<AttendancePerson>()
+  const [search, setSearch] = React.useState('')
+  const [currentDate, setCurrentDate] = React.useState(() => new Date())
+  const [selectedDate, setSelectedDate] = React.useState('')
+  const [records, setRecords] = React.useState<Record<string, AttendanceRecord>>({})
+  const [status, setStatus] = React.useState<ManualAttendanceSelection>('')
+  const [loading, setLoading] = React.useState(false)
+  const [saving, setSaving] = React.useState(false)
+  const [loadError, setLoadError] = React.useState('')
+  const [saveError, setSaveError] = React.useState('')
+  const [savedMessage, setSavedMessage] = React.useState('')
+  const year = currentDate.getFullYear()
+  const month = currentDate.getMonth()
+  const searchTerm = search.trim().toLowerCase()
+  const filteredPeople = people.filter((person) =>
+    `${person.name} ${person.employeeCode} ${person.department} ${person.role}`
+      .toLowerCase()
+      .includes(searchTerm),
+  )
+  const firstDay = new Date(year, month, 1).getDay()
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const calendarDays: CalendarDay[] = Array.from(
+    {
+      length: Math.ceil((firstDay + daysInMonth) / 7) * 7,
+    },
+    (_, index) => {
+      const day = index - firstDay + 1
+      if (day < 1) return { day: new Date(year, month, 0).getDate() + day, inMonth: false }
+      if (day > daysInMonth) return { day: day - daysInMonth, inMonth: false }
+      return { day, inMonth: true }
+    },
+  )
+  const monthLabel = new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+  }).format(currentDate)
+  const selectedRecord = records[selectedDate]
+  const canEditAttendance = Boolean(selectedPerson && selectedDate)
+  const currentStatusOption = recordOption(selectedRecord)
+  const statusSelection = status || currentStatusOption?.value || ''
+  const selectedStatusOption = manualAttendanceOptions.find(
+    (option) => option.value === statusSelection,
+  )
+  const hasAttendanceChanged = statusSelection !== (currentStatusOption?.value ?? '')
+  const selectedDateLabel = selectedDate
+    ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : ''
+  const selectedPersonDateLabel =
+    selectedPerson && selectedDate
+      ? `${selectedPerson.name} · ${selectedDateLabel}`
+      : 'Select a person and date to enable updates.'
+  let currentStatusLabel = 'Select a person and date'
+  let attendancePlaceholder = 'Select person and date'
+  if (selectedPerson && selectedDate) {
+    currentStatusLabel =
+      currentStatusOption?.label ??
+      (selectedRecord ? formatStatus(selectedRecord.status) : 'No record')
+    attendancePlaceholder =
+      currentStatusOption?.label ??
+      (selectedRecord ? formatStatus(selectedRecord.status) : 'No record')
+  }
+
+  const employeeCode = selectedPerson?.employeeCode
+  const personRole = selectedPerson?.role
+  React.useEffect(() => {
+    if (!employeeCode || !personRole) return
+    let active = true
+    const refresh = async () => {
+      setLoading(true)
+      try {
+        const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`
+        const response = await attendanceApi.get<{ data: { records: AttendanceRecord[] } }>(
+          '/attendance/admin/records',
+          { params: { month: monthKey, employeeCode, personRole } },
+        )
+        const serverRecords = Object.fromEntries(
+          response.data.data.records.map((record) => [record.date, record]),
+        )
+        let localRecords: Record<string, AttendanceRecord> = {}
+        let localReadError = ''
+        try {
+          localRecords = readLocalAttendanceRecords(employeeCode, personRole)
+        } catch (storageError: unknown) {
+          localReadError =
+            storageError instanceof Error
+              ? storageError.message
+              : 'Could not read locally saved attendance.'
+        }
+        if (active) {
+          setRecords(localReadError ? serverRecords : { ...localRecords, ...serverRecords })
+          setLoadError(localReadError)
+        }
+      } catch (requestError: unknown) {
+        if (active) {
+          if (isAttendanceStorageUnavailable(requestError)) {
+            try {
+              setRecords(readLocalAttendanceRecords(employeeCode, personRole))
+              setLoadError('')
+            } catch (storageError: unknown) {
+              setRecords({})
+              setLoadError(
+                storageError instanceof Error
+                  ? storageError.message
+                  : 'Could not read locally saved attendance.',
+              )
+            }
+          } else {
+            setRecords({})
+            setLoadError(
+              attendanceErrorMessage(requestError, "Could not load this person's attendance."),
+            )
+          }
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    void Promise.resolve().then(refresh)
+    const intervalId = window.setInterval(() => void refresh(), 30_000)
+    window.addEventListener('focus', refresh)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [employeeCode, month, personRole, year])
+
+  const selectPerson = (person: AttendancePerson) => {
+    setSelectedPerson(person)
+    setSelectedDate('')
+    setCurrentDate(new Date())
+    setRecords({})
+    setStatus('')
+    setSaveError('')
+    setSavedMessage('')
+  }
+
+  const selectDay = (day: number) => {
+    const date = dayKey(year, month, day)
+    setSelectedDate(date)
+    setStatus('')
+    setSaveError('')
+    setSavedMessage('')
+  }
+
+  const moveMonth = (amount: number) => {
+    setSelectedDate('')
+    setStatus('')
+    setCurrentDate((date) => new Date(date.getFullYear(), date.getMonth() + amount, 1))
+  }
+
+  const cancelUpdate = () => {
+    setSelectedDate('')
+    setStatus('')
+    setSaveError('')
+    setSavedMessage('')
+  }
+
+  const saveUpdate = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!selectedPerson || !selectedDate || !selectedStatusOption || !hasAttendanceChanged) return
+    setSaving(true)
+    setSaveError('')
+    setSavedMessage('')
+    try {
+      const response = await attendanceApi.post<{ data: { record: AttendanceRecord } }>(
+        '/attendance/admin/manual',
+        {
+          employeeCode: selectedPerson.employeeCode,
+          personRole: selectedPerson.role,
+          date: selectedDate,
+          status: selectedStatusOption.status,
+          overtime: selectedStatusOption.overtime,
+        },
+      )
+      const record = response.data.data.record
+      setRecords((current) => ({ ...current, [record.date]: record }))
+      setSavedMessage('Attendance updated. A notification has been sent to this person.')
+      window.dispatchEvent(
+        new CustomEvent('attendance-records-updated', {
+          detail: { employeeCode: record.employeeCode, personRole: record.personRole },
+        }),
+      )
+    } catch (requestError: unknown) {
+      if (isAttendanceStorageUnavailable(requestError)) {
+        const localRecord: AttendanceRecord = {
+          _id: `local-${selectedPerson.role}-${selectedPerson.employeeCode}-${selectedDate}`,
+          employeeCode: selectedPerson.employeeCode,
+          personRole: selectedPerson.role,
+          date: selectedDate,
+          status: selectedStatusOption.status,
+          checkIn: null,
+          checkOut: null,
+          breakMinutes: 0,
+          workingMinutes: 0,
+          overtimeMinutes: 0,
+          manualOverride: true,
+          manualOvertime: selectedStatusOption.overtime,
+          manualUpdatedAt: new Date().toISOString(),
+        }
+        try {
+          writeLocalAttendanceRecord(localRecord)
+          setRecords((current) => ({ ...current, [localRecord.date]: localRecord }))
+          setSavedMessage('Saved locally.')
+        } catch (storageError: unknown) {
+          setSaveError(
+            storageError instanceof Error
+              ? storageError.message
+              : 'Could not save attendance in this browser.',
+          )
+        }
+      } else {
+        setSaveError(attendanceErrorMessage(requestError, 'Could not save this attendance update.'))
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-4 p-5">
-        <div className="flex items-center gap-3">
-          <ClipboardList className="h-6 w-6 text-blue-600" />
-          <h2 className="text-lg font-bold text-slate-900">
-            Attendance Records
-          </h2>
-        </div>
-
-        <button className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-          View All
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-3 px-5 pb-5 sm:flex-row">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search employee name or ID..."
-            className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
-          />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-slate-500" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
-          >
-            <option>All</option>
-            <option>Present</option>
-            <option>Absent</option>
-            <option>Late</option>
-          </select>
+    <section className="overflow-hidden rounded-2xl border border-[#DCE6FF] bg-white shadow-[0_12px_30px_rgba(37,70,170,0.10)]">
+      <div className="flex items-center gap-3 p-5">
+        <CalendarDays className="h-6 w-6 shrink-0 text-blue-600" />
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">Manual Attendance</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Choose a manager or employee, select a date, and update their attendance.
+          </p>
         </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[850px] text-left text-sm">
-          <thead className="bg-blue-50 text-slate-700">
-            <tr>
-              <th className="px-5 py-3">Employee ID</th>
-              <th className="px-5 py-3">Employee Name</th>
-              <th className="px-5 py-3">Department</th>
-              <th className="px-5 py-3">Check In</th>
-              <th className="px-5 py-3">Check Out</th>
-              <th className="px-5 py-3">Working Hours</th>
-              <th className="px-5 py-3">Status</th>
-            </tr>
-          </thead>
+      <div className="mx-4 mb-4 rounded-2xl bg-[#EAF0FF] p-3 sm:mx-5 sm:mb-5 sm:p-4">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(210px,0.65fr)_minmax(0,1.35fr)]">
+          <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-blue-100 bg-[#F8FAFF]">
+            <div className="p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <UsersRound className="h-6 w-6 shrink-0 text-blue-600" />
+                  <div className="min-w-0">
+                    <h3 className="text-lg font-bold text-slate-900">Select a Person</h3>
+                    <p className="mt-1 text-xs text-slate-500">Managers and employees</p>
+                  </div>
+                </div>
+                <span className="rounded-full bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
+                  {people.length}
+                </span>
+              </div>
+              <label className="relative block">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search name or employee ID..."
+                  aria-label="Search managers and employees"
+                  className="h-10 w-full rounded-lg border border-blue-100 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-50"
+                />
+              </label>
+            </div>
+            <div className="attendance-scrollbar max-h-[420px] space-y-1 overflow-y-auto p-2">
+              {filteredPeople.map((person) => (
+                <PersonRow
+                  key={`${person.role}-${person.employeeCode}`}
+                  person={person}
+                  selected={
+                    selectedPerson?.role === person.role &&
+                    selectedPerson.employeeCode === person.employeeCode
+                  }
+                  onSelect={() => selectPerson(person)}
+                />
+              ))}
+              {filteredPeople.length === 0 && (
+                <p className="rounded-xl border border-dashed border-slate-200 px-3 py-8 text-center text-xs text-slate-500">
+                  No employees or managers match your search.
+                </p>
+              )}
+            </div>
+          </section>
 
-          <tbody className="divide-y divide-slate-100">
-            {filteredRecords.map((record) => (
-              <tr key={record.id} className="hover:bg-slate-50">
-                <td className="px-5 py-4 font-medium text-slate-600">{record.id}</td>
-                <td className="px-5 py-4 font-semibold text-slate-900">{record.name}</td>
-                <td className="px-5 py-4">{record.department}</td>
-                <td className="px-5 py-4">{record.checkIn}</td>
-                <td className="px-5 py-4">{record.checkOut}</td>
-                <td className="px-5 py-4">{record.hours}</td>
-                <td className="px-5 py-4">
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                      record.status === "Present"
-                        ? "bg-green-100 text-green-700"
-                        : record.status === "Late"
-                          ? "bg-orange-100 text-orange-700"
-                          : "bg-red-100 text-red-700"
-                    }`}
+          <div className="flex min-w-0 flex-col gap-4">
+            <section className="min-w-0 rounded-xl border border-blue-100 bg-white p-4 sm:p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  {selectedPerson ? (
+                    <img
+                      src={selectedPerson.image}
+                      alt=""
+                      className="h-10 w-10 shrink-0 rounded-full border-2 border-blue-100 object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E8EEFF] text-blue-600">
+                      <CalendarDays size={20} />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <h3 className="truncate text-base font-bold text-[#14226B]">
+                      Attendance Calendar
+                    </h3>
+                    <p className="truncate text-xs text-slate-500">
+                      {selectedPerson
+                        ? `${selectedPerson.name} · ${selectedPerson.role} · ${selectedPerson.employeeCode}`
+                        : 'Select a person to load their attendance'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex w-full items-center justify-between gap-2 rounded-xl bg-[#EEF3FF] px-3 py-2 sm:w-auto sm:min-w-[220px]">
+                  <button
+                    type="button"
+                    aria-label="Previous month"
+                    onClick={() => moveMonth(-1)}
+                    className="employee-primary-action flex h-8 w-8 items-center justify-center rounded-full text-white"
                   >
-                    {record.status}
+                    <ChevronLeft size={16} />
+                  </button>
+                  <span className="text-sm font-bold text-[#14226B]">{monthLabel}</span>
+                  <button
+                    type="button"
+                    aria-label="Next month"
+                    onClick={() => moveMonth(1)}
+                    className="employee-primary-action flex h-8 w-8 items-center justify-center rounded-full text-white"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              </div>
+
+              {selectedPerson && loadError && (
+                <p role="alert" className="mb-3 text-xs font-medium text-red-600">
+                  {loadError}
+                </p>
+              )}
+              <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_190px]">
+                <div className="min-w-0">
+                  <div className="grid grid-cols-7 text-center">
+                    {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                      <span key={day} className="py-2 text-xs font-semibold text-[#14226B]">
+                        {day}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-y-1 text-center">
+                    {calendarDays.map(({ day, inMonth }, index) => {
+                      if (!inMonth) {
+                        return (
+                          <div
+                            key={`outside-${index}`}
+                            className="flex h-11 items-center justify-center"
+                          >
+                            <span className="text-sm text-slate-300">{day}</span>
+                          </div>
+                        )
+                      }
+                      const key = dayKey(year, month, day)
+                      const currentRecord = records[key]
+                      const attendanceStatus = displayStatus(currentRecord?.status)
+                      const hasOvertime = currentRecord
+                        ? (currentRecord.manualOvertime ?? currentRecord.overtimeMinutes > 0)
+                        : false
+                      const selected = selectedDate === key
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          aria-label={`${monthLabel} ${day}: ${formatStatus(attendanceStatus)}`}
+                          aria-pressed={selected}
+                          onClick={() => selectDay(day)}
+                          className="flex h-11 flex-col items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+                        >
+                          <span
+                            className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${
+                              selected
+                                ? 'bg-[#1D5BFF] text-white shadow-md shadow-blue-200'
+                                : 'text-[#14226B] hover:bg-blue-50'
+                            }`}
+                          >
+                            {day}
+                          </span>
+                          <span
+                            className={`mt-0.5 flex items-center justify-center rounded-full ${
+                              hasOvertime
+                                ? `h-3.5 w-3.5 border-2 ${statusColor[attendanceStatus].ring} bg-white`
+                                : `h-1.5 w-1.5 ${statusColor[attendanceStatus].dot}`
+                            }`}
+                          >
+                            {hasOvertime && (
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${statusColor[attendanceStatus].dot}`}
+                              />
+                            )}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {selectedPerson && loading && (
+                    <p className="mt-2 text-center text-xs text-slate-500">Loading attendance…</p>
+                  )}
+                </div>
+                <aside className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-blue-50 pt-3 sm:grid-cols-3 lg:flex lg:flex-col lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
+                  {attendanceLegend.map(({ label, dot, marker }) => (
+                    <span key={label} className="flex items-center gap-1.5">
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${marker}`}
+                      >
+                        <span className={`h-2.5 w-2.5 rounded-full ${dot}`} />
+                      </span>
+                      <span className="text-[10px] font-medium leading-4 text-slate-600">
+                        {label}
+                      </span>
+                    </span>
+                  ))}
+                </aside>
+              </div>
+            </section>
+
+            <section className="min-w-0 flex-1 rounded-xl border border-blue-100 bg-white p-2 sm:p-3">
+              <form
+                onSubmit={saveUpdate}
+                className="rounded-xl border border-blue-100 bg-[#F8FAFF] p-2.5"
+              >
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <UsersRound size={16} className="shrink-0 text-blue-600" />
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-[#14226B]">Give Manual Attendance</h3>
+                      <p className="truncate text-[11px] text-slate-500">
+                        {selectedPersonDateLabel}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="max-w-[200px] shrink-0 truncate rounded-lg bg-white px-2.5 py-1 text-[11px] text-slate-600">
+                    Current: <strong className="text-[#14226B]">{currentStatusLabel}</strong>
                   </span>
-                </td>
-              </tr>
-            ))}
-
-            {filteredRecords.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-5 py-8 text-center text-slate-500">
-                  No attendance records found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                  <label className="min-w-0 flex-1">
+                    <span className="mb-1 block text-xs font-semibold text-slate-600">
+                      Attendance type
+                    </span>
+                    <StyledSelect
+                      ariaLabel="Attendance type"
+                      value={statusSelection}
+                      disabled={!canEditAttendance || loading}
+                      placeholder={attendancePlaceholder}
+                      options={manualStatusOptions}
+                      triggerClassName="h-9 rounded-lg py-0 text-sm font-medium"
+                      onChange={(value) => {
+                        const option = manualAttendanceOptions.find(
+                          (candidate) => candidate.value === value,
+                        )
+                        if (!option) return
+                        setStatus(option.value)
+                        setSavedMessage('')
+                      }}
+                    />
+                  </label>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={cancelUpdate}
+                      disabled={!canEditAttendance || saving}
+                      className="h-8 rounded-lg border border-blue-200 bg-white px-4 text-xs font-semibold text-slate-600 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={!canEditAttendance || !hasAttendanceChanged || saving || loading}
+                      className="employee-primary-action h-8 rounded-lg px-4 text-xs font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {saving ? 'Updating...' : 'Update attendance'}
+                    </button>
+                  </div>
+                </div>
+                {saveError && (
+                  <p role="alert" className="mt-2 text-xs font-medium text-red-600">
+                    {saveError}
+                  </p>
+                )}
+                {savedMessage && (
+                  <p role="status" className="mt-2 text-xs font-medium text-green-700">
+                    {savedMessage}
+                  </p>
+                )}
+              </form>
+            </section>
+          </div>
+        </div>
       </div>
-    </div>
-  );
-};
+    </section>
+  )
+}
 
-export default AttendanceRecords;
+const AttendanceRecords: React.FC = () => <ManualAttendancePanel />
+
+export default AttendanceRecords

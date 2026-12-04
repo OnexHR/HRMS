@@ -6,11 +6,13 @@ import EngagementByDepartment from "./EngagementByDepartment";
 import EmployeeActivities from "./EmployeeActivities";
 import EmployeeFeedback from "./EmployeeFeedback";
 import EngagementQuickActions from "./EngagementQuickActions";
+import AppreciationRecords from "./AppreciationRecords";
+import TeamAssignmentStudio from "./TeamAssignmentStudio";
 
 const EmployeeEngagement: React.FC = () => {
   return (
     <div className="space-y-6">
-      <div>
+      <div className="admin-page-banner">
         <h1 className="text-2xl font-bold text-slate-900">
           Employee Engagement
         </h1>
@@ -20,6 +22,8 @@ const EmployeeEngagement: React.FC = () => {
       </div>
 
       <EngagementStats />
+
+      <TeamAssignmentStudio />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <EngagementTrends />
@@ -32,6 +36,7 @@ const EmployeeEngagement: React.FC = () => {
       </div>
 
       <EngagementQuickActions />
+      <AppreciationRecords />
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   BadgeCheck,
   BarChart3,
@@ -17,6 +18,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
+import AnnouncementReactions from "../../../components/AnnouncementReactions";
 
 // Shape used by the Announcements page. The fields are normalised from the API
 // in Announcements.tsx, so changing the backend field names only touches that file.
@@ -27,6 +29,7 @@ export type Announcement = {
   publishedAt?: string | null;
   expiresAt?: string | null;
   expired: boolean;
+  sharedPost?: boolean;
 };
 
 const CARD =
@@ -288,83 +291,88 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
         </div>
       )}
     </section>
-    {selectedAnnouncement && (
-      <div
-        className="fixed inset-0 z-[70] flex items-center justify-center bg-[#08173A]/55 p-4 backdrop-blur-sm"
-        onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setSelectedAnnouncement(null);
-        }}
-      >
-        <section
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="announcement-modal-title"
-          className="w-full max-w-xl overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-[0_24px_70px_rgba(8,23,58,0.3)]"
+    {selectedAnnouncement &&
+      createPortal(
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setSelectedAnnouncement(null);
+            }
+          }}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-blue-100 bg-gradient-to-r from-[#EAF0FF] to-[#DCE7FF] px-6 py-5">
-            <div className="flex min-w-0 items-center gap-4">
-              <span
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
-                  selectedAnnouncement.expired
-                    ? "bg-gray-200 text-gray-500"
-                    : "bg-[#E4ECFF] text-[#1D4ED8]"
-                }`}
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="announcement-modal-title"
+            className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/80 bg-white shadow-[0_28px_90px_-24px_rgba(15,23,42,0.6)]"
+          >
+            <header className="flex shrink-0 items-start justify-between gap-4 bg-gradient-to-r from-[#0B1F4D] via-[#123A85] to-[#1D5BFF] px-5 py-5 text-white sm:px-7">
+              <div className="flex min-w-0 items-center gap-4">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10">
+                  {iconFor(selectedAnnouncement.title, 22)}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">
+                    Announcement details
+                  </p>
+                  <h2
+                    id="announcement-modal-title"
+                    className="mt-1 break-words text-xl font-extrabold tracking-tight sm:text-2xl"
+                  >
+                    {selectedAnnouncement.title}
+                  </h2>
+                  <p className="mt-1 text-sm font-medium text-blue-100">
+                    {selectedAnnouncement.expired ? "Expired" : "Active"} announcement
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedAnnouncement(null)}
+                aria-label="Close announcement details"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10 transition hover:bg-white/20"
               >
-                {iconFor(selectedAnnouncement.title, 24)}
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#52658F]">
-                  Announcement details
-                </p>
-                <h2 id="announcement-modal-title" className="mt-1 text-xl font-extrabold text-[#14226B]">
-                  {selectedAnnouncement.title}
-                </h2>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedAnnouncement(null)}
-              aria-label="Close announcement details"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/80 text-[#14226B] transition hover:bg-white hover:text-[#1D5BFF]"
-            >
-              <X size={20} />
-            </button>
-          </div>
+                <X size={18} />
+              </button>
+            </header>
 
-          <div className="space-y-5 px-6 py-5">
-            <span
-              className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${
-                selectedAnnouncement.expired
-                  ? "bg-gray-200 text-gray-600"
-                  : "bg-[#DCE8FF] text-[#1761E9]"
-              }`}
-            >
-              {selectedAnnouncement.expired ? "Expired" : "Active"}
-            </span>
-            <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[#1E2A63]">
-              {selectedAnnouncement.message || "No additional details provided."}
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-blue-100 bg-[#F5F8FF] p-4">
-                <p className="text-xs font-semibold text-slate-500">Published</p>
-                <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-[#14226B]">
-                  <CalendarDays size={16} />
-                  {formatDate(selectedAnnouncement.publishedAt)}
+            <div className="min-h-0 space-y-4 overflow-y-auto bg-[#F5F7FF] p-4 sm:p-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                  ["Published", formatDate(selectedAnnouncement.publishedAt)],
+                  ["Expires", formatDate(selectedAnnouncement.expiresAt)],
+                  ["Status", selectedAnnouncement.expired ? "Expired" : "Active"],
+                  ["Announcement ID", selectedAnnouncement.id],
+                ].map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="rounded-xl border border-blue-100 bg-white p-3.5 shadow-sm"
+                  >
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      {label}
+                    </p>
+                    <p className="mt-1.5 break-words text-sm font-bold text-[#14226B]">
+                      {value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-5">
+                <h3 className="text-sm font-bold text-[#14226B]">Message</h3>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+                  {selectedAnnouncement.message || "No additional details provided."}
                 </p>
               </div>
-              <div className="rounded-xl border border-blue-100 bg-[#F5F8FF] p-4">
-                <p className="text-xs font-semibold text-slate-500">Expires</p>
-                <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-[#14226B]">
-                  <Clock3 size={16} />
-                  {formatDate(selectedAnnouncement.expiresAt)}
-                </p>
-              </div>
+              <AnnouncementReactions
+                announcement={selectedAnnouncement}
+                mode="employee"
+              />
             </div>
-            <p className="text-xs text-slate-500">Announcement ID: {selectedAnnouncement.id}</p>
-          </div>
-        </section>
-      </div>
-    )}
+          </section>
+        </div>,
+        document.body,
+      )}
     </>
   );
 };

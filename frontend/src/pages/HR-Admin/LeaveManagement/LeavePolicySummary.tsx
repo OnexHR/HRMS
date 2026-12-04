@@ -1,91 +1,294 @@
-import React from "react";
-import { BookOpen, CalendarDays } from "lucide-react";
+import React, { useMemo, useState } from 'react'
+import { BookOpen, Search, Users } from 'lucide-react'
+import StyledSelect from '../../EmployeeDashboard/components/StyledSelect'
+import { INITIAL_EMPLOYEES, INITIAL_MANAGERS } from '../directoryData'
 
-const policies = [
+type PersonRole = 'Employee' | 'Manager' | 'HR Admin'
+type PolicyKey = 'casual' | 'sick' | 'earned' | 'unpaid'
+
+type Person = {
+  id: string
+  name: string
+  role: PersonRole
+  department: string
+  demoProfile: number
+}
+
+const demoUsageProfiles: Record<PolicyKey, number>[] = [
+  { casual: 2, sick: 1, earned: 3, unpaid: 0 },
+  { casual: 5, sick: 3, earned: 6, unpaid: 0 },
+  { casual: 8, sick: 2, earned: 10, unpaid: 0 },
+  { casual: 3, sick: 6, earned: 4, unpaid: 0 },
+  { casual: 6, sick: 0, earned: 8, unpaid: 0 },
+]
+
+const people: Person[] = [
+  ...INITIAL_EMPLOYEES.map((person, index) => ({
+    id: `employee-${person.employeeCode}`,
+    name: person.name,
+    role: 'Employee' as const,
+    department: person.department,
+    demoProfile: index % demoUsageProfiles.length,
+  })),
+  ...INITIAL_MANAGERS.map((person, index) => ({
+    id: `manager-${person.employeeCode}`,
+    name: person.name,
+    role: 'Manager' as const,
+    department: person.department,
+    demoProfile: (index + 2) % demoUsageProfiles.length,
+  })),
   {
-    name: "Casual Leave",
-    days: "12 days / year",
-    used: 7,
+    id: 'hr-admin-001',
+    name: 'Meera Iyer',
+    role: 'HR Admin',
+    department: 'Human Resources',
+    demoProfile: 3,
+  },
+  {
+    id: 'hr-admin-002',
+    name: 'Dev Malhotra',
+    role: 'HR Admin',
+    department: 'Human Resources',
+    demoProfile: 4,
+  },
+]
+
+const policies: {
+  key: PolicyKey
+  name: string
+  days: string
+  detail: string
+  total: number | null
+  color: string
+}[] = [
+  {
+    key: 'casual',
+    name: 'Casual Leave',
+    days: '12 days / year',
+    detail: 'Short planned absences · apply 1 day in advance.',
     total: 12,
-    color: "bg-blue-500",
+    color: 'bg-blue-500',
   },
   {
-    name: "Sick Leave",
-    days: "10 days / year",
-    used: 4,
+    key: 'sick',
+    name: 'Sick Leave',
+    days: '10 days / year',
+    detail: 'For illness or medical needs · inform your manager on the day.',
     total: 10,
-    color: "bg-green-500",
+    color: 'bg-green-500',
   },
   {
-    name: "Earned Leave",
-    days: "15 days / year",
-    used: 9,
+    key: 'earned',
+    name: 'Earned Leave',
+    days: '15 days / year',
+    detail: 'Accrued monthly · request at least 3 days ahead.',
     total: 15,
-    color: "bg-purple-500",
+    color: 'bg-purple-500',
   },
   {
-    name: "Maternity Leave",
-    days: "As per policy",
-    used: 0,
-    total: 0,
-    color: "bg-orange-500",
+    key: 'unpaid',
+    name: 'Unpaid Leave',
+    days: 'On approval',
+    detail: 'Leave without pay · requires manager and HR approval.',
+    total: null,
+    color: 'bg-orange-500',
   },
-];
+]
+
+const roleOptions = [
+  { value: 'All', label: 'All Roles' },
+  { value: 'Employee', label: 'Employee' },
+  { value: 'Manager', label: 'Manager' },
+  { value: 'HR Admin', label: 'HR Admin' },
+]
+
+const getInitials = (name: string) =>
+  name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase()
 
 const LeavePolicySummary: React.FC = () => {
+  const [search, setSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState('All')
+  const [selectedPerson, setSelectedPerson] = useState<Person | null>(null)
+
+  const filteredPeople = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    return people.filter((person) => {
+      const matchesSearch =
+        person.name.toLowerCase().includes(query) || person.id.toLowerCase().includes(query)
+      const matchesRole = roleFilter === 'All' || person.role === roleFilter
+      return matchesSearch && matchesRole
+    })
+  }, [roleFilter, search])
+
+  const selectedUsage = selectedPerson ? demoUsageProfiles[selectedPerson.demoProfile] : null
+
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-5 flex items-center gap-3">
         <BookOpen className="h-6 w-6 text-blue-600" />
-        <h2 className="text-lg font-bold text-slate-900">
-          Leave Policy Summary
-        </h2>
+        <h2 className="text-lg font-bold text-slate-900">Leave Policy Summary</h2>
       </div>
 
-      <div className="space-y-5">
-        {policies.map((policy) => (
-          <div key={policy.name}>
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-slate-800">
-                  {policy.name}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  {policy.days}
-                </p>
-              </div>
-
-              {policy.total > 0 && (
-                <span className="text-xs font-medium text-slate-600">
-                  {policy.used}/{policy.total} used
-                </span>
-              )}
+      <div className="flex items-stretch gap-5">
+        <aside
+          className="flex min-w-0 flex-col rounded-2xl border border-blue-100 bg-[#F8FAFF] p-4"
+          style={{ flex: 2 }}
+        >
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-blue-600" />
+              <h3 className="text-sm font-bold text-[#14226B]">People</h3>
             </div>
+            <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">
+              {filteredPeople.length}
+            </span>
+          </div>
 
-            {policy.total > 0 ? (
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className={`h-full rounded-full ${policy.color}`}
-                  style={{
-                    width: `${(policy.used / policy.total) * 100}%`,
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <CalendarDays className="h-4 w-4" />
-                Refer to company leave policy
-              </div>
+          <div className="mt-3 flex min-w-0 items-center gap-2">
+            <label className="relative block min-w-0" style={{ flex: 1.25 }}>
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search name..."
+                aria-label="Search people by name or ID"
+                className="h-11 w-full rounded-xl border border-blue-100 bg-white pl-9 pr-3 text-sm text-[#14226B] outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-50"
+              />
+            </label>
+            <div className="min-w-0" style={{ flex: 1 }}>
+              <StyledSelect
+                value={roleFilter}
+                onChange={setRoleFilter}
+                options={roleOptions}
+                ariaLabel="Filter people by role"
+                triggerClassName="h-11 min-h-11 py-0 pl-3 pr-9"
+              />
+            </div>
+          </div>
+
+          <div
+            aria-label="People list"
+            className="leave-policy-people-scrollbar mt-3 space-y-2 pr-1"
+            style={{
+              height: 328,
+              minHeight: 328,
+              maxHeight: 328,
+              flexShrink: 0,
+            }}
+          >
+            {filteredPeople.map((person) => {
+              const isSelected = selectedPerson?.id === person.id
+              return (
+                <button
+                  key={person.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedPerson(person)}
+                  className={`flex h-12 w-full items-center gap-3 rounded-xl border px-3 text-left transition ${
+                    isSelected
+                      ? 'border-blue-300 bg-blue-100/80 shadow-sm'
+                      : 'border-transparent bg-white hover:border-blue-100 hover:bg-blue-50'
+                  }`}
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-blue-100 text-[11px] font-bold text-blue-700">
+                    {getInitials(person.name)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-slate-900">
+                      {person.name}
+                    </span>
+                    <span className="mt-0.5 block truncate text-[11px] text-slate-500">
+                      {person.role} · {person.department}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+
+            {filteredPeople.length === 0 && (
+              <p className="rounded-xl border border-dashed border-blue-200 bg-white px-3 py-6 text-center text-xs text-slate-500">
+                No people match your search.
+              </p>
             )}
           </div>
-        ))}
+        </aside>
+
+        <div
+          className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5"
+          style={{ flex: 3 }}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">
+                <BookOpen size={19} />
+              </span>
+              <div className="min-w-0">
+                <h3 className="truncate text-base font-bold text-[#14226B]">
+                  {selectedPerson ? `${selectedPerson.name}'s Leave Summary` : 'Leave Summary'}
+                </h3>
+                <p className="mt-0.5 truncate text-xs text-slate-500">
+                  {selectedPerson
+                    ? `${selectedPerson.role} · ${selectedPerson.department}`
+                    : 'Select a person to view their leave usage'}
+                </p>
+              </div>
+            </div>
+            {selectedPerson && (
+              <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700">
+                Demo values
+              </span>
+            )}
+          </div>
+
+          <div className="mt-4 flex flex-1 flex-col justify-between">
+            {policies.map((policy) => {
+              const used = selectedUsage?.[policy.key] ?? 0
+              const percentage =
+                selectedUsage && policy.total ? Math.min((used / policy.total) * 100, 100) : 0
+
+              return (
+                <div key={policy.key} className="py-1.5">
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-800">{policy.name}</p>
+                      <p className="mt-1 text-xs text-slate-500">{policy.days}</p>
+                      <p className="mt-1 truncate text-[11px] text-slate-500">{policy.detail}</p>
+                    </div>
+                    <span className="shrink-0 text-xs font-medium text-slate-600">
+                      {selectedUsage && policy.total ? `${used}/${policy.total} used` : '—'}
+                    </span>
+                  </div>
+
+                  {policy.total ? (
+                    <div
+                      className="h-2 overflow-hidden rounded-full bg-slate-100"
+                      role="progressbar"
+                      aria-label={`${policy.name} used`}
+                      aria-valuemin={0}
+                      aria-valuemax={policy.total}
+                      aria-valuenow={used}
+                    >
+                      <div
+                        className={`h-full rounded-full transition-[width] duration-500 ${policy.color}`}
+                        style={{ width: `${percentage}%` }}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
+
+        </div>
       </div>
+    </section>
+  )
+}
 
-      <button className="mt-6 w-full rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100">
-        View Full Leave Policy
-      </button>
-    </div>
-  );
-};
-
-export default LeavePolicySummary;
+export default LeavePolicySummary

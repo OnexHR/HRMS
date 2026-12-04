@@ -2,7 +2,9 @@ import cors from 'cors'
 import express from 'express'
 import { env } from './config/env.js'
 import authRoutes from './modules/auth/routes/authRoutes.js'
+import attendanceRoutes from './modules/attendance/routes/attendanceRoutes.js'
 import organizationRegistrationRoutes from './modules/organization-registration/routes/organizationRegistrationRoutes.js'
+import payrollComplaintRoutes from './modules/payroll-complaints/routes/payrollComplaintRoutes.js'
 
 /**
  * Express application configuration only.
@@ -34,7 +36,9 @@ app.use(express.json({ limit: '1mb' }))
 app.use(express.urlencoded({ extended: true, limit: '1mb' }))
 
 app.use('/api/v1/auth', authRoutes)
+app.use('/api/v1/attendance', attendanceRoutes)
 app.use('/api/v1/organization-registration', organizationRegistrationRoutes)
+app.use('/api/v1/payroll-complaints', payrollComplaintRoutes)
 
 app.use((_req, res) => {
   res.status(404).json({

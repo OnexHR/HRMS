@@ -10,7 +10,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 
-const SupportHelp: React.FC = () => {
+const HelpSupport: React.FC = () => {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const faqs = [
@@ -37,20 +37,19 @@ const SupportHelp: React.FC = () => {
   ];
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-5 flex items-center gap-3">
-        <Headphones className="h-7 w-7 text-blue-600" />
-        <div>
-          <h2 className="text-lg font-bold text-slate-900">
-            Support & Help
-          </h2>
-          <p className="text-xs text-slate-500">
-            Find answers and get assistance with your HRMS.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <div className="admin-page-banner">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
+          <Headphones className="text-blue-600" size={27} />
+          Help & Support
+        </h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Find answers and get assistance with your HRMS.
+        </p>
       </div>
 
-      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <a
           href="mailto:support@example.com"
           className="flex items-center gap-3 rounded-lg border border-slate-200 p-4 transition hover:bg-slate-50"
@@ -140,8 +139,9 @@ const SupportHelp: React.FC = () => {
           </p>
         </div>
       </div>
+      </div>
     </div>
   );
 };
 
-export default SupportHelp;
+export default HelpSupport;

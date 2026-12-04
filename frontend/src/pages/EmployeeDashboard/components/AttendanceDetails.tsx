@@ -13,11 +13,14 @@ import {
   Hourglass,
   Timer,
 } from "lucide-react";
-import { getDemoAttendanceMonth } from "../../../lib/employeeDashboardDemo";
+import attendanceApi, {
+  attendanceErrorMessage,
+  type AttendanceRecord,
+} from "../../../lib/attendanceApi";
 
 type UiStatus = "Present" | "Half Day" | "Leave" | "Absent" | "Unknown";
 
-type DayEntry = {
+export type AttendanceDetailsDayEntry = {
   status: string;
   date: string;
   checkIn?: string | null;
@@ -64,6 +67,12 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const STANDARD_DAY_MINUTES = 540; // 9 hours — mirrors backend default
 const HALF_DAY_MINUTES = STANDARD_DAY_MINUTES / 2;
 
+type AttendanceDetailsProps = {
+  title?: string;
+  loadMonth?: (date: Date) => Record<string, AttendanceDetailsDayEntry> | Promise<Record<string, AttendanceDetailsDayEntry>>;
+  refreshEvent?: string;
+};
+
 function parseWorkingHours(value?: string): number {
   if (!value) return 0;
   const match = value.match(/(\d+)h\s*(\d+)m/);
@@ -71,7 +80,7 @@ function parseWorkingHours(value?: string): number {
   return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
 }
 
-function liveWorkingMinutes(entry: DayEntry): number {
+function liveWorkingMinutes(entry: AttendanceDetailsDayEntry): number {
   if (entry.checkIn && !entry.checkOut) {
     const checkInMs = new Date(entry.checkIn).getTime();
     const breakMs = parseWorkingHours(entry.breakTime) * 60000;
@@ -80,7 +89,7 @@ function liveWorkingMinutes(entry: DayEntry): number {
   return parseWorkingHours(entry.workingHours);
 }
 
-function uiStatusFor(entry: DayEntry | undefined): UiStatus {
+function uiStatusFor(entry: AttendanceDetailsDayEntry | undefined): UiStatus {
   if (!entry) return "Absent";
   const minutes = liveWorkingMinutes(entry);
   if (minutes > 0 && minutes < HALF_DAY_MINUTES) return "Half Day";
@@ -126,9 +135,13 @@ const DetailRow: React.FC<{ icon: React.ReactNode; label: string; children: Reac
   </div>
 );
 
-const AttendanceDetails: React.FC = () => {
+const AttendanceDetails: React.FC<AttendanceDetailsProps> = ({
+  title = "Attendance Details",
+  loadMonth,
+  refreshEvent = "employee-attendance-status-change",
+}) => {
   const [viewDate, setViewDate] = useState(() => new Date());
-  const [dayMap, setDayMap] = useState<Record<string, DayEntry>>({});
+  const [dayMap, setDayMap] = useState<Record<string, AttendanceDetailsDayEntry>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<number | null>(null);
@@ -137,14 +150,39 @@ const AttendanceDetails: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      setDayMap(getDemoAttendanceMonth(date).dayMap);
-    } catch (demoError) {
+      if (loadMonth) {
+        setDayMap(await loadMonth(date));
+      } else {
+        const response = await attendanceApi.get<{
+          data: { days: AttendanceRecord[] };
+        }>("/attendance/month", {
+          params: { year: date.getFullYear(), month: date.getMonth() + 1 },
+        });
+        setDayMap(
+          Object.fromEntries(
+            response.data.data.days.map((record) => [
+              record.date,
+              {
+                date: record.date,
+                status: record.status,
+                checkIn: record.checkIn,
+                checkOut: record.checkOut,
+                workingHours: `${Math.floor(record.workingMinutes / 60)}h ${record.workingMinutes % 60}m`,
+                breakTime: `${Math.floor(record.breakMinutes / 60)}h ${record.breakMinutes % 60}m`,
+                overtime: `${Math.floor(record.overtimeMinutes / 60)}h ${record.overtimeMinutes % 60}m`,
+                tasksCompleted: 0,
+              },
+            ]),
+          ),
+        );
+      }
+    } catch (loadError) {
       setDayMap({});
-      setError(demoError instanceof Error ? demoError.message : "Could not load demo attendance.");
+      setError(attendanceErrorMessage(loadError, "Could not load attendance details."));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadMonth]);
 
   useEffect(() => {
     load(viewDate);
@@ -157,9 +195,9 @@ const AttendanceDetails: React.FC = () => {
   // Refetch after check-in / check-out / break start / break end.
   useEffect(() => {
     const handleRefresh = () => load(viewDate);
-    window.addEventListener("employee-attendance-status-change", handleRefresh);
-    return () => window.removeEventListener("employee-attendance-status-change", handleRefresh);
-  }, [viewDate, load]);
+    window.addEventListener(refreshEvent, handleRefresh);
+    return () => window.removeEventListener(refreshEvent, handleRefresh);
+  }, [viewDate, load, refreshEvent]);
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -168,7 +206,7 @@ const AttendanceDetails: React.FC = () => {
   const prevMonthDays = new Date(year, month, 0).getDate();
   const trailing = (7 - ((firstWeekday + daysInMonth) % 7)) % 7;
 
-  const entryFor = (day: number): DayEntry | undefined => {
+  const entryFor = (day: number): AttendanceDetailsDayEntry | undefined => {
     const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     return dayMap[key];
   };
@@ -194,7 +232,7 @@ const AttendanceDetails: React.FC = () => {
       <div className={`${CARD} min-h-[470px] p-5`}>
         <div className="flex items-center gap-3">
           <CalendarDays size={24} className="text-[#1D4ED8]" />
-          <h3 className="text-[22px] font-extrabold text-[#14226B]">Attendance Details</h3>
+          <h3 className="text-[22px] font-extrabold text-[#14226B]">{title}</h3>
         </div>
 
         {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}

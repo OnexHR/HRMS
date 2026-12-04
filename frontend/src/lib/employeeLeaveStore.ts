@@ -10,7 +10,11 @@ export type EmployeeLeaveRequest = {
   attachments: string[];
   status: "pending" | "draft";
   createdAt: string;
+  requesterRole?: LeaveRequesterRole;
+  approver?: string;
 };
+
+export type LeaveRequesterRole = "employee" | "hrAdmin";
 
 type NewLeaveRequest = Omit<EmployeeLeaveRequest, "id" | "days" | "status" | "createdAt">;
 
@@ -34,11 +38,17 @@ function isLeaveRequest(value: unknown): value is EmployeeLeaveRequest {
     Array.isArray(request.attachments) &&
     request.attachments.every((attachment) => typeof attachment === "string") &&
     (request.status === "pending" || request.status === "draft") &&
-    typeof request.createdAt === "string"
+    typeof request.createdAt === "string" &&
+    (request.requesterRole === undefined ||
+      request.requesterRole === "employee" ||
+      request.requesterRole === "hrAdmin") &&
+    (request.approver === undefined || typeof request.approver === "string")
   );
 }
 
-export function getEmployeeLeaveRequests(): EmployeeLeaveRequest[] {
+export function getEmployeeLeaveRequests(
+  requesterRole: LeaveRequesterRole = "employee",
+): EmployeeLeaveRequest[] {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) return [];
 
@@ -52,13 +62,14 @@ export function getEmployeeLeaveRequests(): EmployeeLeaveRequest[] {
   if (!Array.isArray(value) || !value.every(isLeaveRequest)) {
     throw new Error("Saved leave requests are invalid. Clear this browser's leave request data to continue.");
   }
-  return value;
+  return value.filter((request) => (request.requesterRole ?? "employee") === requesterRole);
 }
 
 export function saveEmployeeLeaveRequest(
   request: NewLeaveRequest,
   status: EmployeeLeaveRequest["status"],
   existingId?: string,
+  options: { requesterRole?: LeaveRequesterRole; approver?: string } = {},
 ) {
   const from = new Date(`${request.fromDate}T00:00:00`);
   const to = new Date(`${request.toDate}T00:00:00`);
@@ -67,9 +78,15 @@ export function saveEmployeeLeaveRequest(
   }
 
   const days = Math.floor((to.getTime() - from.getTime()) / 86400000) + 1;
-  const storedRequests = getEmployeeLeaveRequests();
+  const requesterRole = options.requesterRole ?? "employee";
+  const rawRequests = getEmployeeLeaveRequests("employee").concat(getEmployeeLeaveRequests("hrAdmin"));
   const existingRequest = existingId
-    ? storedRequests.find((savedRequest) => savedRequest.id === existingId && savedRequest.status === "draft")
+    ? rawRequests.find(
+        (savedRequest) =>
+          savedRequest.id === existingId &&
+          savedRequest.status === "draft" &&
+          (savedRequest.requesterRole ?? "employee") === requesterRole,
+      )
     : undefined;
   if (existingId && !existingRequest) {
     throw new Error("This draft is no longer available. Reload the draft list and try again.");
@@ -81,15 +98,19 @@ export function saveEmployeeLeaveRequest(
     id: existingRequest?.id ?? globalThis.crypto.randomUUID(),
     status,
     createdAt: existingRequest?.createdAt ?? new Date().toISOString(),
+    requesterRole,
+    ...(options.approver === undefined ? {} : { approver: options.approver }),
   };
   const requests = existingRequest
-    ? storedRequests.map((savedRequest) => (savedRequest.id === existingId ? record : savedRequest))
-    : [record, ...storedRequests];
+    ? rawRequests.map((savedRequest) => (savedRequest.id === existingId ? record : savedRequest))
+    : [record, ...rawRequests];
   localStorage.setItem(STORAGE_KEY, JSON.stringify(requests));
   window.dispatchEvent(new Event(EMPLOYEE_LEAVE_REQUESTS_EVENT));
   return record;
 }
 
-export function editEmployeeLeaveDraft(id: string) {
-  window.dispatchEvent(new CustomEvent(EMPLOYEE_LEAVE_DRAFT_EDIT_EVENT, { detail: { id } }));
+export function editEmployeeLeaveDraft(id: string, requesterRole: LeaveRequesterRole = "employee") {
+  window.dispatchEvent(
+    new CustomEvent(EMPLOYEE_LEAVE_DRAFT_EDIT_EVENT, { detail: { id, requesterRole } }),
+  );
 }

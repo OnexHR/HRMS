@@ -1,32 +1,27 @@
-
-import React from "react";
-import { Building2 } from "lucide-react";
+import React from 'react'
+import { Building2 } from 'lucide-react'
 
 const departments = [
-  { name: "Engineering", employees: 86, color: "#2563eb" },
-  { name: "Sales", employees: 54, color: "#10b981" },
-  { name: "Marketing", employees: 42, color: "#f59e0b" },
-  { name: "HR", employees: 28, color: "#8b5cf6" },
-  { name: "Design", employees: 22, color: "#ec4899" },
-  { name: "Finance", employees: 16, color: "#64748b" },
-];
+  { name: 'Engineering', employees: 86, color: '#2563eb' },
+  { name: 'Sales', employees: 54, color: '#10b981' },
+  { name: 'Marketing', employees: 42, color: '#f59e0b' },
+  { name: 'HR', employees: 28, color: '#8b5cf6' },
+  { name: 'Design', employees: 22, color: '#ec4899' },
+  { name: 'Finance', employees: 16, color: '#64748b' },
+]
 
-const totalEmployees = departments.reduce(
-  (total, department) => total + department.employees,
-  0
-);
+const totalEmployees = departments.reduce((total, department) => total + department.employees, 0)
+const largestDepartmentSize = Math.max(...departments.map((department) => department.employees))
 
 const chartBackground = `conic-gradient(${departments
   .map((department, index) => {
-    const start = departments
-      .slice(0, index)
-      .reduce((total, item) => total + item.employees, 0);
+    const start = departments.slice(0, index).reduce((total, item) => total + item.employees, 0)
 
-    const end = start + department.employees;
+    const end = start + department.employees
 
-    return `${department.color} ${(start / totalEmployees) * 100}% ${(end / totalEmployees) * 100}%`;
+    return `${department.color} ${(start / totalEmployees) * 100}% ${(end / totalEmployees) * 100}%`
   })
-  .join(", ")})`;
+  .join(', ')})`
 
 const DepartmentWiseEmployees: React.FC = () => {
   return (
@@ -37,56 +32,66 @@ const DepartmentWiseEmployees: React.FC = () => {
         </div>
 
         <div>
-          <h2 className="text-lg font-bold text-blue-950">
-            Department-wise Employees
-          </h2>
-          <p className="text-sm text-gray-500">
-            Employee distribution across departments
-          </p>
+          <h2 className="text-lg font-bold text-blue-950">Department-wise Employees</h2>
+          <p className="text-sm text-gray-500">Employee distribution across departments</p>
         </div>
       </div>
 
-      <div className="flex flex-col items-center gap-8 sm:flex-row sm:justify-around">
+      <div className="flex flex-col items-center gap-8 md:flex-row md:justify-around">
         <div
           className="relative flex h-52 w-52 shrink-0 items-center justify-center rounded-full"
           style={{ background: chartBackground }}
         >
           <div className="flex h-32 w-32 flex-col items-center justify-center rounded-full bg-white">
-            <span className="text-3xl font-bold text-blue-950">
-              {totalEmployees}
-            </span>
-            <span className="text-sm text-gray-500">
-              Total Employees
-            </span>
+            <span className="text-3xl font-bold text-blue-950">{totalEmployees}</span>
+            <span className="text-sm text-gray-500">Total Employees</span>
           </div>
         </div>
 
         <div className="w-full space-y-4">
           {departments.map((department) => (
-            <div
-              key={department.name}
-              className="flex items-center justify-between gap-3"
-            >
-              <div className="flex items-center gap-2">
-                <span
-                  className="h-3 w-3 rounded-full"
-                  style={{ backgroundColor: department.color }}
-                />
-
-                <span className="text-sm font-medium text-gray-600">
-                  {department.name}
-                </span>
+            <div key={department.name} className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    className="h-3 w-3 shrink-0 rounded-full"
+                    style={{ backgroundColor: department.color }}
+                  />
+                  <span className="truncate text-sm font-semibold text-slate-700">
+                    {department.name}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-baseline gap-2">
+                  <span className="text-sm font-bold text-blue-950">
+                    {department.employees}
+                  </span>
+                  <span className="w-10 text-right text-xs font-medium text-slate-500">
+                    {Math.round((department.employees / totalEmployees) * 100)}%
+                  </span>
+                </div>
               </div>
-
-              <span className="text-sm font-bold text-blue-950">
-                {department.employees}
-              </span>
+              <div
+                role="progressbar"
+                aria-label={`${department.name} employees relative to the largest department`}
+                aria-valuemin={0}
+                aria-valuemax={largestDepartmentSize}
+                aria-valuenow={department.employees}
+                className="h-2 overflow-hidden rounded-full bg-slate-100"
+              >
+                <div
+                  className="h-full rounded-full transition-[width] duration-500"
+                  style={{
+                    width: `${(department.employees / largestDepartmentSize) * 100}%`,
+                    backgroundColor: department.color,
+                  }}
+                />
+              </div>
             </div>
           ))}
         </div>
       </div>
     </div>
-  );
-};
+  )
+}
 
-export default DepartmentWiseEmployees;
+export default DepartmentWiseEmployees

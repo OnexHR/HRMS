@@ -16,6 +16,7 @@ const categories = [
     icon: Megaphone,
     color: "text-blue-600",
     bg: "bg-blue-50",
+    cardBg: "bg-blue-50/70",
   },
   {
     name: "Policy",
@@ -23,6 +24,7 @@ const categories = [
     icon: CalendarDays,
     color: "text-green-600",
     bg: "bg-green-50",
+    cardBg: "bg-green-50/70",
   },
   {
     name: "HR",
@@ -30,6 +32,7 @@ const categories = [
     icon: Gift,
     color: "text-orange-500",
     bg: "bg-orange-50",
+    cardBg: "bg-orange-50/70",
   },
   {
     name: "Company",
@@ -37,6 +40,7 @@ const categories = [
     icon: Info,
     color: "text-blue-600",
     bg: "bg-blue-50",
+    cardBg: "bg-sky-50/70",
   },
   {
     name: "Events",
@@ -44,6 +48,7 @@ const categories = [
     icon: Star,
     color: "text-amber-500",
     bg: "bg-amber-50",
+    cardBg: "bg-amber-50/70",
   },
   {
     name: "Others",
@@ -51,17 +56,18 @@ const categories = [
     icon: Bell,
     color: "text-orange-500",
     bg: "bg-orange-50",
+    cardBg: "bg-rose-50/70",
   },
 ];
 
 const AnnouncementCategories: React.FC = () => {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="mb-4 text-lg font-bold text-slate-900">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <h2 className="mb-3 text-lg font-bold text-slate-900">
         Announcement Categories
       </h2>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {categories.map((category) => {
           const Icon = category.icon;
 
@@ -69,10 +75,10 @@ const AnnouncementCategories: React.FC = () => {
             <button
               key={category.name}
               type="button"
-              className="flex flex-col items-center justify-center rounded-xl border border-slate-100 p-4 transition hover:border-blue-300 hover:shadow-sm"
+              className={`flex flex-col items-center justify-center rounded-lg border border-slate-200 p-2.5 transition hover:border-blue-300 hover:shadow-sm ${category.cardBg}`}
             >
-              <div className={`mb-2 rounded-lg p-3 ${category.bg}`}>
-                <Icon className={`h-6 w-6 ${category.color}`} />
+              <div className={`mb-1.5 rounded-md p-2 ${category.bg}`}>
+                <Icon className={`h-5 w-5 ${category.color}`} />
               </div>
 
               <p className="text-sm font-semibold text-slate-800">
