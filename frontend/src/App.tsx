@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect } from "react";
+import React, { lazy, Suspense, useEffect, useLayoutEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Landingpage from "./pages/landingpage/Landingpage";
 import EmployeeDashboard from "./pages/EmployeeDashboard/EmployeeDashboard";
@@ -12,6 +12,9 @@ import EmployeeSalaryPage from "./pages/EmployeeDashboard/Sections/EmployeeSalar
 import EmployeeTeam from "./pages/EmployeeDashboard/Sections/EmployeeTeam";
 import ManagerDashboard from "./pages/ManagerDashboard/ManagerDashboard";
 import AdminDashboard from "./pages/HR-Admin/AdminDashboard/AdminDashboard";
+
+// Organization Dashboard (organization super admin) — front-end only, loaded on demand.
+const OrgDashboard = lazy(() => import("./pages/OrgDashboard/OrgDashboard"));
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -68,6 +71,7 @@ function App() {
         <Route path="/employee/*" element={<Navigate to="/employee" replace />} />
         <Route path="/manager/*" element={<ManagerDashboard />} />
         <Route path="/admin/*" element={<AdminDashboard />} />
+        <Route path="/org/*" element={<Suspense fallback={null}><OrgDashboard /></Suspense>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
