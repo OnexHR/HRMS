@@ -29,6 +29,7 @@ import {
 import { useEmployeeAuth } from "../../contexts/EmployeeAuthContext";
 import { getProfileImageUrl } from "../../utils/getImageUrl";
 import useMyAttendance from "../../hooks/useMyAttendance";
+import useAttendanceNotifications from "../../hooks/useAttendanceNotifications";
 import type { ManagerDashboardData } from "../../types/Employee";
 
 type PendingLeave = NonNullable<ManagerDashboardData["pendingLeaves"]>[number];
@@ -104,6 +105,12 @@ const Header: React.FC<HeaderProps> = ({ notifications = [] }) => {
   const navigate = useNavigate();
   const { employee } = useEmployeeAuth();
   const { checkedIn, busy, loading, error, checkIn, checkOut } = useMyAttendance();
+  const {
+    notifications: attendanceNotifications,
+    unreadCount: attendanceUnreadCount,
+    error: attendanceNotificationError,
+    markAllRead,
+  } = useAttendanceNotifications();
   const [query, setQuery] = React.useState("");
   const [openMenu, setOpenMenu] = React.useState<"search" | "notifications" | null>(null);
   const searchRef = React.useRef<HTMLDivElement>(null);
@@ -134,6 +141,10 @@ const Header: React.FC<HeaderProps> = ({ notifications = [] }) => {
     };
   }, []);
 
+  React.useEffect(() => {
+    if (openMenu === "notifications" && attendanceUnreadCount > 0) void markAllRead();
+  }, [attendanceUnreadCount, markAllRead, openMenu]);
+
   const goTo = (to: string) => {
     navigate(to);
     setOpenMenu(null);
@@ -145,6 +156,7 @@ const Header: React.FC<HeaderProps> = ({ notifications = [] }) => {
       ? `${employee.firstName ?? ""} ${employee.lastName ?? ""}`.trim()
       : "Manager";
   const firstName = employee?.firstName?.trim() || "Manager";
+  const notificationCount = notifications.length + attendanceUnreadCount;
 
   const profileImage = useProfileImage(employee?.profile?.imageUrl);
   const initials = `${employee?.firstName?.[0] ?? ""}${employee?.lastName?.[0] ?? ""}`.toUpperCase();
@@ -265,9 +277,9 @@ const Header: React.FC<HeaderProps> = ({ notifications = [] }) => {
               className="relative flex h-10 w-10 items-center justify-center rounded-full text-[#2459A6] transition hover:bg-[#EEF3FD]"
             >
               <Bell size={21} />
-              {notifications.length > 0 && (
+              {notificationCount > 0 && (
                 <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[#EF4444] px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white">
-                  {notifications.length > 9 ? "9+" : notifications.length}
+                  {notificationCount > 9 ? "9+" : notificationCount}
                 </span>
               )}
             </button>
@@ -277,11 +289,30 @@ const Header: React.FC<HeaderProps> = ({ notifications = [] }) => {
                 <div className="flex items-center justify-between border-b border-[#EAF0F8] px-4 py-3">
                   <p className="text-[13px] font-extrabold text-[#10284A]">Notifications</p>
                   <span className="rounded-full bg-[#EEF3FD] px-2 py-0.5 text-[10px] font-bold text-[#2459A6]">
-                    {notifications.length} pending
+                    {notificationCount} pending
                   </span>
                 </div>
                 <div className="max-h-[320px] overflow-y-auto">
-                  {notifications.length === 0 ? (
+                  {attendanceNotificationError && (
+                    <p role="alert" className="px-4 py-2 text-[11px] text-rose-600">{attendanceNotificationError}</p>
+                  )}
+                  {attendanceNotifications.map((notification) => (
+                    <div
+                      key={notification.id}
+                      className="flex items-start gap-3 border-b border-[#F0F3F8] px-4 py-3"
+                    >
+                      <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#1F63E8]" />
+                      <span className="min-w-0">
+                        <span className="block text-[12px] font-bold text-[#10284A]">
+                          Your attendance was updated to {notification.status.replace("_", " ")}.
+                        </span>
+                        <span className="mt-1 block text-[11px] text-[#617492]">
+                          {leaveDate(notification.date)}
+                        </span>
+                      </span>
+                    </div>
+                  ))}
+                  {notifications.length === 0 && attendanceNotifications.length === 0 ? (
                     <p className="px-4 py-8 text-center text-[12px] text-[#8795AA]">No pending leave requests.</p>
                   ) : (
                     notifications.slice(0, 5).map((request, index) => (

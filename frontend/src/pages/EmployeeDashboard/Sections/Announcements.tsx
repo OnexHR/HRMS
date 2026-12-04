@@ -6,6 +6,11 @@ import LiveAnnouncement from "../components/LiveAnnouncement";
 import AllAnnouncements, { type Announcement } from "../components/AllAnnouncement";
 import Footer2 from "../../../components/Footer2";
 import employeeApi from "../../../lib/employeeApi";
+import {
+  ANNOUNCEMENT_POSTS_CHANGED_EVENT,
+  ANNOUNCEMENT_POSTS_STORAGE_KEY,
+  readAnnouncementPosts,
+} from "../../../lib/announcementPosts";
 
 // Turns whatever the API sends into the shape the two components use.
 // If your backend names a field differently, adjust it here only.
@@ -40,6 +45,34 @@ const normalise = (value: unknown): Announcement => {
     expiresAt,
     expired: status === "expired" || (!Number.isNaN(expiresMs) && expiresMs < Date.now()),
   };
+};
+
+const withSharedAnnouncements = (announcements: Announcement[]) => {
+  const merged = [...announcements];
+  const sharedAnnouncements = (readAnnouncementPosts() ?? [])
+    .filter(
+      (announcement) =>
+        announcement.status === "Published" || announcement.status === "Expired",
+    )
+    .map((announcement) => ({
+      ...normalise({
+        ...announcement,
+        id: String(announcement.id),
+        publishedAt: announcement.date,
+      }),
+      sharedPost: true,
+    }));
+
+  for (const sharedAnnouncement of sharedAnnouncements) {
+    const existingIndex = merged.findIndex(
+      (announcement) =>
+        announcement.title.trim().replace(/\s+/g, " ").toLowerCase() ===
+        sharedAnnouncement.title.trim().replace(/\s+/g, " ").toLowerCase(),
+    );
+    if (existingIndex < 0) merged.push(sharedAnnouncement);
+    else merged[existingIndex] = sharedAnnouncement;
+  }
+  return merged;
 };
 
 const DEMO_ANNOUNCEMENTS: Announcement[] = [
@@ -131,12 +164,12 @@ const Announcements: React.FC = () => {
         if (!Array.isArray(list)) {
           throw new Error("Announcements API returned an invalid response.");
         }
-        if (mounted) setItems(list.map(normalise));
+        if (mounted) setItems(withSharedAnnouncements(list.map(normalise)));
       })
       .catch((loadError: unknown) => {
         if (!mounted) return;
         console.error("Could not load announcements from the API; showing sample announcements.", loadError);
-        setItems(DEMO_ANNOUNCEMENTS);
+        setItems(withSharedAnnouncements(DEMO_ANNOUNCEMENTS));
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -144,6 +177,34 @@ const Announcements: React.FC = () => {
 
     return () => {
       mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const refreshSharedAnnouncements = () => {
+      setItems((current) =>
+        withSharedAnnouncements(
+          current.filter((announcement) => !announcement.sharedPost),
+        ),
+      );
+    };
+    const refreshForStorage = (event: StorageEvent) => {
+      if (event.key === ANNOUNCEMENT_POSTS_STORAGE_KEY || event.key === null) {
+        refreshSharedAnnouncements();
+      }
+    };
+
+    window.addEventListener(
+      ANNOUNCEMENT_POSTS_CHANGED_EVENT,
+      refreshSharedAnnouncements,
+    );
+    window.addEventListener("storage", refreshForStorage);
+    return () => {
+      window.removeEventListener(
+        ANNOUNCEMENT_POSTS_CHANGED_EVENT,
+        refreshSharedAnnouncements,
+      );
+      window.removeEventListener("storage", refreshForStorage);
     };
   }, []);
 

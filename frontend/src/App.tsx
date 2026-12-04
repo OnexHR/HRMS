@@ -8,8 +8,10 @@ import EmployeeProfile from "./pages/EmployeeDashboard/Sections/EmployeeProfile"
 import EmployeePasswordSetting from "./pages/EmployeeDashboard/Sections/EmployeePasswordSetting";
 import Announcements from "./pages/EmployeeDashboard/Sections/Announcements";
 import Holidays from "./pages/EmployeeDashboard/Sections/Holidays";
+import EmployeeSalaryPage from "./pages/EmployeeDashboard/Sections/EmployeeSalaryPage";
+import EmployeeTeam from "./pages/EmployeeDashboard/Sections/EmployeeTeam";
 import ManagerDashboard from "./pages/ManagerDashboard/ManagerDashboard";
-import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminDashboard from "./pages/HR-Admin/AdminDashboard/AdminDashboard";
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -35,19 +37,34 @@ const ScrollToTop: React.FC = () => {
   return null;
 };
 
+const RequireSignIn: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const location = useLocation();
+  const hasToken = Boolean(
+    localStorage.getItem("employeeToken") ||
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("hrms.demo.accessToken"),
+  );
+
+  return hasToken
+    ? <>{children}</>
+    : <Navigate to="/" replace state={{ from: location }} />;
+};
+
 function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<Landingpage />} />
-        <Route path="/employee" element={<EmployeeDashboard />} />
-        <Route path="/employee/my-tasks" element={<MyTasks />} />
-        <Route path="/employee/apply-leave" element={<ApplyForLeave />} />
-        <Route path="/employee/profile" element={<EmployeeProfile />} />
-        <Route path="/employee/settings" element={<EmployeePasswordSetting />} />
-        <Route path="/employee/announcements" element={<Announcements />} />
-        <Route path="/employee/holidays" element={<Holidays />} />
+        <Route path="/employee" element={<RequireSignIn><EmployeeDashboard /></RequireSignIn>} />
+        <Route path="/employee/my-tasks" element={<RequireSignIn><MyTasks /></RequireSignIn>} />
+        <Route path="/employee/team" element={<RequireSignIn><EmployeeTeam /></RequireSignIn>} />
+        <Route path="/employee/apply-leave" element={<RequireSignIn><ApplyForLeave /></RequireSignIn>} />
+        <Route path="/employee/profile" element={<RequireSignIn><EmployeeProfile /></RequireSignIn>} />
+        <Route path="/employee/settings" element={<RequireSignIn><EmployeePasswordSetting /></RequireSignIn>} />
+        <Route path="/employee/announcements" element={<RequireSignIn><Announcements /></RequireSignIn>} />
+        <Route path="/employee/holidays" element={<RequireSignIn><Holidays /></RequireSignIn>} />
+        <Route path="/employee/salary" element={<RequireSignIn><EmployeeSalaryPage /></RequireSignIn>} />
         <Route path="/employee/*" element={<Navigate to="/employee" replace />} />
         <Route path="/manager/*" element={<ManagerDashboard />} />
         <Route path="/admin/*" element={<AdminDashboard />} />

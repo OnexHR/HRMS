@@ -3,6 +3,7 @@ import { Bell, CalendarDays, Search, UserRound } from "lucide-react";
 import { useEmployeeAuth } from "../../../contexts/EmployeeAuthContext";
 import { getProfileImageUrl } from "../../../utils/getImageUrl";
 import type { AttendanceToday } from "../../../types/Employee";
+import useAttendanceNotifications from "../../../hooks/useAttendanceNotifications";
 
 // Resolves the R2 key to a signed URL whenever the signed-in employee changes,
 // so a picture uploaded on the profile screen appears here without a reload.
@@ -91,6 +92,35 @@ const Header: React.FC<{
 }) => {
   const { employee } = useEmployeeAuth();
   const [liveStatus, setLiveStatus] = React.useState<string>(getStoredAttendanceStatus());
+  const [notificationsOpen, setNotificationsOpen] = React.useState(false);
+  const notificationsRef = React.useRef<HTMLDivElement>(null);
+  const {
+    notifications,
+    unreadCount,
+    error: notificationError,
+    markAllRead,
+  } = useAttendanceNotifications();
+
+  React.useEffect(() => {
+    if (notificationsOpen && unreadCount > 0) void markAllRead();
+  }, [notificationsOpen, unreadCount, markAllRead]);
+
+  React.useEffect(() => {
+    const handlePointerDown = (event: MouseEvent) => {
+      if (event.target instanceof Node && !notificationsRef.current?.contains(event.target)) {
+        setNotificationsOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNotificationsOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
 
   // Check in/out broadcasts a change so a header rendered on a page with no
   // attendance data of its own still updates straight away.
@@ -163,13 +193,61 @@ const Header: React.FC<{
           </form>
 
           <div className="ml-auto flex shrink-0 flex-wrap items-center gap-3 whitespace-nowrap">
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-white text-[#1D4ED8] shadow-[0_8px_24px_rgba(37,70,170,0.14)] transition hover:bg-blue-50"
-            >
-              <Bell size={20} />
-            </button>
+            <div ref={notificationsRef} className="relative">
+              <button
+                type="button"
+                aria-label="Notifications"
+                aria-expanded={notificationsOpen}
+                onClick={() => setNotificationsOpen((open) => !open)}
+                className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-white text-[#1D4ED8] shadow-[0_8px_24px_rgba(37,70,170,0.14)] transition hover:bg-blue-50"
+              >
+                <Bell size={20} />
+                {unreadCount > 0 && (
+                  <span className="absolute right-1 top-1 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-white" />
+                )}
+              </button>
+              {notificationsOpen && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-[min(320px,90vw)] overflow-hidden rounded-xl border border-blue-100 bg-white shadow-xl">
+                  <div className="flex items-center justify-between border-b border-blue-50 px-4 py-3">
+                    <p className="text-sm font-bold text-[#14226B]">Attendance Notifications</p>
+                    {unreadCount > 0 && (
+                      <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">
+                        {unreadCount} new
+                      </span>
+                    )}
+                  </div>
+                  <div className="max-h-72 overflow-y-auto">
+                    {notificationError && (
+                      <p role="alert" className="px-4 py-3 text-xs text-rose-600">{notificationError}</p>
+                    )}
+                    {notifications.length === 0 ? (
+                      <p className="px-4 py-8 text-center text-xs text-gray-500">No attendance updates.</p>
+                    ) : (
+                      notifications.map((notification) => (
+                        <div
+                          key={notification.id}
+                          className="flex items-start gap-3 border-b border-blue-50 px-4 py-3 last:border-0"
+                        >
+                          <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${notification.unread ? "bg-rose-500" : "bg-slate-300"}`} />
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold capitalize text-[#14226B]">
+                              Your attendance was updated to {notification.status.replaceAll("_", " ")}.
+                            </p>
+                            <p className="mt-1 text-[11px] text-gray-500">
+                              {new Date(`${notification.date}T00:00:00`).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}
+                            </p>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
 
             <div className="flex h-11 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.14)]">
               <CalendarDays size={18} className="shrink-0 text-[#1D4ED8]" />

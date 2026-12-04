@@ -36,7 +36,11 @@ router.post('/login', async (req, res) => {
   }
 
   const accessToken = jwt.sign(
-    { role: account.role },
+    {
+      role: account.role,
+      organizationId: env.organizationId,
+      ...(account.employeeCode ? { employeeCode: account.employeeCode } : {}),
+    },
     env.jwtSecret,
     { subject: account.id, expiresIn: env.jwtExpiresIn },
   )

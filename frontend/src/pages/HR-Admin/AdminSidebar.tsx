@@ -1,0 +1,111 @@
+import React from 'react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import {
+  BriefcaseBusiness,
+  CalendarCheck,
+  CalendarDays,
+  CalendarPlus,
+  CircleHelp,
+  HeartHandshake,
+  LayoutDashboard,
+  ListChecks,
+  LogOut,
+  Megaphone,
+  Settings,
+  ShieldCheck,
+  UserRoundCheck,
+  UserRoundCog,
+  Users,
+  Wallet,
+  WalletCards,
+} from 'lucide-react'
+import { useAuth } from '../../contexts/AuthContext'
+import { useEmployeeAuth } from '../../contexts/EmployeeAuthContext'
+import logo from '../../assets/OnexHRLogo.png'
+
+const menuItems = [
+  { name: 'Overview', icon: LayoutDashboard, path: '/admin', end: true },
+  { name: 'Worklist', icon: ListChecks, path: '/admin/worklist' },
+  { name: 'Employee Management', icon: Users, path: '/admin/employees' },
+  { name: 'Manager Management', icon: UserRoundCog, path: '/admin/managers' },
+  { name: 'Recruitment & Hiring', icon: BriefcaseBusiness, path: '/admin/recruitment' },
+  { name: 'Onboarding & Offboarding', icon: UserRoundCheck, path: '/admin/onboarding' },
+  { name: 'Attendance', icon: CalendarCheck, path: '/admin/attendance' },
+  { name: 'Leave Management', icon: CalendarDays, path: '/admin/leaves' },
+  { name: 'Holidays', icon: CalendarDays, path: '/admin/holidays' },
+  { name: 'Employee Engagement', icon: HeartHandshake, path: '/admin/engagement' },
+  { name: 'Payroll & Compensation', icon: Wallet, path: '/admin/payroll' },
+  { name: 'Announcements', icon: Megaphone, path: '/admin/announcements' },
+  { name: 'Roles & Permissions', icon: ShieldCheck, path: '/admin/roles-permissions' },
+  { name: 'My Salary', icon: WalletCards, path: '/admin/salary' },
+  { name: 'Leave Request', icon: CalendarPlus, path: '/admin/leave-request' },
+  { name: 'Help & Support', icon: CircleHelp, path: '/admin/help-support' },
+  { name: 'Settings', icon: Settings, path: '/admin/settings' },
+]
+
+const AdminSidebar: React.FC = () => {
+  const navigate = useNavigate()
+  const { logout } = useAuth()
+  const { logout: employeeLogout } = useEmployeeAuth()
+
+  const handleLogout = () => {
+    employeeLogout()
+    logout()
+    navigate('/')
+  }
+
+  return (
+    <aside className="admin-sidebar fixed left-0 top-0 z-30 flex h-screen w-60 min-w-[15rem] shrink-0 flex-col overflow-hidden overscroll-none rounded-r-xl border-r border-blue-950/20 bg-gradient-to-b from-[#0B1F4D] via-[#123A85] to-[#1D4ED8] text-white shadow-lg">
+      <div className="flex h-24 shrink-0 items-center justify-center px-5">
+        <div className="employee-sidebar-logo translate-y-3">
+          <Link to="/" className="relative z-10 flex h-full w-full items-center justify-center">
+            <img
+              src={logo}
+              alt="OnexHR"
+              className="h-12 w-auto object-contain opacity-90 md:h-14"
+            />
+          </Link>
+        </div>
+      </div>
+
+      <nav
+        aria-label="Admin navigation"
+        className="mt-10 min-h-0 flex-1 space-y-2 overflow-y-auto px-4"
+      >
+        {menuItems.map((item) => {
+          const Icon = item.icon
+          return (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end={item.end}
+              className={({ isActive }) =>
+                `flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[15px] transition ${
+                  isActive
+                    ? 'bg-white font-semibold text-[#1D4ED8] shadow-md ring-1 ring-blue-100'
+                    : 'font-medium text-blue-50 hover:bg-white/10'
+                }`
+              }
+            >
+              <Icon size={19} className="shrink-0" />
+              <span>{item.name}</span>
+            </NavLink>
+          )
+        })}
+      </nav>
+
+      <div className="admin-sidebar-footer shrink-0 border-t border-white/15 px-4 pb-4 pt-2">
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[15px] font-medium text-blue-50 transition hover:bg-rose-500/20 hover:text-rose-100"
+        >
+          <LogOut size={20} />
+          Logout
+        </button>
+      </div>
+    </aside>
+  )
+}
+
+export default AdminSidebar

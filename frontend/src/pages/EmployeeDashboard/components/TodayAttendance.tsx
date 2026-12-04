@@ -13,9 +13,9 @@ import {
   UsersRound,
 } from "lucide-react";
 import {
-  applyDemoAttendanceAction,
   type DemoAttendanceAction,
 } from "../../../lib/employeeDashboardDemo";
+import attendanceApi, { attendanceErrorMessage } from "../../../lib/attendanceApi";
 import type { AttendanceToday } from "../../../types/Employee";
 import MeetingDialog from "../../../components/MeetingDialog";
 
@@ -286,7 +286,8 @@ const TodayAttendance: React.FC<{
   loading?: boolean;
   onRefresh: () => void | Promise<void>;
   onLeaveRequest: () => void;
-}> = ({ attendanceToday, loading, onRefresh, onLeaveRequest }) => {
+  onAttendanceAction?: (action: DemoAttendanceAction, storedStatus: string) => void | Promise<void>;
+}> = ({ attendanceToday, loading, onRefresh, onLeaveRequest, onAttendanceAction }) => {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [showMeeting, setShowMeeting] = useState(false);
@@ -355,14 +356,24 @@ const TodayAttendance: React.FC<{
       await action();
       await onRefresh();
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : "That action could not be completed.");
+      setActionError(attendanceErrorMessage(err, "That action could not be completed."));
     } finally {
       setBusy(false);
     }
   };
 
   const submitAttendanceAction = async (demoAction: DemoAttendanceAction, storedStatus: string) => {
-    applyDemoAttendanceAction(demoAction);
+    if (onAttendanceAction) {
+      await onAttendanceAction(demoAction, storedStatus);
+      return;
+    }
+    const endpoints: Record<DemoAttendanceAction, string> = {
+      "check-in": "/attendance/check-in",
+      "check-out": "/attendance/check-out",
+      "break-start": "/attendance/break/start",
+      "break-end": "/attendance/break/end",
+    };
+    await attendanceApi.post(endpoints[demoAction]);
     updateStoredAttendanceStatus(storedStatus);
   };
 

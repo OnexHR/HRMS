@@ -12,23 +12,31 @@ import RecentActivity from "./components/RecentActivity";
 import MeetingSummary from "./components/MeetingSummary";
 import { getDemoDashboard } from "../../lib/employeeDashboardDemo";
 import type { EmployeeDashboardData } from "../../types/Employee";
+import useMyAttendance from "../../hooks/useMyAttendance";
 
 const EmployeeDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [activePage, setActivePage] = React.useState("dashboard");
   const [dashboard, setDashboard] = React.useState<EmployeeDashboardData | null>(null);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+  const [dashboardLoading, setDashboardLoading] = React.useState(true);
+  const [dashboardError, setDashboardError] = React.useState<string | null>(null);
+  const {
+    attendanceToday,
+    loading: attendanceLoading,
+    error: attendanceError,
+    refresh: refreshAttendance,
+  } = useMyAttendance();
+  const loading = dashboardLoading || attendanceLoading;
 
   const fetchDashboard = React.useCallback(async () => {
     try {
-      setError(null);
+      setDashboardError(null);
       setDashboard(getDemoDashboard());
     } catch (demoError) {
       setDashboard(null);
-      setError(demoError instanceof Error ? demoError.message : "Could not load demo dashboard data.");
+      setDashboardError(demoError instanceof Error ? demoError.message : "Could not load demo dashboard data.");
     } finally {
-      setLoading(false);
+      setDashboardLoading(false);
     }
   }, []);
 
@@ -43,24 +51,29 @@ const EmployeeDashboard: React.FC = () => {
       <main className="ml-60">
         <Header
           variant="dashboard"
-          attendanceToday={dashboard?.attendanceToday}
+          attendanceToday={attendanceToday}
           loading={loading}
-          onRefresh={fetchDashboard}
+          onRefresh={refreshAttendance}
         />
 
         <div className="space-y-6 p-6">
-          {error && (
+          {dashboardError && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
-              {error}
+              {dashboardError}
+            </div>
+          )}
+          {attendanceError && (
+            <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
+              {attendanceError}
             </div>
           )}
 
           {activePage === "dashboard" && (
             <>
               <TodayAttendance
-                attendanceToday={dashboard?.attendanceToday}
+                attendanceToday={attendanceToday}
                 loading={loading}
-                onRefresh={fetchDashboard}
+                onRefresh={refreshAttendance}
                 onLeaveRequest={() => {
                   setActivePage("applyLeave");
                   navigate("/employee/apply-leave");
@@ -69,7 +82,7 @@ const EmployeeDashboard: React.FC = () => {
               <WorkSummary
                 summary={dashboard?.summary}
                 taskSummary={dashboard?.taskSummary}
-                attendanceToday={dashboard?.attendanceToday}
+                attendanceToday={attendanceToday}
                 loading={loading}
               />
               <AttendanceDetails />

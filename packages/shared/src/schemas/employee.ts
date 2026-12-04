@@ -31,6 +31,7 @@ const nameSchema = z.string().trim().min(1).max(MAX_NAME_LENGTH)
 const phoneSchema = z.string().trim().max(MAX_PHONE_LENGTH)
 const departmentSchema = z.string().trim().max(MAX_DEPARTMENT_LENGTH)
 const designationSchema = z.string().trim().max(MAX_DESIGNATION_LENGTH)
+const genderSchema = z.string().trim().min(1).max(40)
 
 /**
  * Create schema.
@@ -46,10 +47,12 @@ export const createEmployeeSchema = z
     lastName: nameSchema,
     role: assignableRoleSchema.default('employee'),
     phone: phoneSchema.default(''),
-    department: departmentSchema.default(''),
-    designation: designationSchema.default(''),
+    department: departmentSchema.min(1),
+    gender: genderSchema,
+    designation: designationSchema.min(1),
     managerId: objectIdSchema.nullish(),
-    joinDate: isoDateSchema.nullish(),
+    joinDate: isoDateSchema,
+    endDate: isoDateSchema,
   })
   .strict()
 
@@ -71,23 +74,24 @@ export const updateEmployeeSchema = z
     role: assignableRoleSchema.optional(),
     phone: phoneSchema.optional(),
     department: departmentSchema.optional(),
+    gender: genderSchema.optional(),
     designation: designationSchema.optional(),
     managerId: objectIdSchema.nullish(),
     joinDate: isoDateSchema.nullish(),
+    endDate: isoDateSchema.nullish(),
     isActive: z.boolean().optional(),
     employmentStatus: z.enum(EMPLOYMENT_STATUSES).optional(),
   })
   .strict()
 
 /**
- * Self-service profile edits. Department, designation, role, manager and
- * employment status are HR-owned and deliberately excluded.
+ * Self-service profile edits. Identity, credentials and employment fields are
+ * HR-owned and deliberately excluded.
  */
 export const updateProfileSchema = z
   .object({
-    firstName: nameSchema.optional(),
-    lastName: nameSchema.optional(),
     phone: phoneSchema.optional(),
+    emergencyContact: phoneSchema.optional(),
     address: z.string().trim().max(MAX_ADDRESS_LENGTH).optional(),
     dateOfBirth: isoDateSchema.nullish(),
     bio: z.string().trim().max(MAX_BIO_LENGTH).optional(),

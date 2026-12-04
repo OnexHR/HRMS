@@ -1,5 +1,5 @@
 import React from "react";
-import employeeApi from "../lib/employeeApi";
+import attendanceApi, { attendanceErrorMessage } from "../lib/attendanceApi";
 import type { AttendanceToday } from "../types/Employee";
 
 const ATTENDANCE_STATUS_KEY = "employee_attendance_status";
@@ -13,19 +13,6 @@ const broadcastStatus = (status: string) => {
   window.dispatchEvent(new Event(ATTENDANCE_STATUS_EVENT));
 };
 
-const errorMessage = (error: unknown, fallback: string) => {
-  if (typeof error === "object" && error !== null && "response" in error) {
-    const response = error.response;
-    if (typeof response === "object" && response !== null && "data" in response) {
-      const data = response.data;
-      if (typeof data === "object" && data !== null && "message" in data && typeof data.message === "string") {
-        return data.message;
-      }
-    }
-  }
-  return fallback;
-};
-
 export function useMyAttendance() {
   const [attendanceToday, setAttendanceToday] = React.useState<AttendanceToday | undefined>();
   const [loading, setLoading] = React.useState(true);
@@ -35,11 +22,11 @@ export function useMyAttendance() {
   const refresh = React.useCallback(async () => {
     setLoading(true);
     try {
-      const response = await employeeApi.get<{ attendance: AttendanceToday }>("/attendance/today");
-      setAttendanceToday(response.data?.attendance ?? undefined);
+      const response = await attendanceApi.get<{ data: { attendance: AttendanceToday } }>("/attendance/today");
+      setAttendanceToday(response.data.data.attendance);
       setError(null);
     } catch (requestError: unknown) {
-      setError(errorMessage(requestError, "Could not load your attendance."));
+      setError(attendanceErrorMessage(requestError, "Could not load your attendance."));
     } finally {
       setLoading(false);
     }
@@ -60,11 +47,11 @@ export function useMyAttendance() {
       setBusy(true);
       setError(null);
       try {
-        await employeeApi.post(endpoint);
+        await attendanceApi.post(endpoint);
         broadcastStatus(status);
         await refresh();
       } catch (requestError: unknown) {
-        setError(errorMessage(requestError, "That action could not be completed."));
+        setError(attendanceErrorMessage(requestError, "That action could not be completed."));
       } finally {
         setBusy(false);
       }

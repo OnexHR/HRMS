@@ -30,6 +30,7 @@ const EMPTY_FORM = {
   designation: "",
   manager: "",
   joinDate: "",
+  endDate: "",
   status: "active",
   dateOfBirth: "",
   gender: "",
@@ -176,6 +177,13 @@ const AdminEmployees: React.FC = () => {
     if (!isEdit && !PASSWORD_RE.test(form.password)) problems.push(PASSWORD_HINT);
     if (isEdit && form.password && !PASSWORD_RE.test(form.password))
       problems.push(PASSWORD_HINT);
+    if (!form.department.trim()) problems.push("Department is required.");
+    if (!form.gender.trim()) problems.push("Gender is required.");
+    if (!form.designation.trim()) problems.push("Designation is required.");
+    if (!form.joinDate) problems.push("Join date is required.");
+    if (!form.endDate) problems.push("End date is required.");
+    if (form.joinDate && form.endDate && form.endDate < form.joinDate)
+      problems.push("End date must be on or after the join date.");
     return problems;
   };
 
@@ -200,6 +208,7 @@ const AdminEmployees: React.FC = () => {
     };
 
     if (form.joinDate) payload.joinDate = form.joinDate;
+    if (form.endDate) payload.endDate = form.endDate;
     if (form.dateOfBirth) payload.dateOfBirth = form.dateOfBirth;
     // Only an employee reports to somebody.
     if (form.role === "employee") payload.manager = form.manager || null;
@@ -265,6 +274,7 @@ const AdminEmployees: React.FC = () => {
         designation: e.designation ?? "",
         manager: typeof e.manager === "object" && e.manager ? e.manager._id : "",
         joinDate: toDateInput(e.job?.joinDate),
+        endDate: toDateInput(e.job?.endDate),
         status: e.job?.status ?? "active",
         dateOfBirth: toDateInput(e.personal?.dateOfBirth),
         gender: e.personal?.gender ?? "",
@@ -445,30 +455,44 @@ const AdminEmployees: React.FC = () => {
                 />
               </div>
               <div>
-                <label className={labelClass}>Department</label>
+                <label className={labelClass}>Department *</label>
                 <input
                   type="text"
                   value={form.department}
                   onChange={(e) => setField("department", e.target.value)}
                   className={fieldClass}
+                  required
                 />
               </div>
               <div>
-                <label className={labelClass}>Designation</label>
+                <label className={labelClass}>Designation *</label>
                 <input
                   type="text"
                   value={form.designation}
                   onChange={(e) => setField("designation", e.target.value)}
                   className={fieldClass}
+                  required
                 />
               </div>
               <div>
-                <label className={labelClass}>Join date</label>
+                <label className={labelClass}>Join date *</label>
                 <input
                   type="date"
                   value={form.joinDate}
                   onChange={(e) => setField("joinDate", e.target.value)}
                   className={fieldClass}
+                  required
+                />
+              </div>
+              <div>
+                <label className={labelClass}>End date *</label>
+                <input
+                  type="date"
+                  value={form.endDate}
+                  min={form.joinDate}
+                  onChange={(e) => setField("endDate", e.target.value)}
+                  className={fieldClass}
+                  required
                 />
               </div>
               <div>
@@ -507,13 +531,20 @@ const AdminEmployees: React.FC = () => {
               )}
 
               <div>
-                <label className={labelClass}>Gender</label>
-                <input
-                  type="text"
+                <label className={labelClass}>Gender *</label>
+                <select
                   value={form.gender}
                   onChange={(e) => setField("gender", e.target.value)}
                   className={fieldClass}
-                />
+                  required
+                >
+                  <option value="">Select gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Non-binary">Non-binary</option>
+                  <option value="Other">Other</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                </select>
               </div>
               <div>
                 <label className={labelClass}>Date of birth</label>

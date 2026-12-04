@@ -16,6 +16,7 @@ import {
   EMPLOYEE_LEAVE_DRAFT_EDIT_EVENT,
   getEmployeeLeaveRequests,
   saveEmployeeLeaveRequest,
+  type LeaveRequesterRole,
 } from "../../../lib/employeeLeaveStore";
 import StyledSelect from "./StyledSelect";
 import LeaveDatePicker from "./LeaveDatePicker";
@@ -43,9 +44,22 @@ const iconCls = "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 te
 const CARD =
   "rounded-2xl border border-white/80 bg-white/85 shadow-[0_8px_30px_rgba(37,70,170,0.08)] backdrop-blur";
 
-const NewLeaveRequestForm: React.FC = () => {
+type NewLeaveRequestFormProps = {
+  requestScope?: LeaveRequesterRole;
+  approvingAuthority?: string;
+};
+
+const NewLeaveRequestForm: React.FC<NewLeaveRequestFormProps> = ({
+  requestScope = "employee",
+  approvingAuthority,
+}) => {
   const [leaveType, setLeaveType] = useState("casual");
-  const [reportingManager, setReportingManager] = useState("Reporting Manager");
+  const [reportingManager, setReportingManager] = useState(
+    requestScope === "hrAdmin" ? approvingAuthority ?? "Organization Admin" : "Reporting Manager",
+  );
+  const approvalAuthority = requestScope === "hrAdmin"
+    ? approvingAuthority ?? "Organization Admin"
+    : reportingManager;
   const [fromDate, setFromDate] = useState(DEFAULT_FROM);
   const [toDate, setToDate] = useState(DEFAULT_TO);
   const [dayType, setDayType] = useState("full_day");
@@ -60,6 +74,8 @@ const NewLeaveRequestForm: React.FC = () => {
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (requestScope !== "employee") return;
+
     employeeApi
       .get("/me")
       .then((res) => {
@@ -72,15 +88,16 @@ const NewLeaveRequestForm: React.FC = () => {
       .catch(() => {
         setReportingManager("Reporting Manager");
       });
-  }, []);
+  }, [requestScope]);
 
   useEffect(() => {
     const handleEditDraft = (event: Event) => {
-      const id = (event as CustomEvent<{ id?: string }>).detail?.id;
-      if (!id) return;
+      const detail = (event as CustomEvent<{ id?: string; requesterRole?: LeaveRequesterRole }>).detail;
+      const id = detail?.id;
+      if (!id || (detail.requesterRole ?? "employee") !== requestScope) return;
 
       try {
-        const draft = getEmployeeLeaveRequests().find(
+        const draft = getEmployeeLeaveRequests(requestScope).find(
           (request) => request.id === id && request.status === "draft",
         );
         if (!draft) {
@@ -106,7 +123,7 @@ const NewLeaveRequestForm: React.FC = () => {
 
     window.addEventListener(EMPLOYEE_LEAVE_DRAFT_EDIT_EVENT, handleEditDraft);
     return () => window.removeEventListener(EMPLOYEE_LEAVE_DRAFT_EDIT_EVENT, handleEditDraft);
-  }, []);
+  }, [requestScope]);
 
   const durationDays =
     fromDate && toDate
@@ -187,10 +204,16 @@ const NewLeaveRequestForm: React.FC = () => {
         payload,
         mode === "submit" ? "pending" : "draft",
         editingDraftId ?? undefined,
+        {
+          requesterRole: requestScope,
+          approver: approvalAuthority,
+        },
       );
       setSuccessText(
         mode === "submit"
-          ? "Leave request submitted successfully."
+          ? requestScope === "hrAdmin"
+            ? "Leave request saved for the Organization Admin in this browser."
+            : "Leave request submitted successfully."
           : editingDraftId
             ? "Draft request updated successfully."
             : "Leave draft saved successfully.",
@@ -242,14 +265,15 @@ const NewLeaveRequestForm: React.FC = () => {
           </div>
         </div>
 
-        {/* Reporting manager */}
+        {/* Approving authority */}
         <div>
           <label className={labelCls}>
-            Reporting Manager <span className="text-rose-500">*</span>
+            {requestScope === "hrAdmin" ? "Approving Authority" : "Reporting Manager"}{" "}
+            <span className="text-rose-500">*</span>
           </label>
           <div className="relative mt-1.5">
             <UserRound size={18} className={iconCls} />
-            <input value={reportingManager} readOnly className={`${inputBase} bg-[#EDF1F8] text-gray-600`} />
+            <input value={approvalAuthority} readOnly className={`${inputBase} bg-[#EDF1F8] text-gray-600`} />
           </div>
         </div>
 

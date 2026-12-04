@@ -2,11 +2,15 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ClipboardList, CalendarDays, Check, ChevronDown, Paperclip } from "lucide-react";
 import employeeApi from "../../../lib/employeeApi";
-import { DEMO_EMPLOYEE_TASKS, formatWorkId, type DemoEmployeeTask } from "../../../lib/employeeTaskDemo";
+import {
+  DEMO_EMPLOYEE_TASKS,
+  formatWorkId,
+  type DemoEmployeeTask,
+} from "../../../lib/employeeTaskDemo";
 import StyledSelect from "./StyledSelect";
 
 type Priority = "High" | "Medium" | "Low";
-type Status = "Not Started" | "In Progress" | "On Hold" | "Pending" | "Completed";
+type Status = DemoEmployeeTask["status"];
 
 // The API may send plain strings or objects. `url` should be a ready-to-open
 // (signed) link; without it the file is shown as a disabled "View" label.
@@ -80,9 +84,19 @@ const CARD =
 type TaskDetailsProps = {
   // Called after a task status is updated successfully (e.g. to refresh the summary).
   onStatusChanged?: (demoTasks?: ReadonlyArray<Pick<DemoEmployeeTask, "status">>) => void;
+  onTasksLoaded?: (tasks: ReadonlyArray<Pick<DemoEmployeeTask, "status">>) => void;
+  demoTasks?: DemoEmployeeTask[];
+  audience?: "employee" | "hr-admin";
+  api?: typeof employeeApi;
 };
 
-const TaskDetails: React.FC<TaskDetailsProps> = ({ onStatusChanged }) => {
+const TaskDetails: React.FC<TaskDetailsProps> = ({
+  onStatusChanged,
+  onTasksLoaded,
+  demoTasks = DEMO_EMPLOYEE_TASKS,
+  audience = "employee",
+  api = employeeApi,
+}) => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -98,19 +112,22 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({ onStatusChanged }) => {
 
     const loadTasks = async () => {
       try {
-        const res = await employeeApi.get<{ tasks?: Task[] }>("/tasks");
+        const res = await api.get<{ tasks?: Task[] }>("/tasks");
         if (!mounted) return;
         const loadedTasks = res?.data?.tasks;
         if (Array.isArray(loadedTasks) && loadedTasks.length > 0) {
           setTasks(loadedTasks);
+          onTasksLoaded?.(loadedTasks);
         } else {
-          setTasks(DEMO_EMPLOYEE_TASKS);
+          setTasks(demoTasks);
+          onTasksLoaded?.(demoTasks);
           setDemoMode(true);
         }
       } catch (loadError) {
         if (mounted) {
           console.error("Could not load tasks from the API; showing sample tasks.", loadError);
-          setTasks(DEMO_EMPLOYEE_TASKS);
+          setTasks(demoTasks);
+          onTasksLoaded?.(demoTasks);
           setDemoMode(true);
         }
       } finally {
@@ -123,7 +140,7 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({ onStatusChanged }) => {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [api, demoTasks, onTasksLoaded]);
 
   // Close the actions menu on outside click, scroll or resize.
   useEffect(() => {
@@ -158,9 +175,12 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({ onStatusChanged }) => {
     setError(null);
 
     try {
-      await employeeApi.patch(`/tasks/${taskId}/status`, { status: nextStatus });
-      setTasks((current) => current.map((task) => (task._id === taskId ? { ...task, status: nextStatus } : task)));
-      onStatusChanged?.();
+      await api.patch(`/tasks/${taskId}/status`, { status: nextStatus });
+      const updatedTasks = tasks.map((task) =>
+        task._id === taskId ? { ...task, status: nextStatus } : task,
+      );
+      setTasks(updatedTasks);
+      onStatusChanged?.(updatedTasks);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update task status.");
     } finally {
@@ -175,7 +195,16 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({ onStatusChanged }) => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <ClipboardList size={24} className="text-[#1D4ED8]" />
-          <h3 className="text-[22px] font-extrabold text-[#14226B]">Work details</h3>
+          <h3 className="text-[22px] font-extrabold text-[#14226B]">
+            {audience === "hr-admin"
+              ? "Organization Admin assigned work"
+              : "Work details"}
+          </h3>
+          {audience === "hr-admin" && (
+            <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+              Assigned by Organization Admin
+            </span>
+          )}
           {demoMode && (
             <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
               Sample work
@@ -209,7 +238,9 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({ onStatusChanged }) => {
               <th className={`${TH} w-[24%]`}>Work details</th>
               <th className={`${TH} w-[14%]`}>Due date</th>
               <th className={`${TH} w-[10%]`}>Priority</th>
-              <th className={`${TH} w-[16%]`}>Employee Status</th>
+              <th className={`${TH} w-[16%]`}>
+                {audience === "hr-admin" ? "HR Admin Status" : "Employee Status"}
+              </th>
               <th className={`${TH} w-[11%] whitespace-nowrap rounded-tr-xl`}>Attachments</th>
             </tr>
           </thead>
@@ -224,7 +255,11 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({ onStatusChanged }) => {
             ) : visible.length === 0 ? (
               <tr>
                 <td colSpan={7} className="py-6 text-center text-sm text-gray-400">
-                  {tasks.length === 0 ? "No work assigned." : "No work matches this status."}
+                  {tasks.length === 0
+                    ? audience === "hr-admin"
+                      ? "The Organization Admin has not assigned any work yet."
+                      : "No work assigned."
+                    : "No work matches this status."}
                 </td>
               </tr>
             ) : (

@@ -1,9 +1,19 @@
 import React, { useState } from "react";
-import { Check, Eye, EyeOff, Loader2, Lock, Settings } from "lucide-react";
+import {
+  Check,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Settings,
+  ShieldCheck,
+} from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
 import Footer2 from "../../../components/Footer2";
 import { useChangePassword } from "../../../hooks/useChangePassword";
+import AppearanceSettings from "../../HR-Admin/Settings/AppearanceSettings";
+import Integrations from "../../HR-Admin/Settings/Integrations";
 
 const PASSWORD_REGEX =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).{8,}$/;
@@ -31,8 +41,8 @@ const PasswordField: React.FC<{
 
   return (
     <div>
-      <label className="text-[16px] font-bold text-[#14226B]">{label}</label>
-      <div className="relative mt-1.5">
+      <label className="text-sm font-bold text-[#14226B]">{label}</label>
+      <div className="relative mt-1">
         <input
           type={visible ? "text" : "password"}
           name={label.toLowerCase().replaceAll(" ", "-")}
@@ -40,13 +50,13 @@ const PasswordField: React.FC<{
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           autoComplete={autoComplete}
-          className="w-full rounded-xl border border-blue-100 bg-[#F5F8FF] py-3.5 pl-4 pr-12 text-[15px] font-medium text-[#14226B] outline-none transition placeholder:font-normal placeholder:text-gray-400 focus:border-[#1D5BFF] focus:bg-white"
+          className="w-full rounded-xl border border-blue-200 bg-[#F5F8FF] py-2.5 pl-3.5 pr-11 text-sm font-medium text-[#14226B] outline-none transition placeholder:font-normal placeholder:text-gray-400 focus:border-[#1D5BFF] focus:bg-white focus:ring-4 focus:ring-blue-100"
         />
         <button
           type="button"
           aria-label={visible ? "Hide password" : "Show password"}
           onClick={() => setVisible((v) => !v)}
-          className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#14226B] transition hover:bg-blue-50"
+          className="absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#14226B] transition hover:bg-blue-50"
         >
           {visible ? <EyeOff size={20} /> : <Eye size={20} />}
         </button>
@@ -75,6 +85,9 @@ const EmployeePasswordSettings: React.FC = () => {
     isPasswordValid &&
     confirmPassword.length > 0 &&
     !loading;
+  const hasPasswordInput = Boolean(
+    currentPassword || newPassword || confirmPassword,
+  );
 
   const handleSubmit = async () => {
     setValidationError(null);
@@ -139,19 +152,19 @@ const EmployeePasswordSettings: React.FC = () => {
             </div>
           </div>
 
-          <section className={`${CARD} p-6`}>
-            <div className="flex items-center gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E4ECFF] text-[#1D4ED8]">
-                <Lock size={22} />
-              </span>
-              <div>
-                <h3 className="text-[22px] font-extrabold leading-tight text-[#14226B]">Change Password</h3>
-                <p className="text-sm text-gray-500">Use a strong password you don't use elsewhere.</p>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
+            <section className={`${CARD} flex min-w-0 flex-col justify-between p-4 sm:p-5`}>
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E4ECFF] text-[#1D4ED8]">
+                  <Lock size={19} />
+                </span>
+                <div>
+                  <h3 className="text-lg font-extrabold leading-tight text-[#14226B]">Change Password</h3>
+                  <p className="mt-0.5 text-xs text-gray-500">Choose a strong password you don't use elsewhere.</p>
+                </div>
               </div>
-            </div>
 
-            <div className="mt-6 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-              <div className="flex flex-col gap-5">
+              <div className="mt-4 grid grid-cols-1 gap-3">
                 <PasswordField
                   label="Current Password"
                   placeholder="Enter your current password"
@@ -167,7 +180,6 @@ const EmployeePasswordSettings: React.FC = () => {
                   onChange={setNewPassword}
                   autoComplete="new-password"
                 />
-
                 <PasswordField
                   label="Confirm New Password"
                   placeholder="Re-enter your new password"
@@ -175,55 +187,112 @@ const EmployeePasswordSettings: React.FC = () => {
                   onChange={setConfirmPassword}
                   autoComplete="new-password"
                 />
-
-                {validationError && <p className="text-sm text-rose-500">{validationError}</p>}
-                {error && <p className="text-sm text-rose-500">{error}</p>}
-                {success && <p className="text-sm text-green-600">Password updated successfully.</p>}
-
               </div>
 
-              {/* Requirements checklist */}
-              <ul className="space-y-4 border-blue-100 pt-1 lg:border-l lg:pl-8">
-                {REQUIREMENTS.map((rule) => {
-                  const met = rule.test(newPassword);
-                  return (
-                    <li key={rule.label} className="flex items-center gap-3">
-                      <span
-                        className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition ${
-                          met ? "border-green-500 bg-green-500 text-white" : "border-gray-400 bg-white"
-                        }`}
-                      >
-                        {met && <Check size={11} strokeWidth={4} />}
+              <div className="mt-3 rounded-xl border border-blue-100 bg-[#F7F9FF] p-3">
+                <p className="text-xs font-semibold text-[#14226B]">
+                  Password must include
+                </p>
+                <ul className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+                  {REQUIREMENTS.map((rule) => {
+                    const met = rule.test(newPassword);
+                    return (
+                      <li key={rule.label} className="flex items-center gap-2">
+                        <span
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition ${
+                            met ? "border-green-500 bg-green-500 text-white" : "border-gray-400 bg-white"
+                          }`}
+                        >
+                          {met && <Check size={10} strokeWidth={4} />}
+                        </span>
+                        <span className={`text-xs ${met ? "font-semibold text-green-700" : "text-gray-600"}`}>
+                          {rule.label}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              {validationError && <p className="mt-3 text-sm text-rose-500">{validationError}</p>}
+              {error && <p className="mt-3 text-sm text-rose-500">{error}</p>}
+              {success && <p className="mt-3 text-sm text-green-600">Password updated successfully.</p>}
+
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={!canSubmit}
+                  className="employee-primary-action flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition"
+                >
+                  {loading && <Loader2 size={17} className="animate-spin" />}
+                  {loading ? "Updating..." : "Update Password"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  disabled={loading || !hasPasswordInput}
+                  className="employee-primary-action rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </section>
+
+            <div className="flex h-full min-w-0 flex-col gap-5">
+              <AppearanceSettings compact />
+              <section className={`${CARD} flex flex-1 flex-col justify-between p-4 sm:p-5`}>
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                    <ShieldCheck size={19} />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-bold text-[#14226B]">
+                      Quick security tips
+                    </h3>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Small steps to keep your account safe.
+                    </p>
+                  </div>
+                </div>
+                <ul className="mt-4 flex flex-1 flex-col justify-between gap-2">
+                  {[
+                    [
+                      "Use a unique password",
+                      "Keep your HRMS credentials separate from other sites.",
+                    ],
+                    [
+                      "Keep sign-in details private",
+                      "Never share your password or verification codes.",
+                    ],
+                    [
+                      "Act quickly if exposed",
+                      "Change your password if you suspect it was compromised.",
+                    ],
+                  ].map(([title, detail]) => (
+                    <li
+                      key={title}
+                      className="flex min-h-[58px] items-center gap-3 rounded-xl border border-emerald-100 bg-white/70 px-3 py-2"
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-600">
+                        <Check size={16} strokeWidth={2.5} />
                       </span>
-                      <span className={`text-[15px] ${met ? "font-semibold text-green-700" : "text-gray-600"}`}>
-                        {rule.label}
+                      <span className="min-w-0">
+                        <span className="block text-xs font-semibold text-[#14226B]">
+                          {title}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">
+                          {detail}
+                        </span>
                       </span>
                     </li>
-                  );
-                })}
-              </ul>
+                  ))}
+                </ul>
+              </section>
             </div>
+          </div>
 
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={!canSubmit}
-                className="employee-primary-action flex w-40 items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition"
-              >
-                {loading && <Loader2 size={17} className="animate-spin" />}
-                {loading ? "Updating..." : "Update Password"}
-              </button>
-              <button
-                type="button"
-                onClick={handleCancel}
-                disabled={loading}
-                className="w-40 rounded-xl border border-[#1D5BFF] bg-white py-3 text-sm font-semibold text-[#1D4ED8] transition hover:bg-blue-50  disabled:opacity-50"
-              >
-                Cancel
-              </button>
-            </div>
-          </section>
+          <Integrations />
         </div>
 
         <Footer2 />
