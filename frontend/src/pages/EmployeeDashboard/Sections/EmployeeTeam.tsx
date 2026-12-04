@@ -646,6 +646,7 @@ const EmployeeTeam: React.FC = () => {
 
       {selectedAppreciation && (
         <AppreciationDetailsModal
+          key={selectedAppreciation.id}
           record={selectedAppreciation}
           canRespond
           onRecordUpdated={(updated) => {
