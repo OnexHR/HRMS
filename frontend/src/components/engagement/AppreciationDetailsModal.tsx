@@ -43,6 +43,8 @@ const AppreciationDetailsModal: React.FC<AppreciationDetailsModalProps> = ({
   const [overlayNotice, setOverlayNotice] = useState<{
     type: "success" | "error";
     text: string;
+    durationMs?: number;
+    icon?: "heart" | "check";
   } | null>(null);
 
   useEffect(() => {
@@ -54,25 +56,34 @@ const AppreciationDetailsModal: React.FC<AppreciationDetailsModalProps> = ({
   }, [onClose]);
 
   useEffect(() => {
-    setReplyDraft(record.replyText ?? "");
-    setOverlayNotice(null);
-  }, [record.id]);
-
-  useEffect(() => {
     if (!overlayNotice) return;
     const timeoutId = window.setTimeout(() => {
       setOverlayNotice(null);
-      setReplySendingLock(false);
-    }, 3000);
+    }, overlayNotice.durationMs ?? 3000);
     return () => window.clearTimeout(timeoutId);
   }, [overlayNotice]);
+
+  useEffect(() => {
+    if (!replySendingLock) return;
+    const timeoutId = window.setTimeout(() => setReplySendingLock(false), 3000);
+    return () => window.clearTimeout(timeoutId);
+  }, [replySendingLock]);
 
   const handleLike = () => {
     try {
       const likedAt = record.likedAt ? null : new Date().toISOString();
       const updated = updateAppreciation(record.id, { likedAt });
       onRecordUpdated?.(updated);
-      setOverlayNotice(null);
+      setOverlayNotice(
+        likedAt
+          ? {
+              type: "success",
+              text: "You liked the appreciation",
+              durationMs: 1000,
+              icon: "heart",
+            }
+          : null,
+      );
     } catch (error) {
       setOverlayNotice({
         type: "error",
@@ -102,6 +113,7 @@ const AppreciationDetailsModal: React.FC<AppreciationDetailsModalProps> = ({
       setOverlayNotice({
         type: "success",
         text: "Reply sent successfully",
+        icon: "check",
       });
     } catch (error) {
       setOverlayNotice({
@@ -299,7 +311,9 @@ const AppreciationDetailsModal: React.FC<AppreciationDetailsModalProps> = ({
                   : "border-rose-100 text-rose-700"
               }`}
             >
-              {overlayNotice.type === "success" ? (
+              {overlayNotice.type === "success" && overlayNotice.icon === "heart" ? (
+                <Heart size={24} className="shrink-0 fill-rose-500 text-rose-500" />
+              ) : overlayNotice.type === "success" ? (
                 <CheckCircle size={24} className="shrink-0 text-emerald-600" />
               ) : (
                 <CircleAlert size={24} className="shrink-0 text-rose-600" />
