@@ -44,22 +44,6 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <section className="relative flex min-h-[104px] flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl border border-[#B8C9EF] bg-gradient-to-r from-[#DCE7FF] via-[#E7EEFF] to-[#D5E2FF] px-6 py-5 shadow-[0_12px_30px_rgba(37,70,170,0.14)]">
-        <div className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-blue-300/20" />
-        <div className="pointer-events-none absolute -bottom-28 right-32 h-64 w-64 rounded-full bg-blue-300/15" />
-        <div className="relative">
-          <h1 className="text-2xl font-extrabold text-[#14226B]">
-            Good morning, HR Administrator!
-          </h1>
-          <p className="mt-2 text-sm font-medium text-[#1D2A78]">
-            Here's your organization overview for this month.
-          </p>
-        </div>
-        <span className="relative rounded-full border border-blue-300/70 bg-gradient-to-r from-[#3478FF] to-[#173DA8] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow-md ring-1 ring-white/70">
-          HR Administrator
-        </span>
-      </section>
-
       <MyAttendance />
 
       <section className="rounded-2xl border border-white/80 bg-white/85 p-4 shadow-[0_8px_30px_rgba(37,70,170,0.08)] backdrop-blur">

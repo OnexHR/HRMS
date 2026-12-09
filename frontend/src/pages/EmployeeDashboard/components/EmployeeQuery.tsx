@@ -36,7 +36,7 @@ const CARD =
   "rounded-2xl border border-white/80 bg-white/85 shadow-[0_8px_30px_rgba(37,70,170,0.08)] backdrop-blur";
 
 type EmployeeQueryProps = {
-  audience?: "employee" | "hr-admin";
+  audience?: "employee" | "hr-admin" | "manager";
   ownerId?: string;
   sampleTasks?: DemoEmployeeTask[];
   api?: typeof employeeApi;
@@ -214,7 +214,9 @@ const EmployeeQuery: React.FC<EmployeeQueryProps> = ({
       setSuccess(
         audience === "hr-admin"
           ? "Query sent to your Organization Admin."
-          : "Query raised successfully. Your manager has been notified.",
+          : audience === "manager"
+            ? "Query sent to your HR Admin."
+            : "Query raised successfully. Your manager has been notified.",
       );
     } catch (submitError) {
       console.error("Could not submit query to the API; saving it on this device.", submitError);
@@ -233,7 +235,11 @@ const EmployeeQuery: React.FC<EmployeeQueryProps> = ({
       <div className="flex items-center gap-3">
         <MessageSquareText size={24} className="text-[#1D4ED8]" />
         <h3 className="text-[22px] font-extrabold text-[#14226B]">
-          {audience === "hr-admin" ? "HR Admin Query" : "Employee Query"}
+          {audience === "hr-admin"
+            ? "HR Admin Query"
+            : audience === "manager"
+              ? "Manager Query"
+              : "Employee Query"}
         </h3>
       </div>
 
@@ -274,7 +280,9 @@ const EmployeeQuery: React.FC<EmployeeQueryProps> = ({
             <p className="mt-2 text-xs text-gray-400">
               {audience === "hr-admin"
                 ? "No work has been assigned by the Organization Admin yet."
-                : "No work assigned to you yet. You can raise a query once your manager assigns work."}
+                : audience === "manager"
+                  ? "No work has been assigned by the HR Admin yet."
+                  : "No work assigned to you yet. You can raise a query once your manager assigns work."}
             </p>
           )}
 
@@ -307,7 +315,9 @@ const EmployeeQuery: React.FC<EmployeeQueryProps> = ({
             <MessageSquareText size={18} className="text-[#1D4ED8]" />
             {audience === "hr-admin"
               ? "HR Admin query / problem / remarks"
-              : "Employee query / problem / remarks"}
+              : audience === "manager"
+                ? "Manager query / problem / remarks"
+                : "Employee query / problem / remarks"}
           </div>
 
           <textarea

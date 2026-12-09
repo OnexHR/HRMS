@@ -86,7 +86,7 @@ type TaskDetailsProps = {
   onStatusChanged?: (demoTasks?: ReadonlyArray<Pick<DemoEmployeeTask, "status">>) => void;
   onTasksLoaded?: (tasks: ReadonlyArray<Pick<DemoEmployeeTask, "status">>) => void;
   demoTasks?: DemoEmployeeTask[];
-  audience?: "employee" | "hr-admin";
+  audience?: "employee" | "hr-admin" | "manager";
   api?: typeof employeeApi;
 };
 
@@ -198,11 +198,13 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
           <h3 className="text-[22px] font-extrabold text-[#14226B]">
             {audience === "hr-admin"
               ? "Organization Admin assigned work"
-              : "Work details"}
+              : audience === "manager"
+                ? "HR Admin assigned work"
+                : "Work details"}
           </h3>
-          {audience === "hr-admin" && (
+          {(audience === "hr-admin" || audience === "manager") && (
             <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-              Assigned by Organization Admin
+              {audience === "manager" ? "Assigned by HR Admin" : "Assigned by Organization Admin"}
             </span>
           )}
           {demoMode && (
@@ -239,7 +241,11 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
               <th className={`${TH} w-[14%]`}>Due date</th>
               <th className={`${TH} w-[10%]`}>Priority</th>
               <th className={`${TH} w-[16%]`}>
-                {audience === "hr-admin" ? "HR Admin Status" : "Employee Status"}
+                {audience === "hr-admin"
+                  ? "HR Admin Status"
+                  : audience === "manager"
+                    ? "Manager Status"
+                    : "Employee Status"}
               </th>
               <th className={`${TH} w-[11%] whitespace-nowrap rounded-tr-xl`}>Attachments</th>
             </tr>
@@ -258,7 +264,9 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
                   {tasks.length === 0
                     ? audience === "hr-admin"
                       ? "The Organization Admin has not assigned any work yet."
-                      : "No work assigned."
+                      : audience === "manager"
+                        ? "The HR Admin has not assigned any work yet."
+                        : "No work assigned."
                     : "No work matches this status."}
                 </td>
               </tr>

@@ -150,7 +150,7 @@ const DEMO_ANNOUNCEMENTS: Announcement[] = [
   },
 ];
 
-const Announcements: React.FC = () => {
+const Announcements: React.FC<{ managerMode?: boolean }> = ({ managerMode = false }) => {
   const [items, setItems] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -219,11 +219,11 @@ const Announcements: React.FC = () => {
   }, [items]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF] text-gray-800">
-      <Sidebar active="announcements" />
+    <div className={`flex ${managerMode ? "min-h-0" : "min-h-screen bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF]"} flex-col text-gray-800`}>
+      {!managerMode && <Sidebar active="announcements" />}
 
-      <main className="ml-60 flex min-h-screen flex-1 flex-col">
-        <Header hideBanner />
+      <main className={managerMode ? "flex min-w-0 flex-1 flex-col" : "ml-60 flex min-h-screen flex-1 flex-col"}>
+        {!managerMode && <Header hideBanner />}
 
         <div className="flex-1 space-y-6 p-6 pt-5">
           <section className="relative flex min-h-[104px] shrink-0 items-center overflow-hidden rounded-2xl border border-[#B8C9EF] bg-gradient-to-r from-[#DCE7FF] via-[#E7EEFF] to-[#D5E2FF] px-6 py-3 shadow-[0_12px_30px_rgba(37,70,170,0.14)]">
@@ -251,7 +251,7 @@ const Announcements: React.FC = () => {
           />
         </div>
 
-        <Footer2 />
+        {!managerMode && <Footer2 />}
       </main>
     </div>
   );

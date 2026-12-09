@@ -114,7 +114,7 @@ const CounterTile: React.FC<{
 );
 
 type AllQueriesProps = {
-  audience?: "employee" | "hr-admin";
+  audience?: "employee" | "hr-admin" | "manager";
   ownerId?: string;
   api?: typeof employeeApi;
 };
@@ -126,7 +126,11 @@ const AllQueries: React.FC<AllQueriesProps> = ({
 }) => {
   const { employee } = useEmployeeAuth();
   const employeeId = ownerId ?? employee?._id ?? employee?.employeeCode ?? "anonymous";
-  const reviewOwner = audience === "hr-admin" ? "Organization Admin" : "Manager";
+  const reviewOwner = audience === "hr-admin"
+    ? "Organization Admin"
+    : audience === "manager"
+      ? "HR Admin"
+      : "Manager";
   const [queries, setQueries] = React.useState<MyQuery[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -440,7 +444,9 @@ const AllQueries: React.FC<AllQueriesProps> = ({
                 <p className="mt-3 text-sm text-gray-500">
                   {audience === "hr-admin"
                     ? "The Organization Admin has not reviewed this query yet. Their response will appear here."
-                    : "Your manager has not reviewed this query yet. You will see their response here."}
+                    : audience === "manager"
+                      ? "Your HR Admin has not reviewed this query yet. You will see their response here."
+                      : "Your manager has not reviewed this query yet. You will see their response here."}
                 </p>
               )}
             </div>

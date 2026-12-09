@@ -148,9 +148,9 @@ function isEmployeeFormData(value: unknown): value is EmployeeFormData {
   );
 }
 
-function storedProfileOr(employee: EmployeeUser | null): EmployeeFormData {
+function storedProfileOr(employee: EmployeeUser | null, cacheKey = PROFILE_CACHE_KEY): EmployeeFormData {
   const fallback = getSessionProfileFallback(employee);
-  const cached = localStorage.getItem(PROFILE_CACHE_KEY);
+  const cached = localStorage.getItem(cacheKey);
   if (!cached) return fallback;
 
   try {
@@ -215,8 +215,9 @@ const SectionTitle: React.FC<{ icon: React.ReactNode; title: string }> = ({ icon
   </div>
 );
 
-const EmployeeProfile: React.FC = () => {
+const EmployeeProfile: React.FC<{ managerMode?: boolean }> = ({ managerMode = false }) => {
   const { employee: authenticatedEmployee, refreshEmployee } = useEmployeeAuth();
+  const profileCacheKey = managerMode ? "hrms_manager_profile_v1" : PROFILE_CACHE_KEY;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [formData, setFormData] = useState<EmployeeFormData>(EMPTY);
@@ -244,19 +245,19 @@ const EmployeeProfile: React.FC = () => {
       .then(async (res) => {
         const next = res.data?.employee
           ? toFormData(res.data.employee)
-          : storedProfileOr(authenticatedEmployee);
+          : storedProfileOr(authenticatedEmployee, profileCacheKey);
         if (!active) return;
         setError("");
         setFormData(next);
         setInitialFormData(next);
-        localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(next));
+        localStorage.setItem(profileCacheKey, JSON.stringify(next));
         setLocalPreview("");
         const image = next.imageUrl ? await getProfileImageUrl(next.imageUrl) : "";
         if (active) setPreviewLink(image);
       })
       .catch(async (loadError) => {
         console.error("Could not load the employee profile from the server.", loadError);
-        const next = storedProfileOr(authenticatedEmployee);
+        const next = storedProfileOr(authenticatedEmployee, profileCacheKey);
         if (!active) return;
         setFormData(next);
         setInitialFormData(next);
@@ -273,7 +274,7 @@ const EmployeeProfile: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [authenticatedEmployee]);
+  }, [authenticatedEmployee, profileCacheKey]);
 
   useEffect(() => {
     if (editingPhone) phoneRef.current?.focus();
@@ -410,7 +411,7 @@ const EmployeeProfile: React.FC = () => {
 
   const handleSave = async () => {
     const saveLocally = () => {
-      localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(formData));
+      localStorage.setItem(profileCacheKey, JSON.stringify(formData));
       setInitialFormData(formData);
       setEditingPhone(false);
       setEditingBio(false);
@@ -431,7 +432,7 @@ const EmployeeProfile: React.FC = () => {
       });
 
       const next = res.data?.employee ? toFormData(res.data.employee) : formData;
-      localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(next));
+      localStorage.setItem(profileCacheKey, JSON.stringify(next));
       setFormData(next);
       setInitialFormData(next);
       setLocalPreview("");
@@ -481,11 +482,11 @@ const EmployeeProfile: React.FC = () => {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF] text-gray-800">
-      <Sidebar active="profile" />
+    <div className={`flex ${managerMode ? "min-h-0" : "min-h-screen bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF]"} flex-col text-gray-800`}>
+      {!managerMode && <Sidebar active="profile" />}
 
-      <main className="ml-60 flex flex-1 flex-col">
-        <Header hideBanner />
+      <main className={managerMode ? "flex min-w-0 flex-1 flex-col" : "ml-60 flex flex-1 flex-col"}>
+        {!managerMode && <Header hideBanner />}
 
         <div className="flex-1 space-y-6 p-6 pt-4">
           {success && (
@@ -702,7 +703,7 @@ const EmployeeProfile: React.FC = () => {
           )}
         </div>
 
-        <Footer2 />
+        {!managerMode && <Footer2 />}
       </main>
     </div>
   );

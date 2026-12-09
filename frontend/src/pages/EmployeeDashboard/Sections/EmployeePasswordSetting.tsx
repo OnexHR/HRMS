@@ -65,7 +65,7 @@ const PasswordField: React.FC<{
   );
 };
 
-const EmployeePasswordSettings: React.FC = () => {
+const EmployeePasswordSettings: React.FC<{ managerMode?: boolean }> = ({ managerMode = false }) => {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -77,7 +77,7 @@ const EmployeePasswordSettings: React.FC = () => {
     error,
     success,
     reset,
-  } = useChangePassword();
+  } = useChangePassword(managerMode ? "manager" : "employee");
 
   const isPasswordValid = PASSWORD_REGEX.test(newPassword);
   const canSubmit =
@@ -124,12 +124,12 @@ const EmployeePasswordSettings: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF] text-gray-800">
-      <Sidebar active="settings" />
+    <div className={`flex ${managerMode ? "min-h-0" : "min-h-screen bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF]"} flex-col text-gray-800`}>
+      {!managerMode && <Sidebar active="settings" />}
 
-      <main className="ml-60 flex flex-1 flex-col">
+      <main className={managerMode ? "flex min-w-0 flex-1 flex-col" : "ml-60 flex flex-1 flex-col"}>
         {/* Top bar only; this page draws its own title banner */}
-        <Header hideBanner />
+        {!managerMode && <Header hideBanner />}
 
         <div className="flex-1 space-y-6 p-6 pt-5">
           {/* Page banner */}
@@ -295,7 +295,7 @@ const EmployeePasswordSettings: React.FC = () => {
           <Integrations />
         </div>
 
-        <Footer2 />
+        {!managerMode && <Footer2 />}
       </main>
     </div>
   );

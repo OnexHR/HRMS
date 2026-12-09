@@ -66,16 +66,16 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
       to: "/employee/announcements",
     },
     {
-      id: "salary",
-      label: "My Salary",
-      icon: Wallet,
-      to: "/employee/salary",
-    },
-    {
       id: "holidays",
       label: "Holidays",
       icon: CalendarDays,
       to: "/employee/holidays",
+    },
+    {
+      id: "salary",
+      label: "My Salary",
+      icon: Wallet,
+      to: "/employee/salary",
     },
     {
       id: "profile",

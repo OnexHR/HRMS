@@ -13,7 +13,11 @@ export default function useAttendanceNotifications() {
       const response = await attendanceApi.get<{
         data: { notifications: AttendanceNotification[] };
       }>("/attendance/notifications");
-      setNotifications(response.data.data.notifications);
+      const loadedNotifications = response.data?.data?.notifications;
+      if (!Array.isArray(loadedNotifications)) {
+        throw new Error("Attendance notifications API returned an invalid response.");
+      }
+      setNotifications(loadedNotifications);
       setError("");
     } catch (requestError: unknown) {
       setError(attendanceErrorMessage(requestError, "Could not load attendance notifications."));
