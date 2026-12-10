@@ -237,7 +237,7 @@ const AllQueries: React.FC<AllQueriesProps> = ({
     <section className={`${CARD} p-4`}>
       <div className="flex items-center gap-3">
         <MessageSquareText size={24} className="text-[#1D4ED8]" />
-        <h3 className="text-[22px] font-extrabold text-[#14226B]">All Queries</h3>
+        <h3 className="text-[20px] font-extrabold text-[#14226B]">All Queries</h3>
         {demoMode && (
           <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
             Saved on this device

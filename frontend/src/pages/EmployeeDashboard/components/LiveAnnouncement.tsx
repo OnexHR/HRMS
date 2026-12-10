@@ -50,7 +50,7 @@ const LiveAnnouncement: React.FC<{ announcement?: Announcement | null; loading?:
                   Current
                 </span>
 
-                <h3 className="mt-2 text-[22px] font-extrabold leading-tight text-[#14226B]">
+                <h3 className="mt-2 text-[20px] font-extrabold leading-tight text-[#14226B]">
                   {announcement.title}
                 </h3>
 

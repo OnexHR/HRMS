@@ -103,9 +103,9 @@ export function StatCard({ label, value, sub, icon: Icon, tone }: { label: strin
 export const Card: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = "", children }) => (
   <section className={`rounded-xl border border-[#E6ECF6] bg-white p-5 shadow-[0_2px_10px_rgba(30,64,120,.05)] ${className}`}>{children}</section>
 );
-export const CardTitle: React.FC<{ icon: React.ElementType; title: string; action?: React.ReactNode; size?: "default" | "large" }> = ({ icon: Icon, title, action, size = "default" }) => (
+export const CardTitle: React.FC<{ icon: React.ElementType; title: string; action?: React.ReactNode; size?: "default" | "large" }> = ({ icon: Icon, title, action }) => (
   <div className="flex items-center justify-between gap-3">
-    <div className="flex items-center gap-2.5"><Icon size={20} className="text-[#2459A6]" /><h2 className={`${size === "large" ? "text-[20px]" : "text-[16px]"} font-extrabold text-[#10284A]`}>{title}</h2></div>
+    <div className="flex items-center gap-2.5"><Icon size={24} className="text-[#2459A6]" /><h2 className="text-[20px] font-extrabold text-[#14226B]">{title}</h2></div>
     {action}
   </div>
 );

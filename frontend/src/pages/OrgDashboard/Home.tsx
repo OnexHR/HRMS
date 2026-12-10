@@ -53,7 +53,7 @@ function DashboardPanelTitle({ icon: Icon, title, action }: { icon: React.Elemen
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-3">
         <Icon className="text-blue-600" size={23} />
-        <h2 className="text-[16px] font-bold text-blue-950">{title}</h2>
+        <h2 className="text-[20px] font-extrabold text-[#14226B]">{title}</h2>
       </div>
       {action}
     </div>
@@ -457,7 +457,7 @@ const Home: React.FC = () => {
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <Building2 size={25} className="shrink-0 text-[#2459A6]" />
-              <h2 className="truncate text-[22px] font-extrabold text-[#14226B]">Departments</h2>
+              <h2 className="truncate text-[20px] font-extrabold text-[#14226B]">Departments</h2>
             </div>
             <button
               type="button"

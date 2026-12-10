@@ -234,7 +234,7 @@ const EmployeeQuery: React.FC<EmployeeQueryProps> = ({
     <section className={`${CARD} p-4`}>
       <div className="flex items-center gap-3">
         <MessageSquareText size={24} className="text-[#1D4ED8]" />
-        <h3 className="text-[22px] font-extrabold text-[#14226B]">
+        <h3 className="text-[20px] font-extrabold text-[#14226B]">
           {audience === "hr-admin"
             ? "HR Admin Query"
             : audience === "manager"

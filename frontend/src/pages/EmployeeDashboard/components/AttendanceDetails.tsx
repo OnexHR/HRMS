@@ -232,7 +232,7 @@ const AttendanceDetails: React.FC<AttendanceDetailsProps> = ({
       <div className={`${CARD} min-h-[470px] p-5`}>
         <div className="flex items-center gap-3">
           <CalendarDays size={24} className="text-[#1D4ED8]" />
-          <h3 className="text-[22px] font-extrabold text-[#14226B]">{title}</h3>
+          <h3 className="text-[20px] font-extrabold text-[#14226B]">{title}</h3>
         </div>
 
         {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
@@ -249,7 +249,7 @@ const AttendanceDetails: React.FC<AttendanceDetailsProps> = ({
                 </NavBtn>
               </div>
 
-              <h4 className="text-[19px] font-bold text-[#14226B]">
+              <h4 className="text-[20px] font-extrabold text-[#14226B]">
                 {viewDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
               </h4>
 
@@ -334,7 +334,7 @@ const AttendanceDetails: React.FC<AttendanceDetailsProps> = ({
           </div>
 
           <div className="border-t border-blue-100 pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
-            <h4 className="text-[19px] font-bold text-[#14226B]">Legend</h4>
+            <h4 className="text-[20px] font-extrabold text-[#14226B]">Legend</h4>
 
             <div className="mt-5 space-y-4">
               {[
@@ -371,7 +371,7 @@ const AttendanceDetails: React.FC<AttendanceDetailsProps> = ({
       </div>
 
       <div className={`${CARD} flex h-full flex-col p-4`}>
-        <h4 className="text-[18px] font-extrabold text-[#14226B]">Selected Day Details</h4>
+        <h4 className="text-[20px] font-extrabold text-[#14226B]">Selected Day Details</h4>
 
         <div className="mt-4 rounded-xl bg-[#DDE8FF] py-3 text-center text-[17px] font-extrabold text-[#14226B]">
           {selectedLabel}

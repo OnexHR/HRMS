@@ -12,7 +12,7 @@ const Calendar: React.FC = () => {
       </p>
 
       <div className="mt-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-[#10284A]">
+        <h2 className="text-[20px] font-extrabold text-[#14226B]">
           September 2026
         </h2>
 

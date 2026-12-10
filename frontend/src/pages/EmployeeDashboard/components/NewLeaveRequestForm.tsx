@@ -236,7 +236,7 @@ const NewLeaveRequestForm: React.FC<NewLeaveRequestFormProps> = ({
       <div className="flex items-center gap-3">
         <FilePlus2 size={28} className="text-[#1D4ED8]" />
         <div>
-          <h3 className="text-[22px] font-extrabold leading-tight text-[#14226B]">
+          <h3 className="text-[20px] font-extrabold leading-tight text-[#14226B]">
             {editingDraftId ? "Edit Draft Request" : "New Leave Request"}
           </h3>
           <p className="text-[13px] text-gray-500">

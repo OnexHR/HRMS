@@ -64,7 +64,7 @@ const DraftRequests: React.FC<{ requestScope?: LeaveRequesterRole }> = ({
       <div className="flex items-center gap-3">
         <FileClock size={25} className="text-[#1D4ED8]" />
         <div>
-          <h3 className="text-[22px] font-extrabold leading-tight text-[#14226B]">Draft Requests</h3>
+          <h3 className="text-[20px] font-extrabold leading-tight text-[#14226B]">Draft Requests</h3>
           <p className="text-[13px] text-gray-500">Leave requests saved to finish later</p>
         </div>
       </div>

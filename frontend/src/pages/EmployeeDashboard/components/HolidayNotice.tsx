@@ -32,7 +32,7 @@ const HolidayNotice: React.FC<{ holidays: Holiday[] }> = ({ holidays }) => {
           <Megaphone size={22} />
         </span>
         <div>
-          <h3 className="text-[22px] font-extrabold text-[#14226B]">Holiday Updates</h3>
+          <h3 className="text-[20px] font-extrabold text-[#14226B]">Holiday Updates</h3>
           <p className="text-sm text-slate-500">Recent additions and changes to the holiday calendar.</p>
         </div>
       </div>
@@ -62,7 +62,7 @@ const HolidayNotice: React.FC<{ holidays: Holiday[] }> = ({ holidays }) => {
                 />
 
                 <div className="min-w-0 flex-1">
-                  <h4 className="text-[18px] font-extrabold leading-tight text-[#14226B]">Holiday Notice</h4>
+                  <h4 className="text-[20px] font-extrabold leading-tight text-[#14226B]">Holiday Notice</h4>
                   <p className="mt-0.5 text-sm text-[#1E2A63]">
                     {cancelled ? (
                       <>
