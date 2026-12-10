@@ -14,6 +14,7 @@ import {
   Megaphone,
   Settings,
   ShieldCheck,
+  UserRound,
   UserRoundCheck,
   UserRoundCog,
   UserRound,
@@ -35,16 +36,17 @@ const menuItems = [
   { name: 'Onboarding & Offboarding', icon: UserRoundCheck, path: '/admin/onboarding' },
   { name: 'Attendance', icon: CalendarCheck, path: '/admin/attendance' },
   { name: 'Leave Management', icon: CalendarDays, path: '/admin/leaves' },
-  { name: 'Holidays', icon: CalendarDays, path: '/admin/holidays' },
+  { name: 'Leave Request', icon: CalendarPlus, path: '/admin/leave-request' },
   { name: 'Employee Engagement', icon: HeartHandshake, path: '/admin/engagement' },
-  { name: 'Payroll & Compensation', icon: Wallet, path: '/admin/payroll' },
   { name: 'Announcements', icon: Megaphone, path: '/admin/announcements' },
-  { name: 'Roles & Permissions', icon: ShieldCheck, path: '/admin/roles-permissions' },
+  { name: 'Holidays', icon: CalendarDays, path: '/admin/holidays' },
+  { name: 'Payroll & Compensation', icon: Wallet, path: '/admin/payroll' },
   { name: 'My Salary', icon: WalletCards, path: '/admin/salary' },
   { name: 'Leave Request', icon: CalendarPlus, path: '/admin/leave-request' },
   { name: 'Help & Support', icon: CircleHelp, path: '/admin/help-support' },
   { name: 'Profile', icon: UserRound, path: '/admin/profile' },
   { name: 'Settings', icon: Settings, path: '/admin/settings' },
+  { name: 'Help & Support', icon: CircleHelp, path: '/admin/help-support' },
 ]
 
 const AdminSidebar: React.FC = () => {
@@ -74,7 +76,7 @@ const AdminSidebar: React.FC = () => {
 
       <nav
         aria-label="Admin navigation"
-        className="mt-10 min-h-0 flex-1 space-y-2 overflow-y-auto px-4"
+        className="mt-6 min-h-0 flex-1 space-y-2 overflow-y-auto px-4"
       >
         {menuItems.map((item) => {
           const Icon = item.icon
@@ -91,7 +93,7 @@ const AdminSidebar: React.FC = () => {
                 }`
               }
             >
-              <Icon size={19} className="shrink-0" />
+              <Icon size={20} className="shrink-0" />
               <span>{item.name}</span>
             </NavLink>
           )

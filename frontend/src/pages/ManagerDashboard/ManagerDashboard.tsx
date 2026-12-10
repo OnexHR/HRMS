@@ -1,7 +1,6 @@
 import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  ArrowRight,
   BarChart3,
   CalendarDays,
   Check,
@@ -18,14 +17,12 @@ import {
 } from "lucide-react";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
+import TodayAttendance from "../EmployeeDashboard/components/TodayAttendance";
 import Reports from "./Reports";
-import Organization from "./Organization";
-import MyTeam from "./MyTeam";
 import TeamAttendance from "./TeamAttendance";
 import LeaveRequests from "./LeaveRequests";
 import Performance from "./Performance";
 import GoalsTasks from "./section/GoalsTasks";
-import Announcements from "./section/Announcements";
 import HelpSupport from "./section/HelpSupport";
 import ScheduleReport from "./section/ScheduleReport";
 import MarkAttendance from "./section/MarkAttendance";
@@ -35,10 +32,18 @@ import RequestReview from "./section/RequestReview";
 import AddEmployee from "./section/AddEmployee";
 import ApplyLeave from "./section/ApplyLeave";
 import LeavePolicies from "./section/LeavePolicies";
-import ProfileSettings from "./ProfileSettings";
+import AssignTask from "./section/AssignTask";
+import Footer2 from "../../components/Footer2";
 import employeeApi from "../../lib/employeeApi";
 import useMyAttendance from "../../hooks/useMyAttendance";
 import type { ManagerDashboardData, TeamAttendanceRow, TeamAttendanceStats } from "../../types/Employee";
+import EmployeeAnnouncements from "../EmployeeDashboard/Sections/Announcements";
+import EmployeeHolidays from "../EmployeeDashboard/Sections/Holidays";
+import EmployeePasswordSettings from "../EmployeeDashboard/Sections/EmployeePasswordSetting";
+import EmployeeProfile from "../EmployeeDashboard/Sections/EmployeeProfile";
+import EmployeeSalaryPage from "../EmployeeDashboard/Sections/EmployeeSalaryPage";
+import EmployeeTeam from "../EmployeeDashboard/Sections/EmployeeTeam";
+import Worklist from "./Worklist";
 
 function initials(name: string) {
   return name.split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
@@ -61,19 +66,6 @@ function formatJoinDate(value: string) {
   if (!value || value === "—") return "—";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
-}
-
-function formatTime(value?: string | null) {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
-
-function formatWorkingMinutes(minutes?: number) {
-  const total = Math.max(0, Math.floor(minutes ?? 0));
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  return `${h}h ${m}m`;
 }
 
 const LEAVE_LABELS: Record<string, string> = {
@@ -132,23 +124,37 @@ const StatCard: React.FC<{
   tone: "blue" | "green" | "orange" | "purple";
   icon: React.ElementType;
 }> = ({ label, value, sub, tone, icon: Icon }) => {
-  const styles = {
-    blue: { icon: "bg-[#E1ECFF] text-[#2F6BEA]", blob: "from-transparent to-[#DCE8FF]" },
-    green: { icon: "bg-[#DDF5E8] text-[#19A463]", blob: "from-transparent to-[#D6F3E4]" },
-    orange: { icon: "bg-[#FFE8D4] text-[#F28C38]", blob: "from-transparent to-[#FFE3CB]" },
-    purple: { icon: "bg-[#E8E3FF] text-[#6B4EE0]", blob: "from-transparent to-[#E4DEFF]" },
+  const tones = {
+    blue: "bg-[#E4ECFF] border-blue-200 text-blue-600",
+    green: "bg-[#DDF6E6] border-emerald-200 text-emerald-600",
+    orange: "bg-[#FFE9D6] border-orange-200 text-orange-600",
+    purple: "bg-[#F0E4FF] border-purple-200 text-purple-600",
   }[tone];
   return (
-    <section className="relative flex min-h-[100px] items-center gap-4 overflow-hidden rounded-xl border border-[#E6ECF6] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
-      <div className={`pointer-events-none absolute -bottom-8 -right-8 h-24 w-24 rounded-full bg-gradient-to-br ${styles.blob}`} />
-      <div className={`relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${styles.icon}`}>
-        <Icon size={26} strokeWidth={2.2} />
+    <section
+      className={`admin-stat-card min-w-0 rounded-2xl border p-3.5 ${tones}`}
+      style={{ containerType: "inline-size" }}
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
+          <Icon size={18} />
+        </div>
+        <p
+          className="min-w-0 flex-1 break-words font-medium leading-tight text-[#14226B]"
+          style={{ fontSize: "clamp(10px, 5.2cqw, 13px)" }}
+        >
+          {label}
+        </p>
       </div>
-      <div className="relative min-w-0">
-        <p className="truncate text-[13px] font-bold text-[#10284A]">{label}</p>
-        <p className="mt-0.5 text-[30px] font-extrabold leading-none text-[#10284A]">{value}</p>
-        <p className="mt-1.5 truncate text-[11px] font-medium text-[#6B7C99]">{sub}</p>
+      <div className="mt-4 flex min-w-0 items-baseline justify-center gap-1.5">
+        <h2
+          className="whitespace-nowrap text-center font-extrabold leading-tight text-[#14226B]"
+          style={{ fontSize: "clamp(20px, 10.5cqw, 28px)" }}
+        >
+          {value}
+        </h2>
       </div>
+      <p className="mt-1 truncate text-center text-[11px] font-medium text-[#52658F]">{sub}</p>
     </section>
   );
 };
@@ -169,41 +175,22 @@ const CardTitle: React.FC<{ icon: React.ElementType; title: string; action?: Rea
   </div>
 );
 
-const ViewAll: React.FC<{ onClick: () => void }> = ({ onClick }) => (
-  <button type="button" onClick={onClick} className="flex items-center gap-1 text-[11px] font-bold text-[#2459A6] hover:underline">
-    View All <ArrowRight size={13} />
-  </button>
-);
-
 const ManagerDashboard: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { attendanceToday, loading: attendanceLoading, checkedIn } = useMyAttendance();
-  const [now, setNow] = React.useState(() => Date.now());
-  React.useEffect(() => {
-    if (!checkedIn) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(id);
-  }, [checkedIn]);
-  const liveWorkingMinutes = React.useMemo(() => {
-    const persisted = attendanceToday?.workingMinutes ?? 0;
-    if (!checkedIn) return persisted;
-    const checkInMs = new Date(attendanceToday?.checkIn ?? 0).getTime();
-    if (Number.isNaN(checkInMs)) return persisted;
-    const endMs = attendanceToday?.breakStart ? new Date(attendanceToday.breakStart).getTime() : now;
-    return Math.max(0, (endMs - checkInMs) / 60000 - (attendanceToday?.breakMinutes ?? 0));
-  }, [attendanceToday, checkedIn, now]);
-  const isMyTeamPage = location.pathname === "/manager/team-members";
+  const { attendanceToday, loading: attendanceLoading, refresh: refreshAttendance } = useMyAttendance();
+  const isMyTeamPage = location.pathname === "/manager/team-members" || location.pathname === "/manager/team";
   const isTeamAttendancePage = location.pathname === "/manager/team-attendance";
   const isLeaveRequestsPage = location.pathname === "/manager/leave-requests";
   const isPerformancePage = location.pathname === "/manager/performance";
   const isGoalsTasksPage = location.pathname === "/manager/goals-tasks";
   const isAnnouncementsPage = location.pathname === "/manager/announcements";
+  const isHolidaysPage = location.pathname === "/manager/holidays";
+  const isSalaryPage = location.pathname === "/manager/salary";
+  const isProfilePage = location.pathname === "/manager/profile";
+  const isEmployeeSettingsPage = location.pathname === "/manager/settings";
   const isHelpSupportPage = location.pathname === "/manager/help-support";
-  const isProfileSettingsPage = location.pathname === "/manager/profile-settings";
   const isReportsPage = location.pathname === "/manager/reports";
-  const isOrganizationPage = location.pathname === "/manager/organization";
   const isScheduleReportPage = location.pathname === "/manager/schedule-report";
   const isMarkAttendancePage = location.pathname === "/manager/mark-attendance";
   const isAttendanceCalendarPage = location.pathname === "/manager/attendance-calendar";
@@ -213,6 +200,8 @@ const ManagerDashboard: React.FC = () => {
   const isApplyLeavePage = location.pathname === "/manager/apply-leave";
   const isLeavePoliciesPage = location.pathname === "/manager/leave-policies";
   const isDashboardPage = location.pathname === "/manager";
+  const isWorklistPage = location.pathname === "/manager/worklist";
+  const isAssignTaskPage = location.pathname === "/manager/assign-task";
   const [dashboard, setDashboard] = React.useState<ManagerDashboardData | null>(null);
   const [stats, setStats] = React.useState<TeamAttendanceStats | null>(null);
   const [rows, setRows] = React.useState<TeamAttendanceRow[]>([]);
@@ -281,14 +270,55 @@ const ManagerDashboard: React.FC = () => {
   const alerts = (dashboard?.alerts ?? []).slice(0, 4);
 
   const dash = loading || !hasAttendanceData;
+  const activeSidebarItem = isAssignTaskPage
+    ? "assign-task"
+    : isWorklistPage
+      ? "worklist"
+    : isMyTeamPage
+      ? "team-members"
+      : isSalaryPage
+        ? "salary"
+        : isHolidaysPage
+          ? "holidays"
+          : isTeamAttendancePage || isMarkAttendancePage || isAttendanceCalendarPage || isManageShiftsPage
+            ? "team-attendance"
+            : isLeaveRequestsPage || isLeavePoliciesPage
+              ? "leave-requests"
+              : isApplyLeavePage
+                ? "apply-leave"
+                : isPerformancePage || isRequestReviewPage
+                  ? "performance"
+                  : isReportsPage || isScheduleReportPage
+                    ? "reports"
+                    : isAddEmployeePage
+                      ? "team-members"
+                      : isGoalsTasksPage
+                        ? "goals"
+                        : isAnnouncementsPage
+                          ? "announcements"
+                          : isHelpSupportPage
+                            ? "help-support"
+                            : isProfilePage
+                              ? "profile"
+                              : isEmployeeSettingsPage
+                                ? "settings"
+                                : "dashboard";
 
   return (
-    <div className="min-h-screen bg-[#F5F8FE] text-[#10284A]">
-      <Sidebar active={isMyTeamPage ? "team-members" : isTeamAttendancePage || isMarkAttendancePage || isAttendanceCalendarPage || isManageShiftsPage ? "team-attendance" : isLeaveRequestsPage || isApplyLeavePage || isLeavePoliciesPage ? "leave-requests" : isPerformancePage || isRequestReviewPage ? "performance" : isReportsPage || isScheduleReportPage ? "reports" : isOrganizationPage || isAddEmployeePage ? "organization" : isGoalsTasksPage ? "goals" : isAnnouncementsPage ? "announcements" : isHelpSupportPage ? "help-support" : isProfileSettingsPage ? "profile-settings" : "dashboard"} />
-      <main className="ml-14 min-h-screen min-w-0 md:ml-52">
-        <Header notifications={pendingLeaves} />
-        {isMyTeamPage ? (
-          <MyTeam />
+    <div className="manager-panel min-h-screen bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF] text-gray-800">
+      <Sidebar active={activeSidebarItem} />
+      <main className="ml-60 flex min-h-screen min-w-0 flex-col">
+        <Header notifications={pendingLeaves} hideBanner={!isDashboardPage} />
+        {isWorklistPage ? (
+          <Worklist />
+        ) : isAssignTaskPage ? (
+          <AssignTask />
+        ) : isMyTeamPage ? (
+          <EmployeeTeam managerMode />
+        ) : isSalaryPage ? (
+          <EmployeeSalaryPage managerMode />
+        ) : isHolidaysPage ? (
+          <EmployeeHolidays managerMode />
         ) : isTeamAttendancePage ? (
           <TeamAttendance />
         ) : isLeaveRequestsPage ? (
@@ -306,8 +336,6 @@ const ManagerDashboard: React.FC = () => {
           <Reports />
         ) : isScheduleReportPage ? (
           <ScheduleReport />
-        ) : isOrganizationPage ? (
-          <Organization />
         ) : isAddEmployeePage ? (
           <AddEmployee />
         ) : isMarkAttendancePage ? (
@@ -323,50 +351,26 @@ const ManagerDashboard: React.FC = () => {
         ) : isGoalsTasksPage ? (
           <GoalsTasks />
         ) : isAnnouncementsPage ? (
-          <Announcements />
+          <EmployeeAnnouncements managerMode />
         ) : isHelpSupportPage ? (
           <HelpSupport />
-        ) : isProfileSettingsPage ? (
-          <ProfileSettings />
+        ) : isProfilePage ? (
+          <EmployeeProfile managerMode />
+        ) : isEmployeeSettingsPage ? (
+          <EmployeePasswordSettings managerMode />
         ) : (
-        <div className="space-y-5 px-4 py-4 lg:px-6">
+        <div className="space-y-6 p-6">
           {error && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-600">{error}</div>
           )}
 
           {/* Attendance summary */}
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-[#E6ECF6] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
-              <div className="flex items-center gap-2 text-[12px] font-semibold text-[#6B7C99]">
-                <Clock3 size={15} className="text-[#2F6BEA]" />
-                Check In Time
-              </div>
-              <p className="mt-2 text-[24px] font-extrabold text-[#10284A]">
-                {attendanceLoading ? "—" : formatTime(attendanceToday?.checkIn)}
-              </p>
-              <p className="mt-1 text-[11px] text-[#8795AA]">{checkedIn ? "Currently checked in" : "Not checked in"}</p>
-            </div>
-            <div className="rounded-xl border border-[#E6ECF6] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
-              <div className="flex items-center gap-2 text-[12px] font-semibold text-[#6B7C99]">
-                <Clock3 size={15} className="text-[#EF5B67]" />
-                Check Out Time
-              </div>
-              <p className="mt-2 text-[24px] font-extrabold text-[#10284A]">
-                {attendanceLoading ? "—" : formatTime(attendanceToday?.checkOut)}
-              </p>
-              <p className="mt-1 text-[11px] text-[#8795AA]">{attendanceToday?.checkOut ? "Checked out" : "—"}</p>
-            </div>
-            <div className="rounded-xl border border-[#E6ECF6] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
-              <div className="flex items-center gap-2 text-[12px] font-semibold text-[#6B7C99]">
-                <Clock3 size={15} className="text-[#19A463]" />
-                Working Time
-              </div>
-              <p className="mt-2 text-[24px] font-extrabold text-[#10284A]">
-                {attendanceLoading ? "—" : formatWorkingMinutes(liveWorkingMinutes)}
-              </p>
-              <p className="mt-1 text-[11px] text-[#8795AA]">{checkedIn ? "Live" : "Today's total"}</p>
-            </div>
-          </section>
+          <TodayAttendance
+            attendanceToday={attendanceToday}
+            loading={attendanceLoading}
+            onRefresh={refreshAttendance}
+            onLeaveRequest={() => navigate("/manager/apply-leave")}
+          />
 
           {/* Stat cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -382,7 +386,6 @@ const ManagerDashboard: React.FC = () => {
               <CardTitle
                 icon={BarChart3}
                 title="Attendance Trends"
-                action={<button type="button" onClick={() => navigate("/manager/team-attendance")} className="flex items-center gap-1 text-[11px] font-bold text-[#2459A6] hover:underline">View Details <ArrowRight size={13} /></button>}
               />
               <div className="relative mt-4 h-[200px]">
                 {[100, 80, 60, 40, 20, 0].map((tick, i) => (
@@ -430,7 +433,7 @@ const ManagerDashboard: React.FC = () => {
 
           {/* My Team */}
           <Card>
-            <CardTitle icon={Users2} title="My Team" action={<ViewAll onClick={() => navigate("/manager/team-members")} />} />
+            <CardTitle icon={Users2} title="Team" />
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-[13px]">
                 <thead>
@@ -472,7 +475,7 @@ const ManagerDashboard: React.FC = () => {
 
           {/* Pending leave requests */}
           <Card>
-            <CardTitle icon={CalendarDays} title="Pending Leave Requests" action={<ViewAll onClick={() => navigate("/manager/leave-requests")} />} />
+            <CardTitle icon={CalendarDays} title="Pending Leave Requests" />
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[820px] text-left text-[13px]">
                 <thead>
@@ -521,7 +524,6 @@ const ManagerDashboard: React.FC = () => {
               <CardTitle
                 icon={TrendingUp}
                 title="Team Performance"
-                action={<button type="button" onClick={() => navigate("/manager/performance")} className="flex items-center gap-1 text-[11px] font-bold text-[#2459A6] hover:underline">View Details <ArrowRight size={13} /></button>}
               />
               <div className="mt-5 flex flex-wrap items-center gap-6">
                 <div className="grid h-[110px] w-[110px] shrink-0 place-items-center rounded-full border-[6px] border-[#E3EBF8] text-center">
@@ -540,7 +542,7 @@ const ManagerDashboard: React.FC = () => {
               <CardTitle icon={Zap} title="Quick Actions" />
               <div className="mt-4 grid grid-cols-2 gap-3">
                 {([
-                  ["View Team", Users2, "/manager/team-members"],
+                  ["View Team", Users2, "/manager/team"],
                   ["Approve Leaves", ClipboardCheck, "/manager/leave-requests"],
                   ["Check Attendance", Eye, "/manager/team-attendance"],
                   ["Generate Report", BarChart3, "/manager/reports"],
@@ -574,19 +576,11 @@ const ManagerDashboard: React.FC = () => {
             </ul>
           </Card>
 
-          {/* Footer */}
-          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECF6] pb-2 pt-4 text-[12px] text-[#4B5F7D]">
-            <p><strong className="mr-2 text-[#1F63E8]">OnexHR</strong>© {new Date().getFullYear()} OnexHR. All rights reserved.</p>
-            <div className="flex items-center gap-3">
-              <span className="cursor-pointer hover:underline">Privacy Policy</span>
-              <span className="text-[#C5CEDC]">|</span>
-              <span className="cursor-pointer hover:underline">Terms of Service</span>
-              <span className="text-[#C5CEDC]">|</span>
-              <button type="button" onClick={() => navigate("/manager/help-support")} className="hover:underline">Help</button>
-            </div>
-          </footer>
         </div>
         )}
+        <div className="mt-auto">
+          <Footer2 />
+        </div>
       </main>
     </div>
   );

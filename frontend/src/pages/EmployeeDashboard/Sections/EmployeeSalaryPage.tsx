@@ -6,7 +6,7 @@ import { useEmployeeAuth } from "../../../contexts/EmployeeAuthContext";
 import SalaryRecordsPage from "../../../components/SalaryRecordsPage";
 import Footer2 from "../../../components/Footer2";
 
-const EmployeeSalaryPage: React.FC = () => {
+const EmployeeSalaryPage: React.FC<{ managerMode?: boolean }> = ({ managerMode = false }) => {
   const { employee } = useEmployeeAuth();
   const {
     attendanceToday,
@@ -17,16 +17,16 @@ const EmployeeSalaryPage: React.FC = () => {
   const employeeCode = employee?.employeeCode;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF] text-gray-800">
-      <Sidebar active="salary" />
-      <main className="ml-60 min-h-screen">
-        <Header
+    <div className={`${managerMode ? "" : "min-h-screen bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF]"} text-gray-800`}>
+      {!managerMode && <Sidebar active="salary" />}
+      <main className={managerMode ? "min-w-0" : "ml-60 min-h-screen"}>
+        {!managerMode && <Header
           variant="dashboard"
           attendanceToday={attendanceToday}
           loading={loading}
           onRefresh={refreshAttendance}
           subtitle="Your salary payments and monthly deductions."
-        />
+        />}
         <div className="space-y-6 p-6">
           {attendanceError && (
             <div
@@ -38,7 +38,7 @@ const EmployeeSalaryPage: React.FC = () => {
           )}
           <SalaryRecordsPage employeeCode={employeeCode} />
         </div>
-        <Footer2 />
+        {!managerMode && <Footer2 />}
       </main>
     </div>
   );

@@ -49,7 +49,7 @@ const getTimeRemaining = (createdAt: string, now: number) => {
   return `${hours}h ${minutes}m left`;
 };
 
-const EmployeeTeam: React.FC = () => {
+const EmployeeTeam: React.FC<{ managerMode?: boolean }> = ({ managerMode = false }) => {
   const { employee } = useEmployeeAuth();
   const [person, setPerson] = useState<EngagementPerson | null>(null);
   const [teamAssignments, setTeamAssignments] = useState<TeamAssignment[]>([]);
@@ -190,10 +190,10 @@ const EmployeeTeam: React.FC = () => {
     person?.type === "manager" ? "You are managing this team" : "Your manager";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF] text-gray-800">
-      <Sidebar active="team" />
-      <main className="ml-60 min-w-0">
-        <Header hideBanner />
+    <div className={`${managerMode ? "" : "min-h-screen bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF]"} text-gray-800`}>
+      {!managerMode && <Sidebar active="team" />}
+      <main className={managerMode ? "min-w-0" : "ml-60 min-w-0"}>
+        {!managerMode && <Header hideBanner />}
         <div className="space-y-6 p-6 pt-5">
           <section className="relative flex min-h-[104px] items-center overflow-hidden rounded-2xl border border-[#B8C9EF] bg-gradient-to-r from-[#DCE7FF] via-[#E7EEFF] to-[#D5E2FF] px-6 py-4 shadow-[0_12px_30px_rgba(37,70,170,0.12)]">
             <div className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-blue-300/20" />
@@ -641,7 +641,7 @@ const EmployeeTeam: React.FC = () => {
           </section>
 
         </div>
-        <Footer2 />
+        {!managerMode && <Footer2 />}
       </main>
 
       {selectedAppreciation && (

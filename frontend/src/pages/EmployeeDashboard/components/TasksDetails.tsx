@@ -245,11 +245,13 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
           <h3 className="text-[22px] font-extrabold text-[#14226B]">
             {audience === "hr-admin"
               ? "Organization Admin assigned work"
-              : "Work details"}
+              : audience === "manager"
+                ? "HR Admin assigned work"
+                : "Work details"}
           </h3>
-          {audience === "hr-admin" && (
+          {(audience === "hr-admin" || audience === "manager") && (
             <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-              Assigned by Organization Admin
+              {audience === "manager" ? "Assigned by HR Admin" : "Assigned by Organization Admin"}
             </span>
           )}
           {demoMode && (
@@ -295,7 +297,11 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
               <th className={`${TH} w-[14%]`}>Due date</th>
               <th className={`${TH} w-[10%]`}>Priority</th>
               <th className={`${TH} w-[16%]`}>
-                {audience === "hr-admin" ? "HR Admin Status" : "Employee Status"}
+                {audience === "hr-admin"
+                  ? "HR Admin Status"
+                  : audience === "manager"
+                    ? "Manager Status"
+                    : "Employee Status"}
               </th>
               <th className={`${TH} w-[12%] whitespace-nowrap`}>Attachments</th>
               <th className={`${TH} w-[12%] whitespace-nowrap rounded-tr-xl`}>View</th>

@@ -205,6 +205,36 @@
   box-shadow: none;
 }
 
+.manager-panel button[class*='bg-[#1F63E8]'],
+.manager-panel button[class*='bg-blue-700'],
+.manager-panel button[class*='bg-[#1D5BFF]'] {
+  border-color: transparent;
+  background-color: #123a85;
+  background-image: linear-gradient(110deg, #0b1f4d 0%, #123a85 55%, #1d4ed8 100%);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(18, 58, 133, 0.28);
+}
+
+.manager-panel button[class*='bg-[#1F63E8]']:hover:not(:disabled),
+.manager-panel button[class*='bg-blue-700']:hover:not(:disabled),
+.manager-panel button[class*='bg-[#1D5BFF]']:hover:not(:disabled) {
+  filter: brightness(1.12);
+  box-shadow: 0 10px 22px rgba(18, 58, 133, 0.36);
+}
+
+.manager-panel thead tr[class*='bg-'] {
+  background-color: #eaf0ff;
+}
+
+.manager-panel table th,
+.manager-panel table td {
+  border-color: #dbe7ff;
+}
+
+.manager-panel th {
+  color: #14226b;
+}
+
 .admin-page-banner {
   position: relative;
   min-height: 6.5rem;
