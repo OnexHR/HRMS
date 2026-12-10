@@ -21,6 +21,8 @@ import Holidays from '../Holidays'
 import Worklist from '../Worklist/Worklist'
 import Profile from '../Profile/Profile'
 import Footer2 from '../../../components/Footer2'
+import EmployeeProfile from '../../EmployeeDashboard/Sections/EmployeeProfile'
+import AssignTask from '../AssignTask/AssignTask'
 
 const AdminDashboard: React.FC = () => {
   const isPayrollRoute = useLocation().pathname.endsWith('/payroll')
@@ -41,7 +43,8 @@ const AdminDashboard: React.FC = () => {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/worklist" element={<Worklist />} />
-            <Route path="/profile" element={<Profile />} />
+            <Route path="/assign-task" element={<AssignTask />} />
+            <Route path="/profile" element={<EmployeeProfile embedded />} />
             <Route path="/employees" element={<EmployeeManagement />} />
             <Route path="/managers" element={<ManagerManagement />} />
             <Route path="/recruitment" element={<RecruitmentHiring />} />

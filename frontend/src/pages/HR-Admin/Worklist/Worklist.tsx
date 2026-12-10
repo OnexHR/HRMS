@@ -1,8 +1,10 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ClipboardList } from "lucide-react";
 import { employeeAdminApi } from "../../../lib/employeeApi";
 import { DEMO_HR_ADMIN_TASKS } from "../../../lib/hrAdminTaskDemo";
 import { getDemoTaskSummary, type DemoEmployeeTask } from "../../../lib/employeeTaskDemo";
+import { ORG_DEMO_STORAGE_KEY, persistOrgTaskStatuses, readOrgTaskAssignments } from "../../../lib/orgTaskDemo";
+import type { OrgTask } from "../../OrgDashboard/data";
 import AllQueries from "../../EmployeeDashboard/components/AllQueries";
 import EmployeeQuery from "../../EmployeeDashboard/components/EmployeeQuery";
 import TaskDetails from "../../EmployeeDashboard/components/TasksDetails";
@@ -12,19 +14,47 @@ import TodaysWorkSummary, {
 
 const HR_ADMIN_QUERY_OWNER_ID = "hr-admin-worklist";
 
+const toDemoTask = (task: OrgTask): DemoEmployeeTask => ({
+  _id: task.id,
+  taskId: task.taskId,
+  title: task.title,
+  description: task.description,
+  dueDate: task.dueDate ?? "",
+  attachments: [],
+  priority: task.priority,
+  status: task.status,
+  assignedTo: task.assignedTo,
+  assignedBy: task.assignedBy,
+  createdAt: task.createdAt,
+});
+
 const Worklist: React.FC = () => {
-  const [summary, setSummary] = useState<TodayWorkSummaryData>(() =>
-    getDemoTaskSummary(DEMO_HR_ADMIN_TASKS),
-  );
+  const [orgTasks, setOrgTasks] = useState<OrgTask[]>(readOrgTaskAssignments);
+  const orgDemoTasks = useMemo(() => orgTasks.map(toDemoTask), [orgTasks]);
+  const demoTasks = useMemo(() => [...DEMO_HR_ADMIN_TASKS, ...orgDemoTasks], [orgDemoTasks]);
+  const [summary, setSummary] = useState<TodayWorkSummaryData>(() => getDemoTaskSummary(demoTasks));
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === ORG_DEMO_STORAGE_KEY) setOrgTasks(readOrgTaskAssignments());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const updateSummary = useCallback(
     (
       tasks?: ReadonlyArray<Pick<DemoEmployeeTask, "status">>,
     ) => {
-      setSummary(getDemoTaskSummary(tasks ?? DEMO_HR_ADMIN_TASKS));
+      setSummary(getDemoTaskSummary(tasks ?? demoTasks));
     },
-    [],
+    [demoTasks],
   );
+  const updateTaskProgress = useCallback((tasks?: ReadonlyArray<Pick<DemoEmployeeTask, "status"> & Partial<Pick<DemoEmployeeTask, "_id">>>) => {
+    if (!tasks) return;
+    setSummary(getDemoTaskSummary(tasks));
+    persistOrgTaskStatuses(tasks);
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -50,8 +80,9 @@ const Worklist: React.FC = () => {
       <TaskDetails
         api={employeeAdminApi}
         audience="hr-admin"
-        demoTasks={DEMO_HR_ADMIN_TASKS}
-        onStatusChanged={updateSummary}
+        demoTasks={demoTasks}
+        additionalDemoTasks={orgDemoTasks}
+        onStatusChanged={updateTaskProgress}
         onTasksLoaded={updateSummary}
       />
       <TodaysWorkSummary summary={summary} />

@@ -96,7 +96,7 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
   disabled = false,
   iconOnly = false,
   menuWidth,
-  maxMenuHeight,
+  maxMenuHeight = 226,
   ariaLabel,
 }) => {
   const [open, setOpen] = useState(false);
@@ -145,12 +145,12 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
       if (event.key === "Escape") setOpen(false);
     };
 
-    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("mousedown", closeOnOutsideClick, true);
     document.addEventListener("keydown", closeOnEscape);
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", handleScroll, true);
     return () => {
-      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("mousedown", closeOnOutsideClick, true);
       document.removeEventListener("keydown", closeOnEscape);
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", handleScroll, true);
@@ -196,7 +196,7 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
           }
           setOpen(true);
         }}
-        className={`relative flex w-full items-center gap-3 rounded-xl border border-blue-100 bg-white py-3 pl-4 pr-11 text-left text-sm font-semibold text-[#14226B] shadow-sm outline-none transition hover:border-blue-200 focus:border-[#1D5BFF] focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 disabled:opacity-70 ${triggerClassName}`}
+        className={`relative flex w-full items-center gap-3 rounded-xl border border-blue-100 bg-white py-3 pl-4 pr-11 text-left text-sm font-semibold text-[#14226B] shadow-sm outline-none transition hover:border-blue-200 focus-visible:border-[#1D5BFF] focus-visible:ring-4 focus-visible:ring-blue-100 ${open ? "ring-4 ring-blue-100" : ""} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 disabled:opacity-70 ${triggerClassName}`}
       >
         {leadingIcon && <span className="shrink-0 text-[#1D4ED8]">{leadingIcon}</span>}
         {!iconOnly && (

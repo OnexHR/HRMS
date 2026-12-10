@@ -3,7 +3,15 @@ import axios from "axios";
 export type AttendanceStatus =
   "present" | "absent" | "late" | "half_day" | "leave" | "on_break" | "on_call";
 
-export type AttendancePersonRole = "employee" | "manager";
+export type AttendancePersonRole = "employee" | "manager" | "hr_admin";
+
+export type AttendanceDirectoryPerson = {
+  employeeCode: string;
+  name: string;
+  department: string;
+  role: AttendancePersonRole;
+  image?: string;
+};
 
 export type AttendanceRecord = {
   _id: string;

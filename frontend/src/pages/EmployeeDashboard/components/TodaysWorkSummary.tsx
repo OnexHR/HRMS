@@ -12,6 +12,7 @@ import {
   Users2,
   Timer,
 } from "lucide-react";
+import UnifiedStatCard from "../../../components/UnifiedStatCard";
 
 export type TodayWorkSummaryData = {
   totalTasks?: number;
@@ -39,7 +40,6 @@ const TodaysWorkSummary: React.FC<{ summary?: TodayWorkSummaryData }> = ({ summa
       value: summary?.totalTasks ?? 0,
       icon: ClipboardList,
       bg: "bg-indigo-50",
-      iconBg: "bg-indigo-100",
       iconColor: "text-indigo-600",
     },
     {
@@ -47,7 +47,6 @@ const TodaysWorkSummary: React.FC<{ summary?: TodayWorkSummaryData }> = ({ summa
       value: summary?.notStarted ?? 0,
       icon: CircleDashed,
       bg: "bg-slate-100",
-      iconBg: "bg-slate-200",
       iconColor: "text-slate-600",
     },
     {
@@ -55,7 +54,6 @@ const TodaysWorkSummary: React.FC<{ summary?: TodayWorkSummaryData }> = ({ summa
       value: summary?.pending ?? 0,
       icon: Hourglass,
       bg: "bg-amber-50",
-      iconBg: "bg-amber-100",
       iconColor: "text-amber-600",
     },
     {
@@ -63,7 +61,6 @@ const TodaysWorkSummary: React.FC<{ summary?: TodayWorkSummaryData }> = ({ summa
       value: summary?.inProgress ?? 0,
       icon: PlayCircle,
       bg: "bg-blue-50",
-      iconBg: "bg-blue-100",
       iconColor: "text-blue-600",
     },
     {
@@ -71,7 +68,6 @@ const TodaysWorkSummary: React.FC<{ summary?: TodayWorkSummaryData }> = ({ summa
       value: summary?.onHold ?? 0,
       icon: PauseCircle,
       bg: "bg-violet-50",
-      iconBg: "bg-violet-100",
       iconColor: "text-violet-600",
     },
     {
@@ -79,7 +75,6 @@ const TodaysWorkSummary: React.FC<{ summary?: TodayWorkSummaryData }> = ({ summa
       value: summary?.completed ?? 0,
       icon: CheckCircle2,
       bg: "bg-green-50",
-      iconBg: "bg-green-100",
       iconColor: "text-green-600",
     },
     {
@@ -87,7 +82,6 @@ const TodaysWorkSummary: React.FC<{ summary?: TodayWorkSummaryData }> = ({ summa
       value: formatMinutes(summary?.workingMinutes ?? 0),
       icon: Clock3,
       bg: "bg-emerald-50",
-      iconBg: "bg-emerald-100",
       iconColor: "text-emerald-600",
     },
     {
@@ -95,7 +89,6 @@ const TodaysWorkSummary: React.FC<{ summary?: TodayWorkSummaryData }> = ({ summa
       value: formatMinutes(summary?.breakMinutes ?? 0),
       icon: CheckCheck,
       bg: "bg-cyan-50",
-      iconBg: "bg-cyan-100",
       iconColor: "text-cyan-600",
     },
     {
@@ -103,7 +96,6 @@ const TodaysWorkSummary: React.FC<{ summary?: TodayWorkSummaryData }> = ({ summa
       value: summary?.meetingsCount ?? 0,
       icon: Users2,
       bg: "bg-fuchsia-50",
-      iconBg: "bg-fuchsia-100",
       iconColor: "text-fuchsia-600",
     },
     {
@@ -111,7 +103,6 @@ const TodaysWorkSummary: React.FC<{ summary?: TodayWorkSummaryData }> = ({ summa
       value: formatMinutes(summary?.overtimeMinutes ?? 0),
       icon: Timer,
       bg: "bg-orange-50",
-      iconBg: "bg-orange-100",
       iconColor: "text-orange-600",
     },
   ];
@@ -127,21 +118,13 @@ const TodaysWorkSummary: React.FC<{ summary?: TodayWorkSummaryData }> = ({ summa
 
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {stats.map((stat) => (
-          <div key={stat.label} className={`flex items-center gap-3 rounded-xl px-3.5 py-3 ${stat.bg}`}>
-            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${stat.iconBg}`}>
-              <stat.icon size={18} className={stat.iconColor} />
-            </div>
-
-            <div className="min-w-0">
-              <p className="whitespace-nowrap text-[13px] font-medium leading-tight text-gray-600">
-                {stat.label}
-              </p>
-
-              <p className="mt-0.5 whitespace-nowrap text-lg font-bold leading-tight text-[#10284A]">
-                {stat.value}
-              </p>
-            </div>
-          </div>
+          <UnifiedStatCard
+            key={stat.label}
+            label={stat.label}
+            value={stat.value}
+            icon={<stat.icon size={18} className={stat.iconColor} />}
+            tone={`${stat.bg} border-transparent`}
+          />
         ))}
       </div>
     </section>

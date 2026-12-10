@@ -14,6 +14,7 @@ import AllAnnouncements from "./AllAnnouncements";
 import ScheduledAnnouncements from "./ScheduledAnnouncements";
 import AnnouncementRecentActivity from "./AnnouncementRecentActivity";
 import DraftAnnouncements from "./DraftAnnouncements";
+import AdminStatCard from "../AdminStatCard";
 import {
   initialAnnouncements,
   initialDraftAnnouncements,
@@ -196,35 +197,27 @@ const Announcements: React.FC = () => {
       label: "Published",
       value: announcements.filter((item) => item.status === "Published").length,
       icon: Send,
-      cardStyle: "border-blue-100 bg-blue-50/80",
-      iconStyle: "bg-blue-50 text-blue-600",
-      countStyle: "text-blue-600",
+      tone: "blue",
     },
     {
       label: "Scheduled",
       value: scheduledItems.length,
       icon: CalendarClock,
-      cardStyle: "border-violet-100 bg-violet-50/80",
-      iconStyle: "bg-violet-50 text-violet-600",
-      countStyle: "text-violet-600",
+      tone: "purple",
     },
     {
       label: "Drafts",
       value: drafts.length,
       icon: FileText,
-      cardStyle: "border-amber-100 bg-amber-50/90",
-      iconStyle: "bg-amber-50 text-amber-600",
-      countStyle: "text-amber-600",
+      tone: "orange",
     },
     {
       label: "Expired",
       value: announcements.filter((item) => item.status === "Expired").length,
       icon: Clock3,
-      cardStyle: "border-slate-200 bg-slate-50",
-      iconStyle: "bg-slate-100 text-slate-700",
-      countStyle: "text-slate-700",
+      tone: "slate",
     },
-  ];
+  ] as const;
 
   return (
     <div className="space-y-6">
@@ -247,40 +240,9 @@ const Announcements: React.FC = () => {
             className="mt-auto rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {pipelineStats.map(
-                ({
-                  label,
-                  value,
-                  icon: Icon,
-                  cardStyle,
-                  iconStyle,
-                  countStyle,
-                }) => (
-                  <div
-                    key={label}
-                    className={`group flex min-h-[80px] min-w-0 items-center justify-center rounded-xl border px-3 py-2.5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md ${cardStyle}`}
-                  >
-                    <div className="flex min-w-0 flex-col items-center justify-center">
-                      <div className="flex min-w-0 items-center justify-center gap-2">
-                      <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${iconStyle}`}
-                        aria-hidden="true"
-                      >
-                        <Icon size={16} strokeWidth={2} />
-                      </span>
-                      <p className="min-w-0 whitespace-nowrap text-sm font-semibold text-slate-600">
-                        {label}
-                      </p>
-                      </div>
-                      <p
-                      className={`mt-1 text-2xl font-extrabold leading-none ${countStyle}`}
-                      >
-                        {value}
-                      </p>
-                    </div>
-                  </div>
-                ),
-              )}
+              {pipelineStats.map(({ label, value, icon, tone }) => (
+                <AdminStatCard key={label} title={label} value={value} icon={icon} tone={tone} />
+              ))}
             </div>
           </section>
         </div>

@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
+import FilterResetButton from "../../../components/FilterResetButton";
 
 export const demoSalaryEmployees = [
   {
@@ -145,6 +146,15 @@ const EmployeeSalaryDetails: React.FC = () => {
   const [selectedEmployee, setSelectedEmployee] =
     useState<EmployeeSalary | null>(null);
 
+  const hasActiveFilters =
+    Boolean(search.trim()) || departmentFilter !== "All" || statusFilter !== "All";
+
+  const resetFilters = () => {
+    setSearch("");
+    setDepartmentFilter("All");
+    setStatusFilter("All");
+  };
+
   const filteredEmployees = demoSalaryEmployees.filter((employee) => {
     const matchesSearch =
       `${employee.name} ${employee.id} ${employee.department} ${employee.designation}`
@@ -198,13 +208,13 @@ const EmployeeSalaryDetails: React.FC = () => {
               </p>
             </div>
           </div>
+          <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+            {filteredEmployees.length} employees
+          </span>
         </div>
 
-        <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.3fr)_minmax(190px,1fr)_minmax(180px,1fr)]">
+        <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(220px,1.5fr)_minmax(190px,1fr)_minmax(180px,1fr)_auto]">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-slate-600">
-              Search employees
-            </span>
             <span className="relative block">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
@@ -212,61 +222,60 @@ const EmployeeSalaryDetails: React.FC = () => {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search by name, ID, department..."
-                className="h-11 w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                aria-label="Search employees by name, ID, department, or designation"
+                className="h-[42px] w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
               />
             </span>
           </label>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-slate-600">
-              Department
-            </span>
+          <div>
             <StyledSelect
               value={departmentFilter}
               onChange={setDepartmentFilter}
               options={[
-                { value: "All", label: "All departments" },
+                { value: "All", label: "All Departments" },
                 ...departments.map((department) => ({
                   value: department,
                   label: department,
                 })),
               ]}
               ariaLabel="Filter employees by department"
-              triggerClassName="!h-11 !rounded-xl !border-slate-300 !py-2 !pl-3 !pr-10 !text-sm !font-semibold !shadow-none"
+              triggerClassName="!h-[42px] !rounded-lg !border-slate-200 !py-2.5 !pl-3 !pr-10 !text-sm !font-medium !shadow-none"
             />
-          </label>
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-slate-600">
-              Payment status
-            </span>
+          </div>
+          <div>
             <StyledSelect
               value={statusFilter}
               onChange={setStatusFilter}
               options={[
-                { value: "All", label: "All statuses" },
+                { value: "All", label: "All Status" },
                 { value: "Paid", label: "Paid" },
                 { value: "Pending", label: "Pending" },
               ]}
               ariaLabel="Filter employees by payment status"
-              triggerClassName="!h-11 !rounded-xl !border-slate-300 !py-2 !pl-3 !pr-10 !text-sm !font-semibold !shadow-none"
+              triggerClassName="!h-[42px] !rounded-lg !border-slate-200 !py-2.5 !pl-3 !pr-10 !text-sm !font-medium !shadow-none"
             />
-          </label>
+          </div>
+          <FilterResetButton onClick={resetFilters} disabled={!hasActiveFilters} />
         </div>
 
         <div className="announcement-list-frame overflow-hidden rounded-xl">
-          <div className="w-full overflow-hidden">
-            <div
-              role="table"
+          <div className="payroll-table-scroll payroll-table-scroll--compact" tabIndex={0}>
+            <table
               aria-label="Employee salary details"
-              className="w-full min-w-0 text-sm"
+              className="w-full min-w-[1050px] text-center text-sm"
             >
-              <div role="rowgroup" className="bg-blue-100 text-slate-700">
-                <div
-                  role="row"
-                  className="grid h-[52px] pr-[10px]"
-                  style={{
-                    gridTemplateColumns: "18% 9% 14% 18% 12% 12% 9% 8%",
-                  }}
-                >
+              <colgroup>
+                <col className="w-[18%]" />
+                <col className="w-[9%]" />
+                <col className="w-[14%]" />
+                <col className="w-[18%]" />
+                <col className="w-[12%]" />
+                <col className="w-[12%]" />
+                <col className="w-[9%]" />
+                <col className="w-[8%]" />
+              </colgroup>
+              <thead className="sticky top-0 z-10 bg-blue-50 text-xs font-semibold uppercase tracking-wide text-blue-950">
+                <tr>
                   {[
                     "Name",
                     "ID",
@@ -277,71 +286,38 @@ const EmployeeSalaryDetails: React.FC = () => {
                     "Status",
                     "Action",
                   ].map((heading) => (
-                    <div
-                      key={heading}
-                      role="columnheader"
-                      className="flex items-center justify-center px-2 text-center font-semibold"
-                    >
+                    <th key={heading} scope="col" className="h-[52px] px-2 text-center">
                       {heading}
-                    </div>
+                    </th>
                   ))}
-                </div>
-              </div>
-              <div
-                role="rowgroup"
-                className="employee-salary-scroll bg-white"
-                tabIndex={0}
-              >
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
                 {filteredEmployees.map((employee) => (
-                  <div
-                    key={employee.id}
-                    role="row"
-                    className="grid h-16 border-b border-slate-100 text-center transition-colors last:border-0 hover:bg-blue-50/40"
-                    style={{
-                      gridTemplateColumns: "18% 9% 14% 18% 12% 12% 9% 8%",
-                    }}
-                  >
-                    <div
-                      role="cell"
-                      className="flex min-w-0 items-center justify-center px-2 font-semibold text-slate-800"
-                    >
-                      <span className="max-w-full truncate font-semibold text-slate-800">
+                  <tr key={employee.id} className="h-16 transition-colors hover:bg-blue-50/40">
+                    <td className="max-w-0 px-2 font-semibold text-slate-800">
+                      <span className="block truncate">
                         {employee.name}
                       </span>
-                    </div>
-                    <div
-                      role="cell"
-                      className="flex items-center justify-center whitespace-nowrap px-2 text-xs font-medium text-slate-500"
-                    >
+                    </td>
+                    <td className="whitespace-nowrap px-2 text-xs font-medium text-slate-500">
                       {employee.id}
-                    </div>
-                    <div
-                      role="cell"
-                      className="flex items-center justify-center px-2 text-slate-600"
-                    >
+                    </td>
+                    <td className="px-2 text-slate-600">
                       {employee.department}
-                    </div>
-                    <div
-                      role="cell"
-                      className="flex min-w-0 items-center justify-center px-2 text-slate-600"
-                    >
-                      <span className="max-w-full truncate">
+                    </td>
+                    <td className="max-w-0 px-2 text-slate-600">
+                      <span className="block truncate">
                         {employee.designation}
                       </span>
-                    </div>
-                    <div
-                      role="cell"
-                      className="flex items-center justify-center whitespace-nowrap px-2 text-slate-700"
-                    >
+                    </td>
+                    <td className="whitespace-nowrap px-2 text-slate-700">
                       {employee.basic}
-                    </div>
-                    <div
-                      role="cell"
-                      className="flex items-center justify-center whitespace-nowrap px-2 font-semibold text-slate-800"
-                    >
+                    </td>
+                    <td className="whitespace-nowrap px-2 font-semibold text-slate-800">
                       {employee.netSalary}
-                    </div>
-                    <div role="cell" className="flex items-center justify-center px-2">
+                    </td>
+                    <td className="px-2">
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-semibold ${
                           employee.status === "Paid"
@@ -351,8 +327,8 @@ const EmployeeSalaryDetails: React.FC = () => {
                       >
                         {employee.status}
                       </span>
-                    </div>
-                    <div role="cell" className="flex items-center justify-center px-2">
+                    </td>
+                    <td className="px-2">
                       <button
                         type="button"
                         aria-label={`View salary details for ${employee.name}`}
@@ -361,20 +337,19 @@ const EmployeeSalaryDetails: React.FC = () => {
                       >
                         <Eye size={17} />
                       </button>
-                    </div>
-                  </div>
+                    </td>
+                  </tr>
                 ))}
 
                 {filteredEmployees.length === 0 && (
-                  <div
-                    role="row"
-                    className="flex h-20 items-center justify-center text-slate-500"
-                  >
-                    <div role="cell">No employees found.</div>
-                  </div>
+                  <tr>
+                    <td colSpan={8} className="h-20 text-center text-slate-500">
+                      No employees found.
+                    </td>
+                  </tr>
                 )}
-              </div>
-            </div>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>

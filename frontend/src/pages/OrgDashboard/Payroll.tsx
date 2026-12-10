@@ -1,10 +1,13 @@
 import React from "react";
-import { CalendarClock, Download, IndianRupee, PieChart, Play, Users, Wallet, CircleCheck } from "lucide-react";
-import { Card, CardTitle, Pill, StatCard, downloadCsv } from "../ManagerDashboard/ui";
-import { DataTable, FilterRow, PageShell, PersonCell, SmallButton, Tabs, DonutPanel } from "./Layout";
+import { CalendarClock, Download, Eye, IndianRupee, Pencil, PieChart, Play, Search, Trash2, Users, Wallet, CircleCheck } from "lucide-react";
+import { Card, CardTitle, Pill, downloadCsv } from "../ManagerDashboard/ui";
+import { DataTable, DetailDialog, Modal, ModalButtons, OrgStatCard, PageShell, PersonCell, SmallButton, Tabs, TextField, DonutPanel } from "./Layout";
+import StatCardPanel from "../../components/StatCardPanel";
 import { fmtDate, inr, lakh } from "./data";
 import type { Employee, PayrollRun } from "./data";
 import { useOrg, useTab } from "./store";
+import StyledSelect from "../EmployeeDashboard/components/StyledSelect";
+import ConfirmationModal from "../../components/ConfirmationModal";
 
 const FLOW: PayrollRun["status"][] = ["Draft", "Processing", "Paid"];
 const BREAKDOWN = [["Basic Salary", 0.5, "#2F6BEA"], ["HRA", 0.2, "#8B5CF6"], ["Allowances", 0.18, "#22B573"], ["Deductions (PF, PT, TDS)", 0.12, "#F59E42"]] as const;
@@ -14,6 +17,11 @@ const Payroll: React.FC = () => {
   const [tab, setTab] = useTab(["runs", "salaries"] as const, "runs");
   const [department, setDepartment] = React.useState("");
   const [search, setSearch] = React.useState("");
+  const [viewingEmployee, setViewingEmployee] = React.useState<Employee | null>(null);
+  const [editingEmployee, setEditingEmployee] = React.useState<Employee | null>(null);
+  const [employeeToDelete, setEmployeeToDelete] = React.useState<Employee | null>(null);
+  const [salaryDraft, setSalaryDraft] = React.useState("");
+  const [salaryError, setSalaryError] = React.useState("");
 
   const current = data.payroll[0];
   const lastPaid = data.payroll.find((r) => r.status === "Paid");
@@ -35,15 +43,41 @@ const Payroll: React.FC = () => {
     log(next === "Paid" ? `Marked ${current.month} payroll of ${inr(current.gross - current.deductions)} as paid` : `Started processing ${current.month} payroll`, next === "Paid" ? "green" : "blue");
     notify(next === "Paid" ? `${current.month} payroll marked as paid.` : `${current.month} payroll is now processing.`);
   };
+  const openSalaryEditor = (employee: Employee) => {
+    setEditingEmployee(employee);
+    setSalaryDraft(String(employee.salary));
+    setSalaryError("");
+  };
+  const saveSalary = () => {
+    if (!editingEmployee) return;
+    const salary = Number(salaryDraft);
+    if (!Number.isFinite(salary) || salary <= 0) {
+      setSalaryError("Enter a salary greater than zero.");
+      return;
+    }
+    set("employees", (all) => all.map((employee) =>
+      employee.id === editingEmployee.id ? { ...employee, salary } : employee,
+    ));
+    log(`Updated ${editingEmployee.name}'s monthly salary to ${inr(salary)}.`, "blue");
+    notify("Employee salary updated.");
+    setEditingEmployee(null);
+  };
+  const confirmDeleteEmployee = () => {
+    if (!employeeToDelete) return;
+    set("employees", (all) => all.filter((employee) => employee.id !== employeeToDelete.id));
+    log(`Removed ${employeeToDelete.name} from the organization.`, "orange");
+    notify("Employee removed from the organization.");
+    setEmployeeToDelete(null);
+  };
 
   return (
     <PageShell crumb="Payroll" title="Payroll" subtitle="Run monthly payroll, check what everyone is paid and download registers." icon={Wallet}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Last Net Payroll" value={lastPaid ? lakh(lastPaid.gross - lastPaid.deductions) : "—"} sub={lastPaid ? `${lastPaid.month} · paid` : "No payroll paid yet"} icon={IndianRupee} tone="blue" />
-        <StatCard label="On Payroll" value={onPayroll.length} sub="Employees this month" icon={Users} tone="green" />
-        <StatCard label="Average Salary" value={inr(avg)} sub="Monthly CTC" icon={Wallet} tone="purple" />
-        <StatCard label="Next Pay Date" value={current ? fmtDate(current.payDate, false) : "—"} sub={current ? `${current.month} · ${current.status}` : "—"} icon={CalendarClock} tone="orange" />
-      </div>
+      <StatCardPanel className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <OrgStatCard label="Last Net Payroll" value={lastPaid ? lakh(lastPaid.gross - lastPaid.deductions) : "—"} sub={lastPaid ? `${lastPaid.month} · paid` : "No payroll paid yet"} icon={IndianRupee} tone="blue" />
+        <OrgStatCard label="On Payroll" value={onPayroll.length} sub="Employees this month" icon={Users} tone="green" />
+        <OrgStatCard label="Average Salary" value={inr(avg)} sub="Monthly CTC" icon={Wallet} tone="purple" />
+        <OrgStatCard label="Next Pay Date" value={current ? fmtDate(current.payDate, false) : "—"} sub={current ? `${current.month} · ${current.status}` : "—"} icon={CalendarClock} tone="orange" />
+      </StatCardPanel>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.6fr_1fr]">
         <Card className="flex flex-col">
@@ -96,8 +130,10 @@ const Payroll: React.FC = () => {
           <DataTable<PayrollRun>
             rows={data.payroll}
             rowKey={(r) => r.id}
-            minWidth={820}
             empty="No pay runs yet."
+            pageSize={6}
+            scrollAll
+            maxHeight="264px"
             columns={[
               { label: "Month", render: (r) => <span className="font-semibold">{r.month}</span> },
               { label: "Pay Date", render: (r) => fmtDate(r.payDate) },
@@ -111,12 +147,39 @@ const Payroll: React.FC = () => {
           />
         ) : (
           <>
-            <div className="mt-4"><FilterRow filters={[{ value: department, onChange: setDepartment, allLabel: "All Departments", options: data.departments.map((d) => d.name) }]} search={{ value: search, onChange: setSearch, placeholder: "Search employee..." }} /></div>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(210px,auto)_minmax(220px,1fr)]">
+              <StyledSelect
+                value={department}
+                onChange={setDepartment}
+                options={[
+                  { value: "", label: "All Departments" },
+                  ...data.departments.map((item) => ({
+                    value: item.name,
+                    label: item.name,
+                  })),
+                ]}
+                ariaLabel="Filter by department"
+                triggerClassName="!h-[42px] !min-w-[210px] !rounded-lg !border-slate-200 !py-2.5 !pl-3 !pr-10 !text-sm !font-medium !shadow-none"
+              />
+              <label className="relative block sm:ml-auto sm:w-full sm:max-w-xs">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="search"
+                  placeholder="Search employee..."
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  aria-label="Search employees by name"
+                  className="h-[42px] w-full rounded-lg border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
+                />
+              </label>
+            </div>
             <DataTable<Employee>
               rows={salaries}
               rowKey={(e) => e.id}
               noun="employees"
-              minWidth={720}
+              pageSize={6}
+              scrollAll
+              maxHeight="372px"
               empty="No employees match these filters."
               columns={[
                 { label: "Employee", render: (e) => <PersonCell name={e.name} sub={e.id} /> },
@@ -124,11 +187,104 @@ const Payroll: React.FC = () => {
                 { label: "Designation", render: (e) => e.designation },
                 { label: "Monthly CTC", render: (e) => <b>{inr(e.salary)}</b> },
                 { label: "Annual CTC", render: (e) => inr(e.salary * 12) },
+                {
+                  label: "Actions",
+                  render: (employee) => (
+                    <div className="flex items-center justify-center gap-1.5">
+                      <button
+                        type="button"
+                        title="View employee"
+                        aria-label={`View ${employee.name}`}
+                        onClick={() => setViewingEmployee(employee)}
+                        className="rounded-lg border border-blue-100 p-2 text-blue-700 transition hover:bg-blue-50"
+                      >
+                        <Eye size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        title="Edit salary"
+                        aria-label={`Edit salary for ${employee.name}`}
+                        onClick={() => openSalaryEditor(employee)}
+                        className="rounded-lg border border-blue-100 p-2 text-blue-700 transition hover:bg-blue-50"
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        title="Delete employee"
+                        aria-label={`Delete ${employee.name}`}
+                        onClick={() => setEmployeeToDelete(employee)}
+                        className="rounded-lg border border-rose-100 p-2 text-rose-600 transition hover:bg-rose-50"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  ),
+                },
               ]}
             />
           </>
         )}
       </Card>
+        {viewingEmployee && (
+          <DetailDialog
+            title={viewingEmployee.name}
+            subtitle={`${viewingEmployee.designation} · ${viewingEmployee.department}`}
+            rows={[
+              ["Employee ID", viewingEmployee.id],
+              ["Email", viewingEmployee.email],
+              ["Phone", viewingEmployee.phone],
+              ["Department", viewingEmployee.department],
+              ["Designation", viewingEmployee.designation],
+              ["Monthly CTC", inr(viewingEmployee.salary)],
+              ["Annual CTC", inr(viewingEmployee.salary * 12)],
+              ["Status", viewingEmployee.status],
+            ]}
+            onClose={() => setViewingEmployee(null)}
+          />
+        )}
+        {editingEmployee && (
+          <Modal
+            title="Edit employee salary"
+            icon={Wallet}
+            onClose={() => setEditingEmployee(null)}
+            footer={
+              <ModalButtons
+                onCancel={() => setEditingEmployee(null)}
+                onSubmit={saveSalary}
+                submitLabel="Save changes"
+              />
+            }
+          >
+            <div className="space-y-4">
+              <p className="text-[13px] text-[#617492]">
+                Update the monthly CTC for <span className="font-bold text-[#10284A]">{editingEmployee.name}</span>.
+              </p>
+              <TextField
+                label="Monthly CTC (₹)"
+                type="number"
+                value={salaryDraft}
+                onChange={(value) => {
+                  setSalaryDraft(value);
+                  setSalaryError("");
+                }}
+                error={salaryError}
+                hint={salaryDraft && Number(salaryDraft) > 0 ? `Annual CTC: ${inr(Number(salaryDraft) * 12)}` : undefined}
+              />
+            </div>
+          </Modal>
+        )}
+        {employeeToDelete && (
+          <ConfirmationModal
+            eyebrow="Payroll & compensation"
+            subtitle={employeeToDelete.name}
+            message={<>Delete this employee from the organization? This also removes them from future payroll calculations and cannot be undone.</>}
+            confirmLabel="Delete employee"
+            icon={Trash2}
+            onCancel={() => setEmployeeToDelete(null)}
+            onConfirm={confirmDeleteEmployee}
+          />
+        )}
     </PageShell>
   );
 };

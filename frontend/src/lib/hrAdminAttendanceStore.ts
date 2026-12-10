@@ -3,7 +3,7 @@ import type { AttendanceToday } from "../types/Employee";
 
 const STORAGE_KEY = "hrms_hr_admin_attendance_demo_v1";
 const STANDARD_DAY_MINUTES = 540;
-const ATTENDANCE_UPDATED_EVENT = "hr-admin-attendance-status-change";
+export const HR_ADMIN_ATTENDANCE_UPDATED_EVENT = "hr-admin-attendance-status-change";
 
 type AttendanceDay = {
   checkIn: string | null;
@@ -163,5 +163,5 @@ export function applyHrAdminAttendanceAction(action: DemoAttendanceAction) {
 
   store.days[key] = day;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-  window.dispatchEvent(new Event(ATTENDANCE_UPDATED_EVENT));
+  window.dispatchEvent(new Event(HR_ADMIN_ATTENDANCE_UPDATED_EVENT));
 }

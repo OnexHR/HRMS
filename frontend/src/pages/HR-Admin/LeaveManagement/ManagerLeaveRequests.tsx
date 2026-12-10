@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarDays, Check, ClipboardList, Eye, Paperclip, X } from 'lucide-react'
+import { CalendarDays, Check, ClipboardList, Eye, Paperclip, RotateCcw, X } from 'lucide-react'
 
 type RequestStatus = 'Pending' | 'Approved' | 'Rejected'
 type DayType = 'Full Day' | 'First Half' | 'Second Half'
 
-type ManagerLeaveRequest = {
+export type ManagerLeaveRequest = {
+  requestId?: string
   managerId: string
   name: string
+  department?: string
   type: string
   dates: string
   fromDate: string
@@ -320,16 +322,32 @@ const ManagerLeaveRequestDetails: React.FC<{
   )
 }
 
-const ManagerLeaveRequests: React.FC = () => {
-  const [requests, setRequests] = useState(initialRequests)
-  const [selectedRequest, setSelectedRequest] = useState<ManagerLeaveRequest | null>(null)
+type ManagerLeaveRequestsProps = {
+  requests?: ManagerLeaveRequest[]
+  title?: string
+  onStatusChange?: (request: ManagerLeaveRequest, status: RequestStatus) => void
+}
 
-  const updateStatus = (managerId: string, status: 'Approved' | 'Rejected') => {
-    setRequests((previous) =>
-      previous.map((request) =>
-        request.managerId === managerId ? { ...request, status } : request,
-      ),
-    )
+const ManagerLeaveRequests: React.FC<ManagerLeaveRequestsProps> = ({
+  requests,
+  title = 'Manager Leave Requests',
+  onStatusChange,
+}) => {
+  const [localRequests, setLocalRequests] = useState(initialRequests)
+  const [selectedRequest, setSelectedRequest] = useState<ManagerLeaveRequest | null>(null)
+  const requestRows = requests ?? localRequests
+
+  const updateStatus = (request: ManagerLeaveRequest, status: RequestStatus) => {
+    if (onStatusChange) {
+      onStatusChange(request, status)
+    } else {
+      setLocalRequests((previous) =>
+        previous.map((item) =>
+          item.managerId === request.managerId ? { ...item, status } : item,
+        ),
+      )
+    }
+    setSelectedRequest((selected) => selected?.managerId === request.managerId ? { ...selected, status } : selected)
   }
 
   return (
@@ -337,16 +355,15 @@ const ManagerLeaveRequests: React.FC = () => {
       <div className="flex flex-wrap items-center gap-3 p-5">
         <div className="flex items-center gap-3">
           <ClipboardList className="h-6 w-6 text-blue-600" />
-          <h2 className="text-lg font-bold text-slate-900">Manager Leave Requests</h2>
+          <h2 className="text-lg font-bold text-slate-900">{title}</h2>
         </div>
       </div>
 
-      <div
-        className="leave-requests-scrollbar overflow-x-auto overflow-y-auto"
-        style={{ height: 380 }}
-      >
-        <table className="w-full min-w-[900px] text-center text-sm">
-          <thead className="sticky top-0 z-10 bg-blue-50 text-slate-700">
+      <div className="overflow-x-auto">
+        <div className="flex min-w-[900px] flex-col overflow-hidden" style={{ height: 380 }}>
+          <div className="shrink-0 bg-blue-50">
+            <table className="w-[calc(100%-8px)] table-fixed text-center text-sm">
+              <thead className="bg-blue-50 text-slate-700">
             <tr>
               <th className="px-4 py-3 text-center">Manager ID</th>
               <th className="px-4 py-3 text-center">Manager Name</th>
@@ -358,10 +375,13 @@ const ManagerLeaveRequests: React.FC = () => {
               <th className="px-4 py-3 text-center">Actions</th>
             </tr>
           </thead>
-
+            </table>
+          </div>
+          <div className="leave-requests-scrollbar min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+            <table className="w-full table-fixed text-center text-sm">
           <tbody className="divide-y divide-slate-100">
-            {requests.map((request) => (
-              <tr key={request.managerId} className="h-14 hover:bg-slate-50">
+            {requestRows.map((request) => (
+              <tr key={request.requestId ?? `${request.managerId}-${request.fromDate}`} className="h-14 hover:bg-slate-50">
                 <td className="px-4 py-3 align-middle text-center">{request.managerId}</td>
                 <td className="px-4 py-3 align-middle text-center font-semibold text-slate-900">
                   {request.name}
@@ -388,11 +408,47 @@ const ManagerLeaveRequests: React.FC = () => {
                     >
                       <Eye size={17} />
                     </button>
-                    {request.status === 'Pending' ? (
+                    {onStatusChange ? (
+                      <>
+                        {request.status !== 'Approved' && (
+                          <button
+                            type="button"
+                            onClick={() => updateStatus(request, 'Approved')}
+                            title="Approve request"
+                            aria-label={`Approve ${request.name}'s request`}
+                            className="rounded-lg border border-green-300 p-1.5 text-green-600 hover:bg-green-50"
+                          >
+                            <Check size={17} />
+                          </button>
+                        )}
+                        {request.status !== 'Rejected' && (
+                          <button
+                            type="button"
+                            onClick={() => updateStatus(request, 'Rejected')}
+                            title="Reject request"
+                            aria-label={`Reject ${request.name}'s request`}
+                            className="rounded-lg border border-red-300 p-1.5 text-red-600 hover:bg-red-50"
+                          >
+                            <X size={17} />
+                          </button>
+                        )}
+                        {request.status !== 'Pending' && (
+                          <button
+                            type="button"
+                            onClick={() => updateStatus(request, 'Pending')}
+                            title="Move request to pending"
+                            aria-label={`Move ${request.name}'s request to pending`}
+                            className="rounded-lg border border-blue-300 p-1.5 text-blue-600 hover:bg-blue-50"
+                          >
+                            <RotateCcw size={17} />
+                          </button>
+                        )}
+                      </>
+                    ) : request.status === 'Pending' ? (
                       <>
                         <button
                           type="button"
-                          onClick={() => updateStatus(request.managerId, 'Approved')}
+                          onClick={() => updateStatus(request, 'Approved')}
                           title="Approve request"
                           aria-label={`Approve ${request.name}'s request`}
                           className="rounded-lg border border-green-300 p-1.5 text-green-600 hover:bg-green-50"
@@ -401,7 +457,7 @@ const ManagerLeaveRequests: React.FC = () => {
                         </button>
                         <button
                           type="button"
-                          onClick={() => updateStatus(request.managerId, 'Rejected')}
+                          onClick={() => updateStatus(request, 'Rejected')}
                           title="Reject request"
                           aria-label={`Reject ${request.name}'s request`}
                           className="rounded-lg border border-red-300 p-1.5 text-red-600 hover:bg-red-50"
@@ -416,8 +472,17 @@ const ManagerLeaveRequests: React.FC = () => {
                 </td>
               </tr>
             ))}
+            {requestRows.length === 0 && (
+              <tr>
+                <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                  No leave requests found.
+                </td>
+              </tr>
+            )}
           </tbody>
-        </table>
+            </table>
+          </div>
+        </div>
       </div>
 
       {selectedRequest && (

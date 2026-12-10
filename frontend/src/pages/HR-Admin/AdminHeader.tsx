@@ -1,31 +1,39 @@
 import React from 'react'
-import { useLocation } from 'react-router-dom'
-import { Bell, CalendarDays, Search, UserRound } from 'lucide-react'
-import useMyAttendance from '../../hooks/useMyAttendance'
-
-function greeting() {
-  const hour = new Date().getHours()
-  return hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening'
-}
-
-const chipFor = (label: string) => {
-  if (label === 'On Break') return { pill: 'bg-amber-50 text-amber-700', dot: 'bg-amber-500' }
-  if (label === 'On Leave') return { pill: 'bg-blue-50 text-blue-700', dot: 'bg-blue-500' }
-  if (label === 'Online') return { pill: 'bg-green-100/80 text-green-700', dot: 'bg-green-500' }
-  return { pill: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' }
-}
+import { Bell, CalendarDays, Search, ShieldCheck, UserRound } from 'lucide-react'
+import { useEmployeeAuth } from '../../contexts/EmployeeAuthContext'
+import employeeApi from '../../lib/employeeApi'
+import { profileDisplayName, profileId, readSessionIdentity } from '../../lib/sessionIdentity'
+import type { EmployeeUser } from '../../types/Employee'
 
 const AdminHeader: React.FC = () => {
-  const location = useLocation()
-  const { attendanceToday, checkedIn } = useMyAttendance()
-  const isOverview = location.pathname === '/admin'
-
+  const { employee } = useEmployeeAuth()
+  const [fetchedAdmin, setFetchedAdmin] = React.useState<EmployeeUser | null>(null)
   const formattedDate = new Intl.DateTimeFormat('en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   }).format(new Date())
+  const sessionIdentity = readSessionIdentity()
+  const adminProfile = fetchedAdmin ?? employee
+  const adminName = profileDisplayName(adminProfile, sessionIdentity, 'HR Admin')
+  const adminId = profileId(adminProfile, sessionIdentity)
+
+  React.useEffect(() => {
+    let active = true
+    employeeApi
+      .get<{ employee?: EmployeeUser }>('/me')
+      .then(({ data }) => {
+        if (!data?.employee) throw new Error('The signed-in profile response did not include a user.')
+        if (active) setFetchedAdmin(data.employee)
+      })
+      .catch((error: unknown) => {
+        console.error('Could not load the signed-in HR Admin header profile.', error)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const attendanceLabel =
     attendanceToday?.status === 'on_break'
@@ -38,11 +46,18 @@ const AdminHeader: React.FC = () => {
   const chip = chipFor(attendanceLabel)
 
   return (
-    <>
-      <header className="px-6 pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-          <form
-            role="search"
+    <header className="px-4 pt-5 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <form
+          role="search"
+          autoComplete="off"
+          onSubmit={(event) => event.preventDefault()}
+          className="flex h-12 min-w-[180px] w-full max-w-[460px] flex-1 items-center gap-3 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.12)] transition focus-within:border-[#1D5BFF] focus-within:ring-4 focus-within:ring-blue-100"
+        >
+          <Search size={20} className="shrink-0 text-[#1D4ED8]" />
+          <input
+            type="search"
+            name="q"
             autoComplete="off"
             onSubmit={(event) => event.preventDefault()}
             className="flex h-12 w-full max-w-[460px] flex-1 items-center gap-3 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.14)]"
@@ -66,19 +81,16 @@ const AdminHeader: React.FC = () => {
               <Bell size={20} />
             </button>
 
-            <div className="flex h-11 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.14)]">
-              <CalendarDays size={18} className="shrink-0 text-[#1D4ED8]" />
-              <span className="text-sm font-semibold text-[#14226B]">{formattedDate}</span>
+          <div className="flex h-14 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-2.5 shadow-[0_8px_24px_rgba(37,70,170,0.12)]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF] text-[#1D4ED8]">
+              <UserRound size={20} />
             </div>
-
-            <div className="flex h-12 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-2.5 shadow-[0_8px_24px_rgba(37,70,170,0.14)]">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF] text-[#1D4ED8]">
-                <UserRound size={20} />
-              </div>
-              <div className="max-w-36 min-w-0 leading-tight">
-                <p className="truncate text-sm font-bold text-[#14226B]">Administrator</p>
-                <p className="mt-0.5 truncate text-[11px] font-medium text-[#52658F]">HR Admin</p>
-              </div>
+            <div className="max-w-36 min-w-0 leading-tight">
+              <p className="truncate text-sm font-bold text-[#14226B]">{adminName}</p>
+              <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-[#52658F]">
+                <ShieldCheck size={11} className="shrink-0 text-[#1D4ED8]" />
+                <span className="truncate">ID: {adminId}</span>
+              </p>
             </div>
           </div>
         </div>

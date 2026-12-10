@@ -4,12 +4,13 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 export type AttendanceCalendarPerson = {
   employeeCode: string
   name: string
-  role: 'Manager' | 'Employee'
+  role: 'Manager' | 'Employee' | 'HR Admin'
   image?: string
 }
 
 type AttendanceCalendarProps = {
   person?: AttendanceCalendarPerson
+  initialDate?: string
 }
 
 type DayStatus =
@@ -88,9 +89,11 @@ const overtimeLegendStatuses: Exclude<DayStatus, 'none' | 'on_break' | 'on_call'
   'absent',
 ]
 
-const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({ person }) => {
-  const [currentDate, setCurrentDate] = React.useState(() => new Date())
-  const [selectedDay, setSelectedDay] = React.useState<number | null>(() => new Date().getDate())
+const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({ person, initialDate }) => {
+  const parsedInitialDate = initialDate ? new Date(`${initialDate}T00:00:00`) : new Date()
+  const startingDate = Number.isNaN(parsedInitialDate.getTime()) ? new Date() : parsedInitialDate
+  const [currentDate, setCurrentDate] = React.useState(() => startingDate)
+  const [selectedDay, setSelectedDay] = React.useState<number | null>(() => startingDate.getDate())
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
   const firstWeekday = new Date(year, month, 1).getDay()

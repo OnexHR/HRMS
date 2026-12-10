@@ -3,18 +3,28 @@ import { BookOpen, Search, Users } from 'lucide-react'
 import StyledSelect from '../../EmployeeDashboard/components/StyledSelect'
 import { INITIAL_EMPLOYEES, INITIAL_MANAGERS } from '../directoryData'
 
-type PersonRole = 'Employee' | 'Manager' | 'HR Admin'
-type PolicyKey = 'casual' | 'sick' | 'earned' | 'unpaid'
+type PersonRole = 'Employee' | 'Manager' | 'HR Admin' | 'Other Admin'
+export type LeavePolicyKey = 'casual' | 'sick' | 'earned' | 'unpaid'
 
-type Person = {
+export type LeavePolicySummaryPerson = {
   id: string
   name: string
   role: PersonRole
   department: string
-  demoProfile: number
+  demoProfile?: number
+  usage?: Partial<Record<LeavePolicyKey, number>>
 }
 
-const demoUsageProfiles: Record<PolicyKey, number>[] = [
+export type LeavePolicySummaryItem = {
+  key: LeavePolicyKey
+  name: string
+  days: string
+  detail: string
+  total: number | null
+  color: string
+}
+
+const demoUsageProfiles: Record<LeavePolicyKey, number>[] = [
   { casual: 2, sick: 1, earned: 3, unpaid: 0 },
   { casual: 5, sick: 3, earned: 6, unpaid: 0 },
   { casual: 8, sick: 2, earned: 10, unpaid: 0 },
@@ -22,7 +32,7 @@ const demoUsageProfiles: Record<PolicyKey, number>[] = [
   { casual: 6, sick: 0, earned: 8, unpaid: 0 },
 ]
 
-const people: Person[] = [
+const people: LeavePolicySummaryPerson[] = [
   ...INITIAL_EMPLOYEES.map((person, index) => ({
     id: `employee-${person.employeeCode}`,
     name: person.name,
@@ -53,14 +63,7 @@ const people: Person[] = [
   },
 ]
 
-const policies: {
-  key: PolicyKey
-  name: string
-  days: string
-  detail: string
-  total: number | null
-  color: string
-}[] = [
+const policies: LeavePolicySummaryItem[] = [
   {
     key: 'casual',
     name: 'Casual Leave',
@@ -100,6 +103,7 @@ const roleOptions = [
   { value: 'Employee', label: 'Employee' },
   { value: 'Manager', label: 'Manager' },
   { value: 'HR Admin', label: 'HR Admin' },
+  { value: 'Other Admin', label: 'Other Admin' },
 ]
 
 const getInitials = (name: string) =>
@@ -111,22 +115,42 @@ const getInitials = (name: string) =>
     .join('')
     .toUpperCase()
 
-const LeavePolicySummary: React.FC = () => {
+type LeavePolicySummaryProps = {
+  people?: LeavePolicySummaryPerson[]
+  policies?: LeavePolicySummaryItem[]
+}
+
+const LeavePolicySummary: React.FC<LeavePolicySummaryProps> = ({
+  people: peopleProp,
+  policies: policiesProp,
+}) => {
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('All')
-  const [selectedPerson, setSelectedPerson] = useState<Person | null>(null)
+  const [selectedPerson, setSelectedPerson] = useState<LeavePolicySummaryPerson | null>(null)
+  const peopleRows = peopleProp ?? people
+  const policyRows = policiesProp ?? policies
 
   const filteredPeople = useMemo(() => {
     const query = search.trim().toLowerCase()
-    return people.filter((person) => {
+    return peopleRows.filter((person) => {
       const matchesSearch =
         person.name.toLowerCase().includes(query) || person.id.toLowerCase().includes(query)
       const matchesRole = roleFilter === 'All' || person.role === roleFilter
       return matchesSearch && matchesRole
     })
-  }, [roleFilter, search])
+  }, [peopleRows, roleFilter, search])
 
-  const selectedUsage = selectedPerson ? demoUsageProfiles[selectedPerson.demoProfile] : null
+  const selectedPersonRow = selectedPerson
+    ? peopleRows.find((person) => person.id === selectedPerson.id) ?? null
+    : peopleProp
+      ? filteredPeople[0] ?? null
+      : null
+  const selectedUsage = selectedPersonRow
+    ? selectedPersonRow.usage ??
+      (selectedPersonRow.demoProfile === undefined
+        ? null
+        : demoUsageProfiles[selectedPersonRow.demoProfile])
+    : null
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -183,7 +207,7 @@ const LeavePolicySummary: React.FC = () => {
             }}
           >
             {filteredPeople.map((person) => {
-              const isSelected = selectedPerson?.id === person.id
+              const isSelected = selectedPersonRow?.id === person.id
               return (
                 <button
                   key={person.id}
@@ -230,16 +254,16 @@ const LeavePolicySummary: React.FC = () => {
               </span>
               <div className="min-w-0">
                 <h3 className="truncate text-base font-bold text-[#14226B]">
-                  {selectedPerson ? `${selectedPerson.name}'s Leave Summary` : 'Leave Summary'}
+                  {selectedPersonRow ? `${selectedPersonRow.name}'s Leave Summary` : 'Leave Summary'}
                 </h3>
                 <p className="mt-0.5 truncate text-xs text-slate-500">
-                  {selectedPerson
-                    ? `${selectedPerson.role} · ${selectedPerson.department}`
+                  {selectedPersonRow
+                    ? `${selectedPersonRow.role} · ${selectedPersonRow.department}`
                     : 'Select a person to view their leave usage'}
                 </p>
               </div>
             </div>
-            {selectedPerson && (
+            {selectedPersonRow && !peopleProp && (
               <span className="shrink-0 rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-700">
                 Demo values
               </span>
@@ -247,7 +271,7 @@ const LeavePolicySummary: React.FC = () => {
           </div>
 
           <div className="mt-4 flex flex-1 flex-col justify-between">
-            {policies.map((policy) => {
+            {policyRows.map((policy) => {
               const used = selectedUsage?.[policy.key] ?? 0
               const percentage =
                 selectedUsage && policy.total ? Math.min((used / policy.total) * 100, 100) : 0

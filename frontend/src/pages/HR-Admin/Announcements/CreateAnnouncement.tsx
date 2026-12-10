@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 import LeaveDatePicker from "../../EmployeeDashboard/components/LeaveDatePicker";
+import ConfirmationModal from "../../../components/ConfirmationModal";
 import type {
   AnnouncementDraft,
   AnnouncementReviewSource,
@@ -86,6 +87,7 @@ const CreateAnnouncement: React.FC<CreateAnnouncementProps> = ({
   );
   const [scheduleError, setScheduleError] = useState("");
   const [attachmentName, setAttachmentName] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const formSectionRef = useRef<HTMLDivElement>(null);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
   const canPublish = Boolean(
@@ -151,11 +153,11 @@ const CreateAnnouncement: React.FC<CreateAnnouncementProps> = ({
       onCancelReview();
       return;
     }
-    alert("Announcement form submitted. Backend integration is pending.");
+    setNotice("Announcement form submitted. Backend integration is pending.");
   };
 
   const handleSaveDraft = () => {
-    alert("Draft saved locally. Backend integration is pending.");
+    setNotice("Draft saved locally. Backend integration is pending.");
   };
 
   const handleSchedule = () => {
@@ -194,10 +196,11 @@ const CreateAnnouncement: React.FC<CreateAnnouncementProps> = ({
       onCancelReview();
       return;
     }
-    alert("Announcement schedule saved locally. Backend integration is pending.");
+    setNotice("Announcement schedule saved locally. Backend integration is pending.");
   };
 
   return (
+    <>
     <div
       ref={formSectionRef}
       className="scroll-mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
@@ -484,6 +487,20 @@ const CreateAnnouncement: React.FC<CreateAnnouncementProps> = ({
         </section>
       </form>
     </div>
+    {notice && (
+      <ConfirmationModal
+        eyebrow="Announcements"
+        title="Information"
+        message={notice}
+        confirmLabel="OK"
+        icon={Megaphone}
+        danger={false}
+        showCancel={false}
+        onCancel={() => setNotice(null)}
+        onConfirm={() => setNotice(null)}
+      />
+    )}
+    </>
   );
 };
 

@@ -29,6 +29,10 @@ interface AddEmployeeModalProps {
   onCreated?: () => void;
   role?: "employee" | "manager";
   mode?: "create" | "edit";
+  profileLabel?: string;
+  availableDepartments?: string[];
+  hideReportingField?: boolean;
+  hidePasswordField?: boolean;
   recordId?: string;
   initialValues?: Partial<EmployeeFormValues>;
   initialReportingOption?: SelectOption;
@@ -87,6 +91,10 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
   onCreated,
   role = "employee",
   mode = "create",
+  profileLabel,
+  availableDepartments,
+  hideReportingField = false,
+  hidePasswordField = false,
   recordId,
   initialValues,
   initialReportingOption,
@@ -103,6 +111,7 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const dialogRef = React.useRef<HTMLDivElement>(null);
+  const personLabel = profileLabel ?? (role === "manager" ? "manager" : "employee");
 
   useEffect(() => {
     const bodyOverflow = document.body.style.overflow;
@@ -143,7 +152,7 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
         if (active) setManagers(data.managers);
       } catch (loadError: unknown) {
         console.error("Could not load reporting options.", loadError);
-        if (active) {
+        if (active && !initialReportingOption) {
           setReportingLoadError(
             role === "manager"
               ? mode === "edit"
@@ -154,7 +163,7 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
         }
       }
     };
-    void loadReportingOptions();
+    if (!hideReportingField) void loadReportingOptions();
 
     return () => {
       active = false;
@@ -164,7 +173,7 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
         element.style.overflow = overflow;
       });
     };
-  }, [mode, role]);
+  }, [hideReportingField, initialReportingOption, mode, role]);
 
   const setField = <K extends keyof EmployeeForm,>(field: K, value: EmployeeForm[K]) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -221,20 +230,21 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
         label={label}
         min={min}
         placeholder="dd-mm-yyyy"
-        menuBoundaryRef={dialogRef}
       />
     </div>
   );
 
   const departmentOptions: SelectOption[] = [
-    "Engineering",
-    "Human Resources",
-    "Sales",
-    "Marketing",
-    "Finance",
-    "Design",
-    "Product",
-    "Operations",
+    ...new Set(availableDepartments ?? [
+      "Engineering",
+      "Human Resources",
+      "Sales",
+      "Marketing",
+      "Finance",
+      "Design",
+      "Product",
+      "Operations",
+    ]),
   ].map((department) => ({ value: department, label: department }));
   const genderOptions: SelectOption[] = [
     "Male",
@@ -292,7 +302,7 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
       return;
     }
 
-    if ((mode === "create" || form.password) && !PASSWORD_RE.test(form.password)) {
+    if (!hidePasswordField && (mode === "create" || form.password) && !PASSWORD_RE.test(form.password)) {
       setError(PASSWORD_HINT);
       return;
     }
@@ -329,7 +339,7 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
         bio: form.bio.trim(),
       };
 
-      if (mode === "edit" && onSave) {
+      if (onSave) {
         const reportingLabel = reportingOptions.find(
           (option) => option.value === form.manager,
         )?.label;
@@ -349,7 +359,8 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
         submitError as { response?: { data?: { message?: string } } } | null
       )?.response;
       setError(
-        response?.data?.message ??
+        (submitError instanceof Error ? submitError.message : undefined) ??
+          response?.data?.message ??
           `Could not ${mode === "edit" ? "update" : "create"} the ${role}. Please try again.`,
       );
     } finally {
@@ -370,31 +381,24 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
         className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/80 bg-white shadow-[0_28px_90px_-24px_rgba(15,23,42,0.65)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="h-1 shrink-0 bg-gradient-to-r from-[#0B1F4D] via-[#123A85] to-[#1D5BFF]" />
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-[#DCE6F6] bg-gradient-to-br from-[#F8FAFF] to-[#E6EDFF] px-5 py-3 sm:px-7">
+        <header className="flex shrink-0 items-center justify-between gap-4 bg-gradient-to-r from-[#0B1F4D] via-[#123A85] to-[#1D5BFF] px-5 py-4 text-white sm:px-7">
           <div className="flex min-w-0 items-center gap-3.5">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#0B1F4D] to-[#1D5BFF] text-white shadow-md shadow-blue-200">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10">
               <UserPlus size={20} />
             </span>
             <div className="min-w-0">
-              <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#1D4ED8]">
+              <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">
                 People · New profile
               </p>
-              <h2 id="add-person-title" className="text-lg font-extrabold tracking-tight text-[#14226B]">
+              <h2 id="add-person-title" className="text-lg font-extrabold tracking-tight text-white">
                 {mode === "edit"
-                  ? role === "manager"
-                    ? "Edit manager"
-                    : "Edit employee"
-                  : role === "manager"
-                    ? "Add manager"
-                    : "Add employee"}
+                  ? `Edit ${personLabel}`
+                  : `Add ${personLabel}`}
               </h2>
-              <p className="mt-0.5 text-[11px] text-slate-500">
+              <p className="mt-0.5 text-[11px] text-blue-100">
                 {mode === "edit"
                   ? "Update the profile details below."
-                  : role === "manager"
-                    ? "Complete the details below to set up a manager profile."
-                    : "Complete the details below to set up a team member."}
+                  : `Complete the details below to set up a ${personLabel} profile.`}
               </p>
             </div>
           </div>
@@ -403,7 +407,7 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             onClick={onClose}
             disabled={saving}
             aria-label="Close dialog"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white/80 text-slate-500 transition hover:border-slate-300 hover:bg-white hover:text-slate-900 disabled:opacity-50"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-50"
           >
             <X size={18} />
           </button>
@@ -423,7 +427,7 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
                 {renderInput("firstName", "First name", "Enter first name", UserRound, "text", true)}
                 {renderInput("lastName", "Last name", "Enter last name", UserRound, "text", true)}
                 {renderInput("email", "Email address", "name@company.com", Mail, "email", true)}
-                <div>
+                {!hidePasswordField && <div>
                   <label className={labelClass} htmlFor="employee-password">
                     Password {mode === "create" && <span className="text-rose-500">*</span>}
                   </label>
@@ -445,16 +449,16 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
                       ? "Leave blank to keep the current password."
                       : PASSWORD_HINT}
                   </p>
-                </div>
+                  </div>}
               </div>
             </section>
 
             <section className="rounded-2xl border border-[#DCE6F6] bg-white/95 p-4 shadow-sm shadow-blue-950/5 sm:p-5">
               <div className="mb-4 flex items-center justify-between gap-3">
-                <div>
+                {!hideReportingField && <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1D4ED8]">02 · Employment</p>
                   <h3 className="mt-0.5 text-sm font-bold text-slate-900">Role and dates</h3>
-                </div>
+                </div>}
                 <BriefcaseBusiness size={17} className="text-[#A7B8DA]" />
               </div>
               <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
@@ -546,7 +550,7 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
                   </div>
                 </div>
                 <div className="sm:col-span-2">
-                  <label className={labelClass} htmlFor="employee-bio">About the employee</label>
+                  <label className={labelClass} htmlFor="employee-bio">About the {personLabel}</label>
                   <div className="relative">
                     <FileText size={16} className="absolute left-3.5 top-3.5 text-blue-500" />
                     <textarea
@@ -555,7 +559,7 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
                       value={form.bio}
                       onChange={(event) => setField("bio", event.target.value)}
                       placeholder="A short introduction (optional)"
-                      className={`${inputClass} resize-y py-3`}
+                      className={`${inputClass} resize-none py-3`}
                     />
                   </div>
                 </div>
@@ -589,12 +593,10 @@ const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
               {saving
                 ? mode === "edit"
                   ? "Saving..."
-                  : `Creating ${role}...`
+                  : `Creating ${personLabel}...`
                 : mode === "edit"
                   ? "Save Changes"
-                  : role === "manager"
-                    ? "Create Manager"
-                    : "Create Employee"}
+                  : `Create ${personLabel.charAt(0).toUpperCase()}${personLabel.slice(1)}`}
             </button>
             </div>
           </footer>

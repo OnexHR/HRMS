@@ -1,19 +1,33 @@
 import React from "react";
 import attendanceApi, { attendanceErrorMessage } from "../lib/attendanceApi";
+import type { DemoAttendanceAction } from "../lib/employeeDashboardDemo";
+import {
+  applyEmployeeAttendanceAction,
+  EMPLOYEE_ATTENDANCE_UPDATED_EVENT,
+  getEmployeeAttendanceToday,
+} from "../lib/employeeAttendanceStore";
 import type { AttendanceToday } from "../types/Employee";
 
 const ATTENDANCE_STATUS_KEY = "employee_attendance_status";
-const ATTENDANCE_STATUS_EVENT = "employee-attendance-status-change";
 
-// Check in/out is shared with the employee dashboard: the stored status is a
-// hint for headers, while /attendance/today remains the source of truth.
 const broadcastStatus = (status: string) => {
   if (typeof window === "undefined") return;
   localStorage.setItem(ATTENDANCE_STATUS_KEY, status);
-  window.dispatchEvent(new Event(ATTENDANCE_STATUS_EVENT));
+  window.dispatchEvent(new Event(EMPLOYEE_ATTENDANCE_UPDATED_EVENT));
 };
 
-export function useMyAttendance() {
+type UseMyAttendanceOptions = {
+  localOnly?: boolean;
+};
+
+const endpoints: Record<DemoAttendanceAction, string> = {
+  "check-in": "/attendance/check-in",
+  "check-out": "/attendance/check-out",
+  "break-start": "/attendance/break/start",
+  "break-end": "/attendance/break/end",
+};
+
+export function useMyAttendance({ localOnly = false }: UseMyAttendanceOptions = {}) {
   const [attendanceToday, setAttendanceToday] = React.useState<AttendanceToday | undefined>();
   const [loading, setLoading] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
@@ -22,19 +36,23 @@ export function useMyAttendance() {
   const refresh = React.useCallback(async () => {
     setLoading(true);
     try {
-      const response = await attendanceApi.get<{ data: { attendance: AttendanceToday } }>("/attendance/today");
-      const attendance = response.data?.data?.attendance;
-      if (!attendance || typeof attendance !== "object") {
-        throw new Error("Attendance API returned an invalid response.");
+      if (localOnly) {
+        setAttendanceToday(getEmployeeAttendanceToday());
+      } else {
+        const response = await attendanceApi.get<{ data: { attendance: AttendanceToday } }>("/attendance/today");
+        setAttendanceToday(response.data.data.attendance);
       }
-      setAttendanceToday(attendance);
       setError(null);
     } catch (requestError: unknown) {
-      setError(attendanceErrorMessage(requestError, "Could not load your attendance."));
+      setError(
+        localOnly
+          ? requestError instanceof Error ? requestError.message : "Could not load your attendance."
+          : attendanceErrorMessage(requestError, "Could not load your attendance."),
+      );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [localOnly]);
 
   React.useEffect(() => {
     void Promise.resolve().then(refresh);
@@ -42,17 +60,21 @@ export function useMyAttendance() {
 
   React.useEffect(() => {
     const sync = () => void refresh();
-    window.addEventListener(ATTENDANCE_STATUS_EVENT, sync);
-    return () => window.removeEventListener(ATTENDANCE_STATUS_EVENT, sync);
+    window.addEventListener(EMPLOYEE_ATTENDANCE_UPDATED_EVENT, sync);
+    return () => window.removeEventListener(EMPLOYEE_ATTENDANCE_UPDATED_EVENT, sync);
   }, [refresh]);
 
   const runAction = React.useCallback(
-    async (endpoint: string, status: string) => {
+    async (endpoint: string, status: string, action: DemoAttendanceAction) => {
       setBusy(true);
       setError(null);
       try {
-        await attendanceApi.post(endpoint);
-        broadcastStatus(status);
+        if (localOnly) {
+          applyEmployeeAttendanceAction(action);
+        } else {
+          await attendanceApi.post(endpoint);
+          broadcastStatus(status);
+        }
         await refresh();
       } catch (requestError: unknown) {
         setError(attendanceErrorMessage(requestError, "That action could not be completed."));
@@ -60,16 +82,30 @@ export function useMyAttendance() {
         setBusy(false);
       }
     },
-    [refresh],
+    [localOnly, refresh],
   );
 
-  const checkIn = React.useCallback(() => runAction("/attendance/check-in", "online"), [runAction]);
-  const checkOut = React.useCallback(() => runAction("/attendance/check-out", "offline"), [runAction]);
+  const checkIn = React.useCallback(
+    () => runAction("/attendance/check-in", "online", "check-in"),
+    [runAction],
+  );
+  const checkOut = React.useCallback(
+    () => runAction("/attendance/check-out", "offline", "check-out"),
+    [runAction],
+  );
 
   const checkedIn = Boolean(attendanceToday?.checkIn && !attendanceToday?.checkOut);
   const onBreak = attendanceToday?.status === "on_break";
 
-  return { attendanceToday, loading, busy, error, refresh, checkIn, checkOut, checkedIn, onBreak };
+  const applyAction = React.useCallback(
+    (action: DemoAttendanceAction) => {
+      if (!localOnly) throw new Error("Local attendance storage is not enabled.");
+      applyEmployeeAttendanceAction(action);
+    },
+    [localOnly],
+  );
+
+  return { attendanceToday, loading, busy, error, refresh, checkIn, checkOut, checkedIn, onBreak, applyAction };
 }
 
 export default useMyAttendance;

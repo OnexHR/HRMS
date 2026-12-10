@@ -18,6 +18,12 @@ export type DemoEmployeeTask = {
   attachments: string[];
   priority: "High" | "Medium" | "Low";
   status: DemoEmployeeTaskStatus;
+  assignedTo?: string;
+  assignedBy?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  completedAt?: string | null;
+  organizationId?: string;
 };
 
 export const DEMO_EMPLOYEE_TASKS: DemoEmployeeTask[] = [

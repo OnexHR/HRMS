@@ -5,23 +5,29 @@
  */
 import React, { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { Header, Sidebar, Toast } from "./Layout";
+import { Header, Sidebar } from "./Layout";
 import { NAV } from "./data";
-import { OrgProvider } from "./store";
+import { getOrgPreferenceUserId, getOrgTheme, OrgProvider, type OrgTheme, useOrg } from "./store";
+import Footer2 from "../../components/Footer2";
 
 const PAGES: Record<string, React.LazyExoticComponent<React.FC>> = {
   "": lazy(() => import("./Home")),
+  "co-founders": lazy(() => import("./CoFounders")),
   employees: lazy(() => import("./Employees")),
   admins: lazy(() => import("./Admins")),
   departments: lazy(() => import("./Departments")),
   recruitment: lazy(() => import("./Recruitment")),
   attendance: lazy(() => import("./Attendance")),
+  tasks: lazy(() => import("./Tasks")),
   leaves: lazy(() => import("./Leaves")),
+  holidays: lazy(() => import("./Holidays")),
+  events: lazy(() => import("./Events")),
   payroll: lazy(() => import("./Payroll")),
   performance: lazy(() => import("./Performance")),
   announcements: lazy(() => import("./Announcements")),
   reports: lazy(() => import("./Reports")),
   roles: lazy(() => import("./Roles")),
+  profile: lazy(() => import("./Profile")),
   settings: lazy(() => import("./Settings")),
 };
 
@@ -32,17 +38,39 @@ function PageLoading() {
 const OrgDashboard: React.FC = () => {
   const { pathname } = useLocation();
   const current = NAV.find((n) => n.path === pathname.replace(/^\/org\/?/, "").split("/")[0]);
+  const pageLabel = current?.label ?? (pathname === "/org/holidays" ? "Holidays" : "Dashboard");
 
   React.useEffect(() => {
-    document.title = `${current?.label ?? "Dashboard"} · Organization Dashboard · OnexHR`;
-  }, [current]);
+    document.title = `${pageLabel} · Organization Dashboard · OnexHR`;
+  }, [pageLabel]);
 
   return (
     <OrgProvider>
-      <div className="min-h-screen bg-[#F5F8FE] text-[#10284A]">
-        <Sidebar />
-        <main className="ml-14 min-h-screen min-w-0 md:ml-52">
-          <Header />
+      <OrgDashboardFrame />
+    </OrgProvider>
+  );
+};
+
+const OrgDashboardFrame: React.FC = () => {
+  const { data } = useOrg();
+  const userId = getOrgPreferenceUserId(data);
+  const [theme, setTheme] = React.useState<OrgTheme>(() => getOrgTheme(userId));
+
+  React.useEffect(() => {
+    const handleThemeChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId: string; theme: OrgTheme }>).detail;
+      if (detail.userId === userId) setTheme(detail.theme);
+    };
+    window.addEventListener("org-appearance-change", handleThemeChange);
+    return () => window.removeEventListener("org-appearance-change", handleThemeChange);
+  }, [userId]);
+
+  return (
+    <div data-theme={theme} className="admin-workspace org-dashboard min-h-screen bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF] text-gray-800">
+      <Sidebar />
+      <main className="ml-16 min-h-screen min-w-0 md:ml-60">
+        <Header />
+        <div className="p-4 pt-5 sm:p-6">
           <Suspense fallback={<PageLoading />}>
             <Routes>
               {NAV.map(({ path }) => {
@@ -52,10 +80,10 @@ const OrgDashboard: React.FC = () => {
               <Route path="*" element={<Navigate to="/org" replace />} />
             </Routes>
           </Suspense>
-        </main>
-        <Toast />
-      </div>
-    </OrgProvider>
+        </div>
+        <Footer2 />
+      </main>
+    </div>
   );
 };
 

@@ -18,7 +18,7 @@ const actions = [
   },
 ]
 
-const QuickActions: React.FC = () => {
+const QuickActions: React.FC<{ onDownload?: () => void }> = ({ onDownload }) => {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm xl:shrink-0">
       <div className="mb-3 flex items-center gap-3">
@@ -40,7 +40,9 @@ const QuickActions: React.FC = () => {
                       document
                         .getElementById(action.targetId)
                         ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                  : undefined
+                  : action.title === 'Download Report'
+                    ? onDownload
+                    : undefined
               }
               className="flex w-full items-center gap-3 rounded-lg border border-blue-100 bg-blue-50 px-4 py-2.5 text-left text-sm font-medium text-slate-800 transition hover:bg-blue-100"
             >

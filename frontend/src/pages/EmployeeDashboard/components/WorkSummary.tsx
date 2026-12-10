@@ -8,6 +8,7 @@ import {
   Hourglass,
   ClipboardCheck,
 } from "lucide-react";
+import UnifiedStatCard from "../../../components/UnifiedStatCard";
 
 type Summary = {
   startDate?: string;
@@ -38,40 +39,13 @@ function formatDuration(minutes?: number) {
 const CARD =
   "rounded-2xl border border-white/80 bg-white/85 shadow-[0_8px_30px_rgba(37,70,170,0.08)] backdrop-blur";
 
-// Every card shares this layout: round icon + label on one line, value
-// centred underneath.
 const SummaryCard: React.FC<{
   icon: React.ReactNode;
   tone: string;
   label: string;
   value: React.ReactNode;
 }> = ({ icon, tone, label, value }) => (
-  // The card is a CSS size container, so the label font scales with the card's
-  // own width (cqw units) and always fits on one line, whatever the screen.
-  <div
-    className={`min-w-0 rounded-2xl p-3.5 ${tone}`}
-    style={{ containerType: "inline-size" }}
-  >
-    <div className="flex min-w-0 items-center gap-2">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
-        {icon}
-      </div>
-
-      <p
-        className="whitespace-nowrap font-medium text-[#14226B]"
-        style={{ fontSize: "clamp(10px, 6.2cqw, 13px)" }}
-      >
-        {label}
-      </p>
-    </div>
-
-    <p
-      className="mt-4 whitespace-nowrap text-center font-extrabold text-[#14226B]"
-      style={{ fontSize: "clamp(15px, 9cqw, 21px)" }}
-    >
-      {value}
-    </p>
-  </div>
+  <UnifiedStatCard label={label} value={value} icon={icon} tone={`${tone} border-white/80`} />
 );
 
 const WorkSummary: React.FC<{

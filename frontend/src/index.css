@@ -1,5 +1,184 @@
 @import 'tailwindcss';
 
+.org-dashboard-admin-panel {
+  border-color: #e2e8f0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.org-dashboard-admin-fact {
+  border: 1px solid #dbeafe;
+  border-radius: 1rem;
+  background: #f5f8ff;
+}
+
+.org-dashboard[data-theme='dark'] {
+  color-scheme: dark;
+  background: linear-gradient(135deg, #0b1220 0%, #111827 55%, #172033 100%) !important;
+  color: #e2e8f0;
+}
+
+.org-dashboard[data-theme='dark'] .bg-white,
+.org-dashboard[data-theme='dark'] .bg-white\/85,
+.org-dashboard[data-theme='dark'] [class*='bg-[#F8FAFD]'],
+.org-dashboard[data-theme='dark'] [class*='bg-[#F8FAFE]'],
+.org-dashboard[data-theme='dark'] [class*='bg-[#F5F8FF]'],
+.org-dashboard[data-theme='dark'] [class*='bg-[#F7F9FF]'],
+.org-dashboard[data-theme='dark'] [class*='bg-[#EFF5FF]'] {
+  background-color: #111827 !important;
+}
+
+.org-dashboard[data-theme='dark'] [class*='text-[#10284A]'],
+.org-dashboard[data-theme='dark'] [class*='text-[#14226B]'] {
+  color: #e2e8f0 !important;
+}
+
+.org-dashboard[data-theme='dark'] [class*='text-[#40577A]'],
+.org-dashboard[data-theme='dark'] [class*='text-[#617492]'],
+.org-dashboard[data-theme='dark'] [class*='text-[#8795AA]'],
+.org-dashboard[data-theme='dark'] [class*='text-[#52688A]'] {
+  color: #cbd5e1 !important;
+}
+
+.org-dashboard[data-theme='dark'] [class*='border-[#DCE6F7]'],
+.org-dashboard[data-theme='dark'] [class*='border-[#E6ECF6]'],
+.org-dashboard[data-theme='dark'] [class*='border-[#E2EAF7]'],
+.org-dashboard[data-theme='dark'] [class*='border-[#F0F3F8]'] {
+  border-color: #334155 !important;
+}
+
+.org-dashboard[data-theme='dark'] .org-table-scroll {
+  background-color: #111827;
+}
+
+.org-dashboard[data-theme='dark'] .payroll-data-scroll {
+  scrollbar-color: #475569 #1f2937;
+}
+
+.org-dashboard button[class*='bg-[#1F63E8]'] {
+  border-color: transparent;
+  background-color: #123a85;
+  border-radius: 0.75rem;
+  background-image: linear-gradient(110deg, #0b1f4d 0%, #123a85 55%, #1d4ed8 100%);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(18, 58, 133, 0.28);
+}
+
+.org-dashboard button[class*='bg-[#1F63E8]']:hover:not(:disabled) {
+  filter: brightness(1.12);
+  box-shadow: 0 10px 22px rgba(18, 58, 133, 0.36);
+}
+
+.org-dashboard .org-table-scroll {
+  scrollbar-gutter: stable;
+}
+
+.org-dashboard .payroll-data-scroll {
+  scrollbar-color: #9db8f5 #eef3ff;
+  scrollbar-width: thin;
+}
+
+.org-dashboard .payroll-data-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.org-dashboard .payroll-data-scroll::-webkit-scrollbar-track {
+  border-radius: 9999px;
+  background: #eef3ff;
+}
+
+.org-dashboard .payroll-data-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid #eef3ff;
+  border-radius: 9999px;
+  background: #9db8f5;
+}
+
+.org-dashboard .payroll-data-scroll::-webkit-scrollbar-thumb:hover {
+  background: #6f95e8;
+}
+
+@media (max-width: 639px) {
+  .org-dashboard .org-table-scroll {
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .org-dashboard .org-table-scroll.payroll-data-scroll {
+    max-height: min(62vh, 372px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 0;
+    background: transparent;
+  }
+
+  .org-dashboard .org-table-scroll table {
+    display: block;
+    min-width: 0;
+  }
+
+  .org-dashboard .org-table-scroll thead {
+    display: none;
+  }
+
+  .org-dashboard .org-table-scroll tbody {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .org-dashboard .org-table-scroll tbody tr {
+    display: block;
+    overflow: hidden;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid #dbe7ff;
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 8px 24px rgba(37, 70, 170, 0.08);
+  }
+
+  .org-dashboard .org-table-scroll tbody td {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 0.7fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.75rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid #eaf0f8;
+    text-align: right;
+  }
+
+  .org-dashboard .org-table-scroll tbody td::before {
+    content: attr(data-label);
+    color: #52658f;
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-align: left;
+  }
+
+  .org-dashboard .org-table-scroll tbody td:last-child {
+    border-bottom: 0;
+  }
+
+  .org-dashboard .org-table-scroll tbody td[colspan] {
+    display: block;
+    text-align: center;
+  }
+
+  .org-dashboard .org-table-scroll tbody td[colspan]::before {
+    content: none;
+  }
+
+  .org-dashboard .org-table-scroll td[data-label='Action'] > div,
+  .org-dashboard .org-table-scroll td[data-label='Actions'] > div {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .org-dashboard .org-table-scroll td[data-label='Employee'] > div {
+    justify-content: flex-end;
+  }
+}
+
 .employee-primary-action {
   color: #fff;
   background-image: linear-gradient(110deg, #0b1f4d 0%, #123a85 55%, #1d4ed8 100%);
@@ -103,18 +282,81 @@
   color: #1d2a78;
 }
 
+.org-founder-badge {
+  border: 1px solid rgba(169, 125, 29, 0.72);
+  background: linear-gradient(180deg, #fff0b0 0%, #f4d369 24%, #e6b943 52%, #f7e08f 78%, #d7a72b 100%);
+  color: #3e2a00;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(131, 91, 16, 0.22);
+}
+
+.org-cofounder-badge {
+  border: 1px solid rgba(121, 133, 149, 0.76);
+  background: linear-gradient(180deg, #ffffff 0%, #dce1e7 24%, #b7c0ca 52%, #eef1f4 78%, #aeb8c3 100%);
+  color: #344152;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82), inset 0 -1px 0 rgba(71, 85, 105, 0.24);
+}
+
+.org-founder-badge::before,
+.org-cofounder-badge::before {
+  position: absolute;
+  top: -50%;
+  bottom: -50%;
+  left: -38%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.76), transparent);
+  content: '';
+  pointer-events: none;
+  transform: skewX(-20deg);
+  animation: org-founder-badge-shine 3.2s ease-in-out infinite;
+}
+
+.org-founder-badge-icon {
+  background: rgba(62, 42, 0, 0.12);
+  color: #3e2a00;
+}
+
+.org-cofounder-badge-icon {
+  background: rgba(52, 65, 82, 0.12);
+  color: #344152;
+}
+
+@keyframes org-founder-badge-shine {
+  0%,
+  18% {
+    opacity: 0;
+    transform: translateX(0) skewX(-20deg);
+  }
+  28% {
+    opacity: 0.85;
+  }
+  58%,
+  100% {
+    opacity: 0;
+    transform: translateX(520%) skewX(-20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .org-founder-badge,
+  .org-cofounder-badge,
+  .org-founder-badge::before,
+  .org-cofounder-badge::before {
+    animation: none;
+  }
+}
+
 .admin-workspace .admin-stat-card h2 {
   font-weight: 800;
 }
 
-.admin-workspace input:not([type='checkbox']):not([type='radio']),
+.admin-workspace input:not([type='checkbox']):not([type='radio']):not(.bg-transparent),
 .admin-workspace select,
 .admin-workspace textarea {
   border-color: #c9d8f7;
   border-radius: 0.75rem;
 }
 
-.admin-workspace input:focus,
+.admin-workspace input:focus:not(.bg-transparent),
 .admin-workspace select:focus,
 .admin-workspace textarea:focus {
   border-color: #1d5bff;
@@ -400,6 +642,30 @@
   background: #6f95e8;
 }
 
+.recruitment-interviews-scroll {
+  scrollbar-color: #6f95e8 #eaf1ff;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.recruitment-interviews-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.recruitment-interviews-scroll::-webkit-scrollbar-track {
+  border-radius: 9999px;
+  background: #eaf1ff;
+}
+
+.recruitment-interviews-scroll::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: #9db8f5;
+}
+
+.recruitment-interviews-scroll::-webkit-scrollbar-thumb:hover {
+  background: #6f95e8;
+}
+
 .leave-policy-people-scrollbar {
   overflow-y: scroll;
   scrollbar-color: #6f95e8 #eaf1ff;
@@ -548,6 +814,39 @@
 }
 
 .payroll-history-scroll::-webkit-scrollbar-thumb:hover {
+  background: #4f74c6;
+}
+
+.payroll-table-scroll {
+  max-height: 700px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #6f95e8 #eaf1ff;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.payroll-table-scroll--compact {
+  max-height: 436px;
+}
+
+.payroll-table-scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.payroll-table-scroll::-webkit-scrollbar-track {
+  border-radius: 9999px;
+  background: #eaf1ff;
+}
+
+.payroll-table-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid #eaf1ff;
+  border-radius: 9999px;
+  background: #6f95e8;
+}
+
+.payroll-table-scroll::-webkit-scrollbar-thumb:hover {
   background: #4f74c6;
 }
 

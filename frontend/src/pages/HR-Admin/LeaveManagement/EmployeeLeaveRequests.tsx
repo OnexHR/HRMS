@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarDays, Eye, Paperclip, Users, X } from 'lucide-react'
+import { CalendarDays, Check, Eye, Paperclip, RotateCcw, Users, X } from 'lucide-react'
 
 type RequestStatus = 'Pending' | 'Approved' | 'Rejected'
 type DayType = 'Full Day' | 'First Half' | 'Second Half'
 
-type EmployeeLeaveRequest = {
+export type EmployeeLeaveRequest = {
+  requestId?: string
   employeeId: string
   name: string
+  role?: string
   department: string
   type: string
   dates: string
@@ -22,7 +24,7 @@ type EmployeeLeaveRequest = {
   status: RequestStatus
 }
 
-const requests: EmployeeLeaveRequest[] = [
+const initialRequests: EmployeeLeaveRequest[] = [
   {
     employeeId: 'EMP-001',
     name: 'Aarav Sharma',
@@ -169,8 +171,9 @@ const statusClass = (status: RequestStatus) =>
 
 const EmployeeLeaveRequestDetails: React.FC<{
   request: EmployeeLeaveRequest
+  requesterLabel: string
   onClose: () => void
-}> = ({ request, onClose }) => {
+}> = ({ request, requesterLabel, onClose }) => {
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -186,7 +189,7 @@ const EmployeeLeaveRequestDetails: React.FC<{
   }, [onClose])
 
   const details = [
-    { label: 'Employee ID', value: request.employeeId },
+    { label: `${requesterLabel} ID`, value: request.employeeId },
     { label: 'Department', value: request.department },
     { label: 'Reporting Manager', value: request.reportingManager },
     { label: 'Leave Type', value: request.type },
@@ -215,7 +218,7 @@ const EmployeeLeaveRequestDetails: React.FC<{
             </span>
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">
-                Employee Leave Request · {request.employeeId}
+                {requesterLabel} Leave Request · {request.employeeId}
               </p>
               <h2
                 id="employee-leave-request-title"
@@ -317,25 +320,43 @@ const EmployeeLeaveRequestDetails: React.FC<{
   )
 }
 
-const EmployeeLeaveRequests: React.FC = () => {
+type EmployeeLeaveRequestsProps = {
+  requests?: EmployeeLeaveRequest[]
+  title?: string
+  requesterLabel?: string
+  showRole?: boolean
+  toolbar?: React.ReactNode
+  onStatusChange?: (request: EmployeeLeaveRequest, status: RequestStatus) => void
+}
+
+const EmployeeLeaveRequests: React.FC<EmployeeLeaveRequestsProps> = ({
+  requests = initialRequests,
+  title = 'Employee Leave Requests',
+  requesterLabel = 'Employee',
+  showRole = false,
+  toolbar,
+  onStatusChange,
+}) => {
   const [selectedRequest, setSelectedRequest] = useState<EmployeeLeaveRequest | null>(null)
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center gap-3 p-5">
-        <Users className="h-6 w-6 text-blue-600" />
-        <h2 className="text-lg font-bold text-slate-900">Employee Leave Requests</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+        <div className="flex items-center gap-3">
+          <Users className="h-6 w-6 text-blue-600" />
+          <h2 className="text-lg font-bold text-slate-900">{title}</h2>
+        </div>
+        {toolbar}
       </div>
 
-      <div
-        className="leave-requests-scrollbar overflow-x-hidden overflow-y-auto"
-        style={{ height: 380 }}
-      >
-        <table className="w-full table-fixed text-center text-sm">
+      <div className="flex flex-col overflow-hidden" style={{ height: 380 }}>
+        <div className="shrink-0 bg-blue-50">
+          <table className="w-[calc(100%-8px)] table-fixed text-center text-sm">
           <thead className="sticky top-0 z-10 bg-blue-50 text-slate-700">
             <tr>
-              <th className="px-4 py-3 text-center">Employee ID</th>
-              <th className="px-4 py-3 text-center">Employee Name</th>
+              <th className="px-4 py-3 text-center">{requesterLabel} ID</th>
+              <th className="px-4 py-3 text-center">{requesterLabel} Name</th>
+              {showRole && <th className="px-4 py-3 text-center">Role</th>}
               <th className="px-4 py-3 text-center">Department</th>
               <th className="px-4 py-3 text-center">Leave Type</th>
               <th className="px-4 py-3 text-center">From - To</th>
@@ -344,15 +365,24 @@ const EmployeeLeaveRequests: React.FC = () => {
               <th className="px-4 py-3 text-center">Action</th>
             </tr>
           </thead>
+          </table>
+        </div>
+        <div className="leave-requests-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]">
+          <table className="w-full table-fixed text-center text-sm">
           <tbody className="divide-y divide-slate-100">
             {requests.map((request) => (
-              <tr key={request.employeeId} className="h-14 hover:bg-slate-50">
+              <tr key={request.requestId ?? `${request.employeeId}-${request.fromDate}`} className="h-14 hover:bg-slate-50">
                 <td className="break-words px-2 py-3 text-center align-middle">
                   {request.employeeId}
                 </td>
                 <td className="break-words px-2 py-3 text-center align-middle font-semibold text-slate-900">
                   {request.name}
                 </td>
+                {showRole && (
+                  <td className="break-words px-2 py-3 text-center align-middle">
+                    {request.role ?? requesterLabel}
+                  </td>
+                )}
                 <td className="break-words px-2 py-3 text-center align-middle">
                   {request.department}
                 </td>
@@ -373,25 +403,69 @@ const EmployeeLeaveRequests: React.FC = () => {
                   </span>
                 </td>
                 <td className="px-4 py-3 text-center align-middle">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedRequest(request)}
-                    title={`View ${request.name}'s request`}
-                    aria-label={`View ${request.name}'s leave request details`}
-                    className="rounded-lg border border-blue-300 p-1.5 text-blue-600 hover:bg-blue-50"
-                  >
-                    <Eye size={16} />
-                  </button>
+                  <div className="flex items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedRequest(request)}
+                      title={`View ${request.name}'s request`}
+                      aria-label={`View ${request.name}'s leave request details`}
+                      className="rounded-lg border border-blue-300 p-1.5 text-blue-600 hover:bg-blue-50"
+                    >
+                      <Eye size={16} />
+                    </button>
+                    {onStatusChange && request.status !== 'Approved' && (
+                      <button
+                        type="button"
+                        onClick={() => onStatusChange(request, 'Approved')}
+                        title="Approve request"
+                        aria-label={`Approve ${request.name}'s request`}
+                        className="rounded-lg border border-green-300 p-1.5 text-green-600 hover:bg-green-50"
+                      >
+                        <Check size={16} />
+                      </button>
+                    )}
+                    {onStatusChange && request.status !== 'Rejected' && (
+                      <button
+                        type="button"
+                        onClick={() => onStatusChange(request, 'Rejected')}
+                        title="Reject request"
+                        aria-label={`Reject ${request.name}'s request`}
+                        className="rounded-lg border border-red-300 p-1.5 text-red-600 hover:bg-red-50"
+                      >
+                        <X size={16} />
+                      </button>
+                    )}
+                    {onStatusChange && request.status !== 'Pending' && (
+                      <button
+                        type="button"
+                        onClick={() => onStatusChange(request, 'Pending')}
+                        title="Move request to pending"
+                        aria-label={`Move ${request.name}'s request to pending`}
+                        className="rounded-lg border border-blue-300 p-1.5 text-blue-600 hover:bg-blue-50"
+                      >
+                        <RotateCcw size={16} />
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
+            {requests.length === 0 && (
+              <tr>
+                <td colSpan={showRole ? 9 : 8} className="px-4 py-8 text-center text-slate-500">
+                  No leave requests found.
+                </td>
+              </tr>
+            )}
           </tbody>
-        </table>
+          </table>
+        </div>
       </div>
 
       {selectedRequest && (
         <EmployeeLeaveRequestDetails
           request={selectedRequest}
+          requesterLabel={requesterLabel}
           onClose={() => setSelectedRequest(null)}
         />
       )}

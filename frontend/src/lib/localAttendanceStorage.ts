@@ -19,7 +19,9 @@ const isAttendanceRecord = (value: unknown): value is AttendanceRecord => {
   return (
     typeof record._id === 'string' &&
     typeof record.employeeCode === 'string' &&
-    (record.personRole === 'employee' || record.personRole === 'manager') &&
+    (record.personRole === 'employee' ||
+      record.personRole === 'manager' ||
+      record.personRole === 'hr_admin') &&
     typeof record.date === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(record.date) &&
     isAttendanceStatus(record.status) &&

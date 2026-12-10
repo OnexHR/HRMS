@@ -1,6 +1,7 @@
 
 import React, { useState } from "react";
 import { CalendarDays, Clock, Settings } from "lucide-react";
+import ConfirmationModal from "../../../components/ConfirmationModal";
 import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 
 const defaultSettings = {
@@ -10,6 +11,7 @@ const defaultSettings = {
 };
 
 const GeneralSettings: React.FC = () => {
+  const [noticeOpen, setNoticeOpen] = useState(false);
   const [timezone, setTimezone] = useState(defaultSettings.timezone);
   const [dateFormat, setDateFormat] = useState(defaultSettings.dateFormat);
   const [timeFormat, setTimeFormat] = useState(defaultSettings.timeFormat);
@@ -48,10 +50,11 @@ const GeneralSettings: React.FC = () => {
 
   const handleSave = () => {
     setSavedSettings({ timezone, dateFormat, timeFormat });
-    alert("Settings saved locally. Backend integration is pending.");
+    setNoticeOpen(true);
   };
 
   return (
+    <>
     <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-5 flex items-center gap-3">
         <Settings className="h-7 w-7 text-blue-600" />
@@ -164,6 +167,20 @@ const GeneralSettings: React.FC = () => {
         </button>
       </div>
     </div>
+    {noticeOpen && (
+      <ConfirmationModal
+        eyebrow="General settings"
+        title="Information"
+        message="Settings saved locally. Backend integration is pending."
+        confirmLabel="OK"
+        icon={Settings}
+        danger={false}
+        showCancel={false}
+        onCancel={() => setNoticeOpen(false)}
+        onConfirm={() => setNoticeOpen(false)}
+      />
+    )}
+    </>
   );
 };
 

@@ -101,7 +101,7 @@ const LeaveHistoryTable: React.FC<{ requestScope?: LeaveRequesterRole }> = ({
           </div>
         </div>
 
-        <div className="flex w-full items-center gap-2 rounded-xl border border-blue-100 bg-white px-4 py-2.5 sm:w-auto">
+        <div className="flex w-full items-center gap-2 rounded-xl border border-blue-100 bg-white px-4 py-2.5 transition focus-within:border-[#1D5BFF] focus-within:ring-4 focus-within:ring-blue-100 sm:w-auto">
           <Search size={16} className="shrink-0 text-[#14226B]" />
           <input
             type="text"

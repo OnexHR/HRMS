@@ -2,17 +2,12 @@ import React from 'react'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import { CalendarDays, Users } from 'lucide-react'
 
-const data = [
+const defaultData = [
   { name: 'Present', value: 252, color: '#16a34a' },
   { name: 'On Leave', value: 8, color: '#f59e0b' },
 ]
 
-const totalTeamMembers = data.reduce((total, item) => total + item.value, 0)
-const presentCount = data.find((item) => item.name === 'Present')?.value ?? 0
-const onLeaveCount = data.find((item) => item.name === 'On Leave')?.value ?? 0
-const availabilityPercent = totalTeamMembers === 0 ? 0 : (presentCount / totalTeamMembers) * 100
-
-const upcomingLeaves = [
+const defaultUpcomingLeaves: UpcomingLeave[] = [
   {
     name: 'Rohan Mehta',
     department: 'Engineering',
@@ -31,7 +26,36 @@ const upcomingLeaves = [
   { name: 'Pooja Nair', department: 'Product', dates: 'Jul 1, 2025', type: 'Sick Leave' },
 ]
 
-const TeamLeaveOverview: React.FC = () => {
+export type TeamLeaveSummary = {
+  teamMembers: number
+  available: number
+  onLeave: number
+}
+
+export type UpcomingLeave = {
+  id?: string
+  name: string
+  department: string
+  dates: string
+  type: string
+}
+
+type TeamLeaveOverviewProps = {
+  summary?: TeamLeaveSummary
+  upcomingLeaves?: UpcomingLeave[]
+}
+
+const TeamLeaveOverview: React.FC<TeamLeaveOverviewProps> = ({ summary, upcomingLeaves }) => {
+  const presentCount = summary?.available ?? defaultData[0].value
+  const onLeaveCount = summary?.onLeave ?? defaultData[1].value
+  const totalTeamMembers = summary?.teamMembers ?? presentCount + onLeaveCount
+  const availabilityPercent = totalTeamMembers === 0 ? 0 : (presentCount / totalTeamMembers) * 100
+  const chartData = [
+    { name: 'Present', value: presentCount, color: '#16a34a' },
+    { name: 'On Leave', value: onLeaveCount, color: '#f59e0b' },
+  ]
+  const upcomingRows = upcomingLeaves ?? defaultUpcomingLeaves
+
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-5 flex items-center gap-3">
@@ -47,7 +71,7 @@ const TeamLeaveOverview: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={data}
+                  data={chartData}
                   dataKey="value"
                   nameKey="name"
                   cx="50%"
@@ -56,7 +80,7 @@ const TeamLeaveOverview: React.FC = () => {
                   outerRadius={72}
                   paddingAngle={4}
                 >
-                  {data.map((entry) => (
+                  {chartData.map((entry) => (
                     <Cell key={entry.name} fill={entry.color} />
                   ))}
                 </Pie>
@@ -66,7 +90,7 @@ const TeamLeaveOverview: React.FC = () => {
           </div>
 
           <div className="flex justify-center gap-4 text-xs">
-            {data.map((item) => (
+            {chartData.map((item) => (
               <span key={item.name} className="flex items-center gap-2">
                 <span
                   className="h-2.5 w-2.5 rounded-full"
@@ -116,9 +140,9 @@ const TeamLeaveOverview: React.FC = () => {
             aria-label="Upcoming leaves"
             className="leave-requests-scrollbar -mr-2 h-[270px] space-y-3 overflow-y-auto pr-1"
           >
-            {upcomingLeaves.map((leave) => (
+            {upcomingRows.map((leave, index) => (
               <div
-                key={leave.name}
+                key={leave.id ?? `${leave.name}-${index}`}
                 className="rounded-xl border border-blue-100 bg-white p-3 shadow-sm transition hover:border-blue-300"
               >
                 <p className="text-sm font-semibold text-slate-900">{leave.name}</p>

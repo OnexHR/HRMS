@@ -1,13 +1,15 @@
-import React, { useMemo, useState } from "react";
-import { Eye, Pencil, RotateCcw, Search, Trash2, Users } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Eye, Pencil, Search, Trash2, Users } from "lucide-react";
 import AddEmployeeModal, {
   type EmployeeFormValues,
 } from "./AddEmployeeModal";
+import ConfirmationModal from "../../../components/ConfirmationModal";
+import FilterResetButton from "../../../components/FilterResetButton";
 import ProfileDetailsModal from "./ProfileDetailsModal";
 import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 import { INITIAL_EMPLOYEES, type Employee } from "../directoryData";
 
-const EmployeeDirectory: React.FC = () => {
+const EmployeeDirectory: React.FC<{ onEmployeesChange?: (employees: Employee[]) => void }> = ({ onEmployeesChange }) => {
   const [employees, setEmployees] = useState(INITIAL_EMPLOYEES);
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState("All Departments");
@@ -15,6 +17,11 @@ const EmployeeDirectory: React.FC = () => {
   const [status, setStatus] = useState("All Status");
   const [viewingEmployee, setViewingEmployee] = useState<Employee | null>(null);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+  const [employeeToRemove, setEmployeeToRemove] = useState<Employee | null>(null);
+
+  useEffect(() => {
+    onEmployeesChange?.(employees);
+  }, [employees, onEmployeesChange]);
 
   const designations = useMemo(
     () => Array.from(new Set(employees.map((employee) => employee.designation))),
@@ -104,12 +111,15 @@ const EmployeeDirectory: React.FC = () => {
   });
 
   const removeEmployee = (employee: Employee) => {
-    if (!window.confirm(`Remove ${employee.name} from the employee directory?`)) {
-      return;
-    }
+    setEmployeeToRemove(employee);
+  };
+
+  const confirmRemoveEmployee = () => {
+    if (!employeeToRemove) return;
     setEmployees((current) =>
-      current.filter((item) => item.employeeCode !== employee.employeeCode),
+      current.filter((item) => item.employeeCode !== employeeToRemove.employeeCode),
     );
+    setEmployeeToRemove(null);
   };
 
   return (
@@ -168,24 +178,7 @@ const EmployeeDirectory: React.FC = () => {
             ariaLabel="Filter by status"
             triggerClassName="!h-[42px] !rounded-lg !border-slate-200 !py-2.5 !pl-3 !pr-10 !text-sm !font-medium !shadow-none"
           />
-          <button
-            type="button"
-            onClick={resetFilters}
-            disabled={!hasActiveFilters}
-            className={`group flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
-              hasActiveFilters
-                ? "border-blue-200 text-blue-700 hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50 hover:shadow-sm"
-                : "cursor-not-allowed border-gray-100 text-gray-300"
-            }`}
-          >
-            <RotateCcw
-              size={15}
-              className={`transition-transform duration-300 ${
-                hasActiveFilters ? "group-hover:-rotate-180" : ""
-              }`}
-            />
-            Reset
-          </button>
+          <FilterResetButton onClick={resetFilters} disabled={!hasActiveFilters} />
         </div>
       </div>
 
@@ -205,13 +198,13 @@ const EmployeeDirectory: React.FC = () => {
             {filteredEmployees.map((employee) => (
               <tr key={employee.employeeCode} className="transition hover:bg-blue-50/40">
                 <td className="px-5 py-3">
-                  <div className="flex w-full items-center justify-start gap-3">
+                  <div className="grid w-full min-w-0 grid-cols-[40px_minmax(0,1fr)] items-center gap-3">
                     <img
                       src={employee.image}
                       alt=""
                       className="h-10 w-10 rounded-full border border-blue-100 object-cover"
                     />
-                    <div>
+                    <div className="min-w-0 text-center">
                       <p className="text-sm font-semibold text-blue-950">{employee.name}</p>
                       <p className="text-xs text-slate-500">{employee.designation}</p>
                     </div>
@@ -289,6 +282,17 @@ const EmployeeDirectory: React.FC = () => {
             updateEmployee(editingEmployee.employeeCode, values, reportingLabel)
           }
           onClose={() => setEditingEmployee(null)}
+        />
+      )}
+      {employeeToRemove && (
+        <ConfirmationModal
+          eyebrow="Employee management"
+          subtitle={employeeToRemove.name}
+          message={<>Remove “{employeeToRemove.name}” from the employee directory? This action cannot be undone.</>}
+          confirmLabel="Remove employee"
+          icon={Trash2}
+          onCancel={() => setEmployeeToRemove(null)}
+          onConfirm={confirmRemoveEmployee}
         />
       )}
     </div>

@@ -1,20 +1,44 @@
-import React, { useMemo, useState } from "react";
-import { Eye, Pencil, RotateCcw, Search, Trash2, Users } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Eye, Pencil, Search, Trash2, Users } from "lucide-react";
 import AddEmployeeModal, {
   type EmployeeFormValues,
 } from "../EmployeeManagement/AddEmployeeModal";
+import ConfirmationModal from "../../../components/ConfirmationModal";
+import FilterResetButton from "../../../components/FilterResetButton";
 import ProfileDetailsModal from "../EmployeeManagement/ProfileDetailsModal";
-import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
+import StyledSelect, { type SelectOption } from "../../EmployeeDashboard/components/StyledSelect";
 import { INITIAL_MANAGERS, type Manager } from "../directoryData";
+import { newId } from "../../OrgDashboard/data";
 
-const ManagerDirectory: React.FC = () => {
-  const [managers, setManagers] = useState(INITIAL_MANAGERS);
+type ManagerDirectoryProps = {
+  addingManager?: boolean;
+  onAddClose?: () => void;
+  initialReportingOption?: SelectOption;
+  onManagerCreated?: (manager: Manager) => void;
+  onManagerUpdated?: (manager: Manager) => void;
+  onManagerRemoved?: (manager: Manager) => void;
+  onVisibleManagersChange?: (managers: Manager[]) => void;
+  additionalManagers?: Manager[];
+};
+
+const ManagerDirectory: React.FC<ManagerDirectoryProps> = ({
+  addingManager = false,
+  onAddClose = () => undefined,
+  initialReportingOption,
+  onManagerCreated,
+  onManagerUpdated,
+  onManagerRemoved,
+  onVisibleManagersChange,
+  additionalManagers = [],
+}) => {
+  const [managers, setManagers] = useState(() => [...INITIAL_MANAGERS, ...additionalManagers]);
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState("All Departments");
   const [designation, setDesignation] = useState("All Designations");
   const [status, setStatus] = useState("All Status");
   const [viewingManager, setViewingManager] = useState<Manager | null>(null);
   const [editingManager, setEditingManager] = useState<Manager | null>(null);
+  const [managerToRemove, setManagerToRemove] = useState<Manager | null>(null);
 
   const departments = useMemo(
     () => Array.from(new Set(managers.map((manager) => manager.department))),
@@ -24,7 +48,7 @@ const ManagerDirectory: React.FC = () => {
     () => Array.from(new Set(managers.map((manager) => manager.designation))),
     [managers],
   );
-  const filteredManagers = managers.filter((manager) => {
+  const filteredManagers = useMemo(() => managers.filter((manager) => {
     const query = search.toLowerCase();
     const matchesSearch =
       manager.name.toLowerCase().includes(query) ||
@@ -36,7 +60,8 @@ const ManagerDirectory: React.FC = () => {
       designation === "All Designations" || manager.designation === designation;
     const matchesStatus = status === "All Status" || manager.status === status;
     return matchesSearch && matchesDepartment && matchesDesignation && matchesStatus;
-  });
+  }), [managers, search, department, designation, status]);
+  useEffect(() => onVisibleManagersChange?.(filteredManagers), [filteredManagers, onVisibleManagersChange]);
   const hasActiveFilters =
     Boolean(search.trim()) ||
     department !== "All Departments" ||
@@ -56,41 +81,75 @@ const ManagerDirectory: React.FC = () => {
     reportingLabel?: string,
   ) => {
     const name = `${values.firstName.trim()} ${values.lastName.trim()}`.trim();
-    setManagers((current) =>
-      current.map((manager) =>
-        manager.employeeCode === employeeCode
-          ? {
-              ...manager,
-              firstName: values.firstName,
-              lastName: values.lastName,
-              name,
-              email: values.email,
-              phone: values.phone,
-              department: values.department,
-              designation: values.designation,
-              gender: values.gender,
-              joinDate: values.joinDate,
-              endDate: values.endDate,
-              dateOfBirth: values.dateOfBirth,
-              emergencyContact: values.emergencyContact,
-              address: values.address,
-              skills: values.skills,
-              bio: values.bio,
-              reportingAdminId: values.manager,
-              reportingTo: reportingLabel ?? "HR/Admin",
-            }
-          : manager,
-      ),
-    );
+    const updatedManager = managers.find((manager) => manager.employeeCode === employeeCode);
+    if (!updatedManager) return;
+    const nextManager = {
+      ...updatedManager,
+      firstName: values.firstName,
+      lastName: values.lastName,
+      name,
+      email: values.email,
+      phone: values.phone,
+      department: values.department,
+      designation: values.designation,
+      gender: values.gender,
+      joinDate: values.joinDate,
+      endDate: values.endDate,
+      dateOfBirth: values.dateOfBirth,
+      emergencyContact: values.emergencyContact,
+      address: values.address,
+      skills: values.skills,
+      bio: values.bio,
+      reportingAdminId: values.manager,
+      reportingTo: reportingLabel ?? "HR/Admin",
+    };
+    onManagerUpdated?.(nextManager);
+    setManagers((current) => current.map((manager) => manager.employeeCode === employeeCode ? nextManager : manager));
   };
 
   const removeManager = (manager: Manager) => {
-    if (!window.confirm(`Remove ${manager.name} from the manager directory?`)) {
-      return;
-    }
+    setManagerToRemove(manager);
+  };
+
+  const addManager = (values: EmployeeFormValues, reportingLabel?: string) => {
+    const firstName = values.firstName.trim();
+    const lastName = values.lastName.trim();
+    const name = `${firstName} ${lastName}`.trim();
+    const manager: Manager = {
+      type: "manager",
+      employeeCode: newId("MGR"),
+      firstName,
+      lastName,
+      name,
+      email: values.email.trim().toLowerCase(),
+      phone: values.phone.trim(),
+      department: values.department,
+      designation: values.designation.trim(),
+      status: "Active",
+      image: `https://i.pravatar.cc/100?u=${encodeURIComponent(values.email.trim().toLowerCase())}`,
+      joinDate: values.joinDate,
+      endDate: values.endDate,
+      gender: values.gender,
+      dateOfBirth: values.dateOfBirth,
+      emergencyContact: values.emergencyContact.trim(),
+      address: values.address.trim(),
+      skills: values.skills,
+      bio: values.bio.trim(),
+      reportingAdminId: values.manager,
+      reportingTo: reportingLabel ?? "HR/Admin",
+      teamSize: 0,
+    };
+    onManagerCreated?.(manager);
+    setManagers((current) => [manager, ...current]);
+  };
+
+  const confirmRemoveManager = () => {
+    if (!managerToRemove) return;
     setManagers((current) =>
-      current.filter((item) => item.employeeCode !== manager.employeeCode),
+      current.filter((item) => item.employeeCode !== managerToRemove.employeeCode),
     );
+    onManagerRemoved?.(managerToRemove);
+    setManagerToRemove(null);
   };
 
   const initialValues = (manager: Manager): Partial<EmployeeFormValues> => ({
@@ -166,28 +225,11 @@ const ManagerDirectory: React.FC = () => {
             ariaLabel="Filter by status"
             triggerClassName="!h-[42px] !rounded-lg !border-slate-200 !py-2.5 !pl-3 !pr-10 !text-sm !font-medium !shadow-none"
           />
-          <button
-            type="button"
-            onClick={resetFilters}
-            disabled={!hasActiveFilters}
-            className={`group flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
-              hasActiveFilters
-                ? "border-blue-200 text-blue-700 hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50 hover:shadow-sm"
-                : "cursor-not-allowed border-gray-100 text-gray-300"
-            }`}
-          >
-            <RotateCcw
-              size={15}
-              className={`transition-transform duration-300 ${
-                hasActiveFilters ? "group-hover:-rotate-180" : ""
-              }`}
-            />
-            Reset
-          </button>
+          <FilterResetButton onClick={resetFilters} disabled={!hasActiveFilters} />
         </div>
       </div>
 
-      <div className="w-full">
+      <div className="org-table-scroll max-h-[min(90vh,600px)] w-full overflow-x-hidden overflow-y-auto rounded-xl border border-[#DCE6F7] bg-white">
         <table className="w-full table-fixed text-center">
           <colgroup>
             <col className="w-[20%]" />
@@ -198,10 +240,10 @@ const ManagerDirectory: React.FC = () => {
             <col className="w-[11%]" />
             <col className="w-[15%]" />
           </colgroup>
-          <thead className="bg-blue-50 text-xs font-semibold uppercase tracking-wide text-blue-950">
+          <thead className="sticky top-0 z-10 bg-blue-50 text-xs font-semibold uppercase tracking-wide text-blue-950">
             <tr>
               <th className="px-2 py-3 text-center">Manager</th>
-              <th className="px-2 py-3 text-center">Employee ID</th>
+              <th className="px-2 py-3 text-center">Manager ID</th>
               <th className="px-2 py-3 text-center">Department</th>
               <th className="px-2 py-3 text-center">Email</th>
               <th className="px-2 py-3 text-center">Team Size</th>
@@ -212,29 +254,29 @@ const ManagerDirectory: React.FC = () => {
           <tbody className="divide-y divide-slate-100">
             {filteredManagers.map((manager) => (
               <tr key={manager.employeeCode} className="transition hover:bg-blue-50/40">
-                <td className="py-3 pl-4 pr-2">
-                  <div className="flex w-full min-w-0 items-center justify-start gap-2">
+                <td className="py-2 pl-4 pr-2">
+                  <div className="grid w-full min-w-0 grid-cols-[36px_minmax(0,1fr)] items-center gap-2">
                     <img
                       src={manager.image}
                       alt=""
                       className="h-8 w-8 shrink-0 rounded-full border border-blue-100 object-cover sm:h-9 sm:w-9"
                     />
-                    <div className="min-w-0">
+                    <div className="min-w-0 text-center">
                       <p className="break-words text-xs font-semibold text-blue-950 sm:text-sm">{manager.name}</p>
                       <p className="break-words text-[10px] text-slate-500 sm:text-xs">{manager.designation}</p>
                     </div>
                   </div>
                 </td>
-                <td className="break-words px-2 py-3 text-sm text-slate-600">{manager.employeeCode}</td>
-                <td className="break-words px-2 py-3 text-sm text-slate-600">{manager.department}</td>
-                <td className="break-all px-2 py-3 text-sm text-slate-600">{manager.email}</td>
-                <td className="px-2 py-3">
+                <td className="break-words px-2 py-2 text-sm text-slate-600">{manager.employeeCode}</td>
+                <td className="break-words px-2 py-2 text-sm text-slate-600">{manager.department}</td>
+                <td className="break-all px-2 py-2 text-sm text-slate-600">{manager.email}</td>
+                <td className="px-2 py-2">
                   <div className="flex items-center justify-center gap-2 text-sm text-slate-700">
                     <Users size={17} className="text-blue-600" />
                     {manager.teamSize}
                   </div>
                 </td>
-                <td className="py-3 pl-4 pr-2">
+                <td className="py-2 pl-4 pr-2">
                   <span
                     className={`rounded-full px-2 py-1 text-[10px] font-semibold sm:px-3 sm:text-xs ${
                       manager.status === "Active"
@@ -245,7 +287,7 @@ const ManagerDirectory: React.FC = () => {
                     {manager.status}
                   </span>
                 </td>
-                <td className="px-2 py-3">
+                <td className="px-2 py-2">
                   <div className="flex justify-center gap-1">
                     <button
                       type="button"
@@ -312,6 +354,29 @@ const ManagerDirectory: React.FC = () => {
             )
           }
           onClose={() => setEditingManager(null)}
+        />
+      )}
+      {managerToRemove && (
+        <ConfirmationModal
+          eyebrow="Manager management"
+          subtitle={managerToRemove.name}
+          message={<>Remove “{managerToRemove.name}” from the manager directory? This action cannot be undone.</>}
+          confirmLabel="Remove manager"
+          icon={Trash2}
+          onCancel={() => setManagerToRemove(null)}
+          onConfirm={confirmRemoveManager}
+        />
+      )}
+      {addingManager && (
+        <AddEmployeeModal
+          key="add-manager"
+          role="manager"
+          mode="create"
+          profileLabel="Manager"
+          hidePasswordField
+          initialReportingOption={initialReportingOption}
+          onSave={addManager}
+          onClose={onAddClose}
         />
       )}
     </div>

@@ -9,6 +9,7 @@ import TwoFactorSettings from './TwoFactorSettings'
 import Integrations from './Integrations'
 import AppearanceSettings from './AppearanceSettings'
 import DataManagement from './DataManagement'
+import ChangePasswordSettings from './ChangePasswordSettings'
 
 const Settings: React.FC = () => {
   return (
@@ -24,6 +25,7 @@ const Settings: React.FC = () => {
       </div>
 
       <div className="space-y-5">
+        <ChangePasswordSettings />
         <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[1.2fr_0.8fr]">
           <OrganizationDetails />
           <GeneralSettings />

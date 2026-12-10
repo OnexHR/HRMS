@@ -1,7 +1,15 @@
 import React from 'react'
 import { Activity } from 'lucide-react'
 
-const activities = [
+export type LeaveActivity = {
+  employee: string
+  action: string
+  type: string
+  date: string
+  status: 'Approved' | 'Pending' | 'Rejected'
+}
+
+const defaultActivities: LeaveActivity[] = [
   {
     employee: 'Rahul Sharma',
     action: 'Leave request approved',
@@ -60,7 +68,9 @@ const activities = [
   },
 ]
 
-const RecentLeaveActivity: React.FC = () => {
+const RecentLeaveActivity: React.FC<{ activities?: LeaveActivity[] }> = ({
+  activities = defaultActivities,
+}) => {
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-4 flex items-center justify-between gap-3">

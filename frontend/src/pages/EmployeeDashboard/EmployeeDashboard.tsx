@@ -11,6 +11,10 @@ import AttendanceDetails from "./components/AttendanceDetails";
 import RecentActivity from "./components/RecentActivity";
 import MeetingSummary from "./components/MeetingSummary";
 import { getDemoDashboard } from "../../lib/employeeDashboardDemo";
+import {
+  EMPLOYEE_ATTENDANCE_UPDATED_EVENT,
+  getEmployeeAttendanceMonth,
+} from "../../lib/employeeAttendanceStore";
 import type { EmployeeDashboardData } from "../../types/Employee";
 import useMyAttendance from "../../hooks/useMyAttendance";
 
@@ -25,7 +29,12 @@ const EmployeeDashboard: React.FC = () => {
     loading: attendanceLoading,
     error: attendanceError,
     refresh: refreshAttendance,
-  } = useMyAttendance();
+    applyAction: applyAttendanceAction,
+  } = useMyAttendance({ localOnly: true });
+  const loadAttendanceMonth = React.useCallback(
+    (date: Date) => getEmployeeAttendanceMonth(date),
+    [],
+  );
   const loading = dashboardLoading || attendanceLoading;
 
   const fetchDashboard = React.useCallback(async () => {
@@ -74,6 +83,7 @@ const EmployeeDashboard: React.FC = () => {
                 attendanceToday={attendanceToday}
                 loading={loading}
                 onRefresh={refreshAttendance}
+                onAttendanceAction={applyAttendanceAction}
                 onLeaveRequest={() => {
                   setActivePage("applyLeave");
                   navigate("/employee/apply-leave");
@@ -85,7 +95,10 @@ const EmployeeDashboard: React.FC = () => {
                 attendanceToday={attendanceToday}
                 loading={loading}
               />
-              <AttendanceDetails />
+              <AttendanceDetails
+                loadMonth={loadAttendanceMonth}
+                refreshEvent={EMPLOYEE_ATTENDANCE_UPDATED_EVENT}
+              />
 
               <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
                 <RecentActivity activities={dashboard?.recentActivity} loading={loading} />
