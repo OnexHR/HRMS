@@ -1,56 +1,41 @@
 import React from "react";
-import { CalendarPlus, Send } from "lucide-react";
-import { Card, CardTitle, InfoModal, PageShell } from "../ui";
+import { CalendarClock } from "lucide-react";
+import LeaveBalance from "../../EmployeeDashboard/components/LeaveBalance";
+import NewLeaveRequestForm from "../../EmployeeDashboard/components/NewLeaveRequestForm";
+import LeaveHistoryTable from "../../EmployeeDashboard/components/LeaveHistoryTable";
+import DraftRequests from "../../EmployeeDashboard/components/DraftRequests";
+import Footer2 from "../../../components/Footer2";
 
 const ApplyLeave: React.FC = () => {
-  const [type, setType] = React.useState("Casual Leave");
-  const [from, setFrom] = React.useState("");
-  const [to, setTo] = React.useState("");
-  const [reason, setReason] = React.useState("");
-  const [notice, setNotice] = React.useState<string | null>(null);
-
-  const submit = () => {
-    setNotice(
-      from && to
-        ? `${type} request submitted for ${from}${to !== from ? ` to ${to}` : ""}.`
-        : "Please select both a start and end date before submitting.",
-    );
-  };
-
   return (
-    <PageShell crumb="Apply Leave" title="Apply Leave" subtitle="Submit a leave request on behalf of a team member." icon={CalendarPlus}>
-      <Card>
-        <CardTitle icon={CalendarPlus} title="Leave request" />
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="text-[12px] font-semibold text-[#4B5F7D]">Leave type</span>
-            <select value={type} onChange={(e) => setType(e.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-[#DCE6F7] px-3 text-[13px] outline-none focus:border-[#1F63E8]">
-              {["Casual Leave", "Sick Leave", "Earned Leave", "Unpaid Leave", "Personal Leave"].map((value) => <option key={value}>{value}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="text-[12px] font-semibold text-[#4B5F7D]">Employee</span>
-            <input placeholder="Team member name" className="mt-1.5 h-10 w-full rounded-lg border border-[#DCE6F7] px-3 text-[13px] outline-none focus:border-[#1F63E8]" />
-          </label>
-          <label className="block">
-            <span className="text-[12px] font-semibold text-[#4B5F7D]">From date</span>
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-[#DCE6F7] px-3 text-[13px] outline-none focus:border-[#1F63E8]" />
-          </label>
-          <label className="block">
-            <span className="text-[12px] font-semibold text-[#4B5F7D]">To date</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-[#DCE6F7] px-3 text-[13px] outline-none focus:border-[#1F63E8]" />
-          </label>
-          <label className="block sm:col-span-2">
-            <span className="text-[12px] font-semibold text-[#4B5F7D]">Reason</span>
-            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Reason for leave..." className="mt-1.5 w-full rounded-lg border border-[#DCE6F7] px-3 py-2 text-[13px] outline-none focus:border-[#1F63E8]" />
-          </label>
+    <div className="space-y-6 p-6 pt-5">
+      {/* Page banner */}
+      <div className="relative flex min-h-[104px] items-center overflow-hidden rounded-2xl border border-[#B8C9EF] bg-gradient-to-r from-[#DCE7FF] via-[#E7EEFF] to-[#D5E2FF] px-6 py-3 shadow-[0_12px_30px_rgba(37,70,170,0.14)]">
+        <div className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-blue-300/20" />
+        <div className="pointer-events-none absolute -bottom-28 right-32 h-64 w-64 rounded-full bg-blue-300/15" />
+
+        <div className="relative flex items-center gap-4">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/80 text-[#1D4ED8] shadow-sm">
+            <CalendarClock size={25} strokeWidth={2} />
+          </span>
+          <div>
+            <h2 className="text-[24px] font-extrabold leading-tight text-[#14226B] sm:text-[26px]">
+              Leave Request
+            </h2>
+            <p className="mt-1 text-[14px] font-medium text-[#1D2A78]">
+              Plan your leave and keep your team informed.
+            </p>
+          </div>
         </div>
-        <button type="button" onClick={submit} className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-[#1F63E8] px-5 text-[13px] font-bold text-white hover:bg-[#1850C0]">
-          <Send size={16} /> Submit Request
-        </button>
-      </Card>
-      {notice && <InfoModal title="Apply Leave" message={notice} onClose={() => setNotice(null)} />}
-    </PageShell>
+      </div>
+
+      <LeaveBalance />
+      <NewLeaveRequestForm />
+      <LeaveHistoryTable />
+      <DraftRequests />
+
+      <Footer2 />
+    </div>
   );
 };
 

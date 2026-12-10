@@ -23,7 +23,11 @@ export function useMyAttendance() {
     setLoading(true);
     try {
       const response = await attendanceApi.get<{ data: { attendance: AttendanceToday } }>("/attendance/today");
-      setAttendanceToday(response.data.data.attendance);
+      const attendance = response.data?.data?.attendance;
+      if (!attendance || typeof attendance !== "object") {
+        throw new Error("Attendance API returned an invalid response.");
+      }
+      setAttendanceToday(attendance);
       setError(null);
     } catch (requestError: unknown) {
       setError(attendanceErrorMessage(requestError, "Could not load your attendance."));

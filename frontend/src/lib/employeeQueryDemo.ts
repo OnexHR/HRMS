@@ -105,3 +105,56 @@ export function saveDemoEmployeeQuery(input: {
   notifyEmployeeQueriesChanged();
   return query;
 }
+
+// Manager-side helpers: the manager needs to see every employee's locally saved
+// queries and resolve them, so these operate across all stored employee buckets.
+export function getAllDemoEmployeeQueries(): DemoEmployeeQuery[] {
+  const all: DemoEmployeeQuery[] = [];
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (!key || !key.startsWith(`${STORAGE_KEY}:`)) continue;
+    const saved = localStorage.getItem(key);
+    if (!saved) continue;
+    try {
+      const parsed: unknown = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.every(isDemoEmployeeQuery)) {
+        all.push(...parsed);
+      }
+    } catch {
+      /* skip invalid buckets */
+    }
+  }
+  return all.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+}
+
+export function saveDemoEmployeeQueryReview(queryId: string, review: string): DemoEmployeeQuery | null {
+  const reviewText = review.trim();
+  let updated: DemoEmployeeQuery | null = null;
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (!key || !key.startsWith(`${STORAGE_KEY}:`)) continue;
+    const saved = localStorage.getItem(key);
+    if (!saved) continue;
+    try {
+      const parsed: unknown = JSON.parse(saved);
+      if (!Array.isArray(parsed) || !parsed.every(isDemoEmployeeQuery)) continue;
+      let changed = false;
+      const next = parsed.map((query) => {
+        if (query._id !== queryId) return query;
+        changed = true;
+        updated = {
+          ...query,
+          status: "resolved",
+          review: reviewText,
+          reviewedAt: new Date().toISOString(),
+        };
+        return updated;
+      });
+      if (changed) localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      /* skip invalid buckets */
+    }
+  }
+  if (updated) notifyEmployeeQueriesChanged();
+  return updated;
+}

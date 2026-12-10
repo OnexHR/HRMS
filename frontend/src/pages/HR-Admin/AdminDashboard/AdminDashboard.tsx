@@ -19,6 +19,7 @@ import Settings from '../Settings/Settings'
 import HelpSupport from '../HelpSupport'
 import Holidays from '../Holidays'
 import Worklist from '../Worklist/Worklist'
+import Profile from '../Profile/Profile'
 import Footer2 from '../../../components/Footer2'
 
 const AdminDashboard: React.FC = () => {
@@ -40,6 +41,7 @@ const AdminDashboard: React.FC = () => {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/worklist" element={<Worklist />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="/employees" element={<EmployeeManagement />} />
             <Route path="/managers" element={<ManagerManagement />} />
             <Route path="/recruitment" element={<RecruitmentHiring />} />
