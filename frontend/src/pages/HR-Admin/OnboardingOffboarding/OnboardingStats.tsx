@@ -1,6 +1,7 @@
 import React from 'react'
 import { Users, CircleCheck, LogOut, CalendarDays } from 'lucide-react'
 import AdminStatCard from '../AdminStatCard'
+import StatCardPanel from '../../../components/StatCardPanel'
 
 const stats = [
   {
@@ -43,7 +44,7 @@ const stats = [
 
 const OnboardingStats: React.FC = () => {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <StatCardPanel className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon
 
@@ -59,7 +60,7 @@ const OnboardingStats: React.FC = () => {
           />
         )
       })}
-    </div>
+    </StatCardPanel>
   )
 }
 

@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import {
   BriefcaseBusiness,
   Check,
-  CircleAlert,
   Filter,
   MoreVertical,
   Pencil,
@@ -14,6 +13,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import ConfirmationModal from "../../../components/ConfirmationModal";
 import { INITIAL_EMPLOYEES, INITIAL_MANAGERS } from "../directoryData";
 import {
   createDefaultTeamAssignments,
@@ -21,11 +21,7 @@ import {
   type TeamAssignment,
 } from "../../../lib/engagementStore";
 import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
-
-type Feedback = {
-  type: "success" | "error";
-  message: string;
-};
+import { showGlobalToast } from "../../../components/toastEvents";
 
 type TeamMenu = {
   team: TeamAssignment;
@@ -119,7 +115,6 @@ const TeamAssignmentStudio: React.FC<{
   const [managerSearch, setManagerSearch] = useState("");
   const [selectedManagerDepartment, setSelectedManagerDepartment] = useState("");
   const [dragOver, setDragOver] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [teamMenu, setTeamMenu] = useState<TeamMenu | null>(null);
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
   const menuRef = useRef<HTMLDivElement>(null);
@@ -163,14 +158,9 @@ const TeamAssignmentStudio: React.FC<{
   }, [managerSearch, selectedManagerDepartment]);
 
   useEffect(() => {
-    if (!feedback) return;
-    const timeoutId = window.setTimeout(() => setFeedback(null), 3000);
-    return () => window.clearTimeout(timeoutId);
-  }, [feedback]);
-
-  useEffect(() => {
     if (!teamMenu) return;
     const closeOnOutsideClick = (event: MouseEvent) => {
+      if (teamMenu.step === "delete") return;
       const target = event.target as Node;
       if (
         !menuRef.current?.contains(target) &&
@@ -215,20 +205,15 @@ const TeamAssignmentStudio: React.FC<{
     setTeamName(team?.teamName || `${manager.name}'s team`);
     setProjectName(team?.projectName ?? "");
     setMemberCodes(team?.employeeCodes ?? []);
-    setFeedback(null);
   };
 
   const addEmployee = (employeeCode: string) => {
     if (!managerId) {
-      setFeedback({
-        type: "error",
-        message: "Choose or drop a manager into the team workspace first.",
-      });
+      showGlobalToast("Choose or drop a manager into the team workspace first.", "error");
       return;
     }
     if (memberCodes.includes(employeeCode)) return;
     setMemberCodes((current) => [...current, employeeCode]);
-    setFeedback(null);
   };
 
   const handleDragStart = (
@@ -271,10 +256,10 @@ const TeamAssignmentStudio: React.FC<{
       !projectName.trim() ||
       memberCodes.length === 0
     ) {
-      setFeedback({
-        type: "error",
-        message: "Add a manager, team name, project, and at least one employee before confirming.",
-      });
+      showGlobalToast(
+        "Add a manager, team name, project, and at least one employee before confirming.",
+        "error",
+      );
       return;
     }
 
@@ -316,10 +301,7 @@ const TeamAssignmentStudio: React.FC<{
     const successMessage = `${teamName.trim()} confirmed with ${memberCodes.length} employee${memberCodes.length === 1 ? "" : "s"}.`;
     setTeams(nextTeams);
     setStorageError("");
-    setFeedback({
-      type: "success",
-      message: successMessage,
-    });
+    showGlobalToast(successMessage, "success");
     setManagerId("");
     setTeamName("");
     setProjectName("");
@@ -349,10 +331,7 @@ const TeamAssignmentStudio: React.FC<{
 
     setTeams(nextTeams);
     setStorageError("");
-    setFeedback({
-      type: "success",
-      message: `${teamMenu.team.teamName} deleted.`,
-    });
+    showGlobalToast(`${teamMenu.team.teamName} deleted.`, "success");
     if (managerId === teamMenu.team.managerId) {
       setManagerId("");
       setTeamName("");
@@ -568,7 +547,6 @@ const TeamAssignmentStudio: React.FC<{
                     setTeamName("");
                     setProjectName("");
                     setMemberCodes([]);
-                    setFeedback(null);
                   }}
                   className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50"
                 >
@@ -908,28 +886,7 @@ const TeamAssignmentStudio: React.FC<{
         })}
       </div>
     </section>
-    {feedback && (
-      <div
-        role={feedback.type === "error" ? "alert" : "status"}
-        className={`fixed left-1/2 top-5 z-[110] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm font-medium shadow-[0_12px_36px_rgba(15,23,42,0.18)] ${
-          feedback.type === "error"
-            ? "border-rose-200 text-rose-700"
-            : "border-emerald-200 text-emerald-800"
-        }`}
-      >
-        <span
-          className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${
-            feedback.type === "error"
-              ? "bg-rose-100 text-rose-700"
-              : "bg-emerald-100 text-emerald-700"
-          }`}
-        >
-          {feedback.type === "error" ? <CircleAlert size={16} /> : <Check size={16} />}
-        </span>
-        <span>{feedback.message}</span>
-      </div>
-    )}
-    {teamMenu &&
+    {teamMenu?.step === "actions" &&
       createPortal(
         <div
           ref={menuRef}
@@ -942,61 +899,43 @@ const TeamAssignmentStudio: React.FC<{
           }}
           className="z-[80] w-48 rounded-xl border border-blue-200 bg-white p-2 shadow-[0_14px_36px_rgba(20,34,107,0.16)]"
         >
-          {teamMenu.step === "actions" ? (
-            <>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => editTeam(teamMenu.team)}
-                className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-[#14226B] transition hover:bg-blue-50"
-              >
-                <Pencil size={16} className="text-blue-600" />
-                Edit
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() =>
-                  setTeamMenu({ team: teamMenu.team, step: "delete" })
-                }
-                className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
-              >
-                <Trash2 size={16} />
-                Delete
-              </button>
-            </>
-          ) : (
-            <div className="px-2 py-1">
-              <p className="text-sm font-semibold text-slate-800">Delete team?</p>
-              <p className="mt-1 text-xs leading-5 text-slate-500">
-                Its employees will be available for another assignment.
-              </p>
-              {storageError && (
-                <p role="alert" className="mt-2 text-xs text-red-600">
-                  {storageError}
-                </p>
-              )}
-              <div className="mt-2 flex justify-end gap-1">
-                <button
-                  type="button"
-                  onClick={() => setTeamMenu(null)}
-                  className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={deleteTeam}
-                  className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50"
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-          )}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => editTeam(teamMenu.team)}
+            className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-[#14226B] transition hover:bg-blue-50"
+          >
+            <Pencil size={16} className="text-blue-600" />
+            Edit
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => setTeamMenu({ team: teamMenu.team, step: "delete" })}
+            className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
+          >
+            <Trash2 size={16} />
+            Delete
+          </button>
         </div>,
         document.body,
       )}
+    {teamMenu?.step === "delete" && (
+      <ConfirmationModal
+        eyebrow="Team management"
+        subtitle={teamMenu.team.teamName}
+        message={(
+          <>
+            Delete “{teamMenu.team.teamName}”? Its employees will be available for another assignment.
+            {storageError && <span role="alert" className="mt-2 block text-sm font-semibold text-red-600">{storageError}</span>}
+          </>
+        )}
+        confirmLabel="Delete team"
+        icon={Trash2}
+        onCancel={() => setTeamMenu(null)}
+        onConfirm={deleteTeam}
+      />
+    )}
     </>
   );
 };

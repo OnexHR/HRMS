@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CalendarDays, Eye, History, Paperclip, Search, X } from 'lucide-react'
+import { CalendarDays, Check, Eye, History, Paperclip, RotateCcw, Search, X } from 'lucide-react'
 import StyledSelect from '../../EmployeeDashboard/components/StyledSelect'
 
-type PersonRole = 'Employee' | 'Manager' | 'HR Admin'
+type PersonRole = 'Employee' | 'Manager' | 'HR Admin' | 'Other Admin'
 type LeaveDecision = 'Approved' | 'Rejected'
 
-type LeaveHistoryEntry = {
+export type LeaveHistoryEntry = {
+  requestId?: string
   id: string
   name: string
   role: PersonRole
@@ -255,6 +256,7 @@ const roleFilterOptions = [
   { value: 'Employee', label: 'Employee' },
   { value: 'Manager', label: 'Manager' },
   { value: 'HR Admin', label: 'HR Admin' },
+  { value: 'Other Admin', label: 'Other Admin' },
 ]
 
 const formatDate = (date: string) =>
@@ -424,13 +426,19 @@ const LeaveHistoryDetails: React.FC<{
   )
 }
 
-const LeaveHistory: React.FC = () => {
+type LeaveHistoryProps = {
+  entries?: LeaveHistoryEntry[]
+  onStatusChange?: (entry: LeaveHistoryEntry, status: 'Pending' | LeaveDecision) => void
+}
+
+const LeaveHistory: React.FC<LeaveHistoryProps> = ({ entries, onStatusChange }) => {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
   const [roleFilter, setRoleFilter] = useState('All')
   const [selectedEntry, setSelectedEntry] = useState<LeaveHistoryEntry | null>(null)
 
-  const filteredHistory = history.filter((entry) => {
+  const historyRows = entries ?? history
+  const filteredHistory = historyRows.filter((entry) => {
     const normalizedSearch = search.trim().toLowerCase()
     const matchesSearch =
       entry.name.toLowerCase().includes(normalizedSearch) ||
@@ -477,12 +485,10 @@ const LeaveHistory: React.FC = () => {
         </div>
       </div>
 
-      <div
-        className="leave-requests-scrollbar overflow-x-hidden overflow-y-auto"
-        style={{ height: 460 }}
-      >
-        <table className="w-full table-fixed text-center text-sm">
-          <thead className="sticky top-0 z-10 bg-blue-50 text-slate-700">
+      <div className="flex flex-col overflow-hidden" style={{ height: 460 }}>
+        <div className="shrink-0 bg-blue-50">
+          <table className="w-[calc(100%-8px)] table-fixed text-center text-sm">
+            <thead className="bg-blue-50 text-slate-700">
             <tr>
               <th className="px-3 py-3 text-center">ID</th>
               <th className="px-3 py-3 text-center">Name</th>
@@ -491,13 +497,19 @@ const LeaveHistory: React.FC = () => {
               <th className="px-3 py-3 text-center">Days</th>
               <th className="px-3 py-3 text-center">Decision</th>
               <th className="px-3 py-3 text-center">Decided By</th>
-              <th className="px-3 py-3 text-center">View</th>
+              <th className="px-3 py-3 text-center">{onStatusChange ? 'Actions' : 'View'}</th>
             </tr>
           </thead>
-
+          </table>
+        </div>
+        <div className="leave-requests-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]">
+          <table className="w-full table-fixed text-center text-sm">
           <tbody className="divide-y divide-slate-100">
             {filteredHistory.map((entry) => (
-              <tr key={entry.id} className="h-[52px] hover:bg-slate-50">
+              <tr
+                key={entry.requestId ?? `${entry.id}-${entry.fromDate}`}
+                className="h-[52px] hover:bg-slate-50"
+              >
                 <td className="whitespace-nowrap px-3 py-3 text-center align-middle">{entry.id}</td>
                 <td className="px-3 py-3 text-center align-middle font-semibold text-slate-900">
                   {entry.name}
@@ -514,15 +526,50 @@ const LeaveHistory: React.FC = () => {
                 </td>
                 <td className="px-3 py-3 text-center align-middle">{getDecidedByLabel(entry)}</td>
                 <td className="px-3 py-3 text-center align-middle">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEntry(entry)}
-                    title={`View ${entry.name}'s leave details`}
-                    aria-label={`View ${entry.name}'s leave details`}
-                    className="rounded-lg border border-blue-300 p-1.5 text-blue-600 transition hover:bg-blue-50"
-                  >
-                    <Eye size={16} />
-                  </button>
+                  <div className="flex items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEntry(entry)}
+                      title={`View ${entry.name}'s leave details`}
+                      aria-label={`View ${entry.name}'s leave details`}
+                      className="rounded-lg border border-blue-300 p-1.5 text-blue-600 transition hover:bg-blue-50"
+                    >
+                      <Eye size={16} />
+                    </button>
+                    {onStatusChange && entry.decision !== 'Approved' && (
+                      <button
+                        type="button"
+                        onClick={() => onStatusChange(entry, 'Approved')}
+                        title="Approve request"
+                        aria-label={`Approve ${entry.name}'s request`}
+                        className="rounded-lg border border-green-300 p-1.5 text-green-600 hover:bg-green-50"
+                      >
+                        <Check size={16} />
+                      </button>
+                    )}
+                    {onStatusChange && entry.decision !== 'Rejected' && (
+                      <button
+                        type="button"
+                        onClick={() => onStatusChange(entry, 'Rejected')}
+                        title="Reject request"
+                        aria-label={`Reject ${entry.name}'s request`}
+                        className="rounded-lg border border-red-300 p-1.5 text-red-600 hover:bg-red-50"
+                      >
+                        <X size={16} />
+                      </button>
+                    )}
+                    {onStatusChange && (
+                      <button
+                        type="button"
+                        onClick={() => onStatusChange(entry, 'Pending')}
+                        title="Move request to pending"
+                        aria-label={`Move ${entry.name}'s request to pending`}
+                        className="rounded-lg border border-blue-300 p-1.5 text-blue-600 hover:bg-blue-50"
+                      >
+                        <RotateCcw size={16} />
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -535,7 +582,8 @@ const LeaveHistory: React.FC = () => {
               </tr>
             )}
           </tbody>
-        </table>
+          </table>
+        </div>
       </div>
 
       {selectedEntry && (

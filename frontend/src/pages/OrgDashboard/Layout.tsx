@@ -1,98 +1,88 @@
 /**
- * Organization dashboard shell and building blocks.
- *
- * Visual source of truth: the team's manager dashboard
- * (pages/ManagerDashboard/Sidebar.tsx, Header.tsx and ui.tsx). Markup and
- * classes are copied from there so the two dashboards read as one product;
- * cards, pills, stat tiles, charts and modals are imported from
- * ManagerDashboard/ui.tsx rather than duplicated. Light mode only.
+ * Organization dashboard shell and shared UI building blocks.
  */
 import React from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Check, ChevronDown, ChevronRight, ClipboardCheck, Home, LifeBuoy, LogOut, Search, Sun, UserRound, X } from "lucide-react";
+import { Bell, CalendarDays, Check, ChevronDown, ClipboardCheck, LogOut, Search, ShieldCheck, UserRound, X } from "lucide-react";
 import logo from "../../assets/OnexHRLogo.png";
 import { Avatar, Donut, Pager } from "../ManagerDashboard/ui";
+import LeaveDatePicker from "../EmployeeDashboard/components/LeaveDatePicker";
 import { NAV, ORG_ROOT, SHORTCUTS, orgPath } from "./data";
-import { useOrg } from "./store";
+import { resolveActionActor, useOrg } from "./store";
+import UnifiedStatCard from "../../components/UnifiedStatCard";
 
-/* ---------- sidebar (copy of ManagerDashboard/Sidebar.tsx) ---------- */
+/* ---------- navigation ---------- */
 export function Sidebar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const section = pathname.replace(/^\/org\/?/, "").split("/")[0];
 
   return (
-    <aside className="fixed left-0 top-0 z-20 flex h-screen w-14 flex-col overflow-hidden bg-gradient-to-b from-[#0B2D6B] via-[#0A2556] to-[#071B42] text-white shadow-xl md:w-52">
-      <div className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-[#1F5FE0]/20 blur-3xl" />
-
-      <div className="relative flex h-24 shrink-0 items-center justify-center px-1 md:px-4">
-        <Link to={ORG_ROOT} className="flex items-center justify-center">
-          <img src={logo} alt="OnexHR" className="h-8 w-8 object-contain md:h-16 md:w-auto" />
-        </Link>
+    <aside className="admin-sidebar fixed left-0 top-0 z-30 flex h-screen w-16 flex-col overflow-hidden overscroll-none rounded-r-xl border-r border-blue-950/20 bg-gradient-to-b from-[#0B1F4D] via-[#123A85] to-[#1D4ED8] text-white shadow-lg md:w-60">
+      <div className="flex h-24 shrink-0 items-center justify-center px-2 md:px-5">
+        <div className="employee-sidebar-logo translate-y-3">
+          <Link to={ORG_ROOT} className="relative z-10 flex h-full w-full items-center justify-center">
+            <img src={logo} alt="OnexHR" className="h-9 w-9 object-contain opacity-90 md:h-14 md:w-auto" />
+          </Link>
+        </div>
       </div>
 
-      <nav aria-label="Organization dashboard" className="relative flex-1 space-y-1 overflow-y-auto px-1.5 pb-2 md:px-0">
+      <nav aria-label="Organization dashboard" className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-3 md:mt-10 md:px-4">
         {NAV.map((item) => {
           const isActive = item.path === section;
           const Icon = item.icon;
+          const label = item.path === "employees" ? "Employees" : item.label;
           return (
             <Link
               key={item.label}
               to={orgPath(item.path)}
-              title={item.label}
+              title={label}
               aria-current={isActive ? "page" : undefined}
-              className={`flex w-full items-center justify-center gap-3 px-2 py-2.5 text-[13px] transition md:justify-start md:px-5 ${
+              className={`flex min-h-11 w-full items-center justify-center gap-3 rounded-xl px-2 py-3 text-left text-[13px] transition md:justify-start md:px-4 md:text-[15px] ${
                 isActive
-                  ? "rounded-lg bg-[#1F63E8] font-semibold text-white shadow-[0_4px_14px_rgba(31,99,232,.45)] md:mx-2 md:w-[calc(100%-1rem)]"
-                  : "font-medium text-blue-100/90 hover:bg-white/10 hover:text-white"
+                  ? "bg-white font-semibold text-[#1D4ED8] shadow-md ring-1 ring-blue-100"
+                  : "font-medium text-blue-50 hover:bg-white/10"
               }`}
             >
               <Icon size={19} strokeWidth={isActive ? 2.4 : 2} className="shrink-0" />
-              <span className="hidden truncate md:inline">{item.label}</span>
+              <span className="hidden truncate md:inline">{label}</span>
             </Link>
           );
         })}
       </nav>
 
-      <div className="relative border-t border-white/10 px-1.5 py-2 md:px-0">
+      <div className="admin-sidebar-footer shrink-0 border-t border-white/15 px-2 pb-3 pt-2 md:px-4 md:pb-4">
         <button
           type="button"
           onClick={() => navigate("/")}
           title="Logout"
-          className="flex w-full items-center justify-center gap-3 px-2 py-2.5 text-[13px] font-medium text-blue-100/90 transition hover:bg-white/10 hover:text-white md:justify-start md:px-5"
+          className="flex w-full items-center justify-center gap-3 rounded-xl px-2 py-3 text-left text-[13px] font-medium text-blue-50 transition hover:bg-rose-500/20 hover:text-rose-100 md:justify-start md:px-4 md:text-[15px]"
         >
           <LogOut size={19} />
           <span className="hidden md:inline">Logout</span>
         </button>
       </div>
 
-      <div className="relative hidden p-3 md:block">
-        <Link
-          to={`${orgPath("settings")}?tab=help`}
-          className="flex flex-col items-center gap-1 rounded-xl border border-white/10 bg-white/10 px-3 py-3 text-center backdrop-blur transition hover:bg-white/15"
-        >
-          <LifeBuoy size={20} className="text-blue-100" />
-          <span className="text-[13px] font-bold">Need Help?</span>
-          <span className="text-[10px] text-blue-100/80">Contact OnexHR Support</span>
-        </Link>
-      </div>
     </aside>
   );
 }
 
-/* ---------- header (copy of ManagerDashboard/Header.tsx) ---------- */
-function greeting() {
-  const hour = new Date().getHours();
-  return hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
-}
-
+/* ---------- top bar ---------- */
 export function Header() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { data, nameOf } = useOrg();
+  const actor = React.useMemo(() => resolveActionActor(data), [data, pathname]);
   const [query, setQuery] = React.useState("");
   const [openMenu, setOpenMenu] = React.useState<"search" | "notifications" | null>(null);
-  const ref = React.useRef<HTMLDivElement>(null);
+  const ref = React.useRef<HTMLElement>(null);
+  const formattedDate = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date());
 
   const results = React.useMemo(() => {
     const text = query.trim().toLowerCase();
@@ -109,6 +99,9 @@ export function Header() {
     ...data.leaves.filter((l) => l.status === "Pending").map((l) => ({ id: l.id, title: nameOf(l.employeeId), detail: `${l.type} · ${l.days} day${l.days > 1 ? "s" : ""}`, to: orgPath("leaves") })),
     ...data.regularizations.filter((r) => r.status === "Pending").map((r) => ({ id: r.id, title: nameOf(r.employeeId), detail: `Attendance regularization · ${r.date}`, to: `${orgPath("attendance")}?tab=regularizations` })),
   ];
+  const recentLeaveUpdates = data.activity
+    .filter((activity) => activity.text.toLowerCase().includes("leave request · by "))
+    .slice(0, 5);
 
   React.useEffect(() => {
     const onMouseDown = (event: MouseEvent) => {
@@ -130,47 +123,46 @@ export function Header() {
     setOpenMenu(null);
     setQuery("");
   };
-  const firstName = data.admin.name.split(" ")[0];
-
   return (
-    <header ref={ref} className="sticky top-0 z-10 h-16 border-b border-[#EAF0F8] bg-white/95 px-3 backdrop-blur lg:px-5">
-      <div className="flex h-full items-center justify-between gap-3 lg:gap-5">
-        <div className="relative shrink-0">
-          <div className="flex h-10 w-10 items-center gap-3 rounded-full border border-[#DCE6F7] bg-[#EEF3FD] px-2 text-[#2459A6] lg:w-[320px] lg:max-w-[30vw] lg:justify-start lg:px-4">
-            <button type="button" aria-label="Open search" onClick={() => setOpenMenu(openMenu === "search" ? null : "search")} className="grid h-6 w-6 shrink-0 place-items-center">
-              <Search size={17} />
-            </button>
-            <input
-              aria-label="Search modules and employees"
-              value={query}
-              onChange={(event) => { setQuery(event.target.value); setOpenMenu("search"); }}
-              onFocus={() => setOpenMenu("search")}
-              onKeyDown={(event) => { if (event.key === "Enter" && results.length > 0) goTo(results[0].to); }}
-              placeholder="Search modules, employees..."
-              className="hidden min-w-0 flex-1 border-0 bg-transparent text-sm text-[#10284A] outline-none placeholder:text-[#7C8CA6] lg:block"
-            />
-          </div>
+    <header ref={ref} className="px-4 pt-5 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+        <form
+          role="search"
+          autoComplete="off"
+          onSubmit={(event) => event.preventDefault()}
+          className="relative flex h-12 min-w-[180px] w-full max-w-[460px] flex-1 items-center gap-3 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.12)] transition focus-within:border-[#1D5BFF] focus-within:ring-4 focus-within:ring-blue-100"
+        >
+          <Search size={20} className="shrink-0 text-[#1D4ED8]" />
+          <input
+            type="search"
+            name="q"
+            autoComplete="off"
+            aria-label="Search modules and employees"
+            value={query}
+            onChange={(event) => { setQuery(event.target.value); setOpenMenu("search"); }}
+            onFocus={() => setOpenMenu("search")}
+            onKeyDown={(event) => { if (event.key === "Enter" && results.length > 0) { event.preventDefault(); goTo(results[0].to); } }}
+            placeholder="Search anything..."
+            className="w-full bg-transparent text-sm text-gray-600 outline-none placeholder:text-gray-400"
+          />
 
           {openMenu === "search" && (
-            <div className="absolute left-0 top-full z-50 mt-2 w-[min(360px,85vw)] overflow-hidden rounded-xl border border-[#E6ECF6] bg-white shadow-xl">
-              <div className="border-b border-[#EAF0F8] px-4 py-2.5 text-[11px] font-semibold text-[#8795AA]">
+            <div className="absolute left-0 top-full z-50 mt-2 w-[min(460px,90vw)] overflow-hidden rounded-xl border border-blue-100 bg-white shadow-xl">
+              <div className="border-b border-blue-50 px-4 py-2.5 text-xs font-semibold text-slate-500">
                 {query.trim() ? `Results for "${query.trim()}"` : "Quick navigation"}
               </div>
-              <div className="p-2 lg:hidden">
-                <input aria-label="Search modules and employees" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search modules, employees..." className="h-9 w-full rounded-lg border border-[#DCE6F7] px-3 text-[13px] outline-none focus:border-[#1F63E8]" />
-              </div>
-              <div className="max-h-[340px] overflow-y-auto p-1.5">
+              <div className="max-h-[340px] overflow-y-auto p-2">
                 {results.length === 0 ? (
-                  <p className="px-3 py-8 text-center text-[12px] text-[#8795AA]">Nothing matches “{query.trim()}”. Try a module name or an employee's name.</p>
+                  <p className="px-3 py-8 text-center text-xs text-slate-500">Nothing matches “{query.trim()}”. Try a module name or an employee's name.</p>
                 ) : (
                   results.map((item) => {
                     const Icon = item.icon;
                     return (
-                      <button key={item.key} type="button" onClick={() => goTo(item.to)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-[#F3F8FF]">
-                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#EEF3FD] text-[#2459A6]"><Icon size={16} /></span>
+                      <button key={item.key} type="button" onClick={() => goTo(item.to)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-blue-50">
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700"><Icon size={16} /></span>
                         <span className="min-w-0">
-                          <span className="block truncate text-[12px] font-bold text-[#10284A]">{item.label}</span>
-                          <span className="block truncate text-[11px] text-[#8795AA]">{item.description}</span>
+                          <span className="block truncate text-xs font-bold text-blue-950">{item.label}</span>
+                          <span className="block truncate text-[11px] text-slate-500">{item.description}</span>
                         </span>
                       </button>
                     );
@@ -179,65 +171,79 @@ export function Header() {
               </div>
             </div>
           )}
-        </div>
+        </form>
 
-        <div className="flex items-center gap-2 lg:gap-4">
-          <div className="hidden shrink-0 items-center gap-2 sm:flex">
-            <Sun size={18} className="text-yellow-500" />
-            <p className="whitespace-nowrap text-sm font-bold text-[#10284A]">{greeting()}, {firstName}</p>
-          </div>
-
+        <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2 whitespace-nowrap sm:gap-3">
           <div className="relative">
             <button
               type="button"
               aria-label="Notifications"
               aria-expanded={openMenu === "notifications"}
               onClick={() => setOpenMenu(openMenu === "notifications" ? null : "notifications")}
-              className="relative flex h-10 w-10 items-center justify-center rounded-full text-[#2459A6] transition hover:bg-[#EEF3FD]"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-white text-[#1D4ED8] shadow-[0_8px_24px_rgba(37,70,170,0.12)] transition hover:bg-blue-50"
             >
-              <Bell size={21} />
-              {pending.length > 0 && (
-                <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[#EF4444] px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white">
-                  {pending.length > 9 ? "9+" : pending.length}
-                </span>
-              )}
+              <Bell size={20} />
             </button>
 
             {openMenu === "notifications" && (
-              <div className="absolute right-0 top-full z-50 mt-2 w-[min(320px,85vw)] overflow-hidden rounded-xl border border-[#E6ECF6] bg-white shadow-xl">
-                <div className="flex items-center justify-between border-b border-[#EAF0F8] px-4 py-3">
-                  <p className="text-[13px] font-extrabold text-[#10284A]">Notifications</p>
-                  <span className="rounded-full bg-[#EEF3FD] px-2 py-0.5 text-[10px] font-bold text-[#2459A6]">{pending.length} pending</span>
+              <div className="absolute right-0 top-full z-50 mt-2 w-[min(320px,85vw)] overflow-hidden rounded-xl border border-blue-100 bg-white shadow-xl">
+                <div className="flex items-center justify-between border-b border-blue-50 px-4 py-3">
+                  <p className="text-sm font-bold text-[#14226B]">Notifications</p>
+                  <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
+                    {pending.length} pending{recentLeaveUpdates.length ? ` · ${recentLeaveUpdates.length} updates` : ""}
+                  </span>
                 </div>
                 <div className="max-h-[320px] overflow-y-auto">
-                  {pending.length === 0 ? (
-                    <p className="px-4 py-8 text-center text-[12px] text-[#8795AA]">You're all caught up — no requests are waiting for you.</p>
+                  {pending.length === 0 && recentLeaveUpdates.length === 0 ? (
+                    <p className="px-4 py-8 text-center text-xs text-slate-500">You're all caught up — no requests are waiting for you.</p>
                   ) : (
-                    pending.slice(0, 6).map((n) => (
-                      <button key={n.id} type="button" onClick={() => goTo(n.to)} className="flex w-full items-start gap-3 border-b border-[#F0F3F8] px-4 py-3 text-left transition last:border-0 hover:bg-[#F8FAFD]">
-                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#FFF1E3] text-[#E57F1F]"><ClipboardCheck size={15} /></span>
-                        <span className="min-w-0">
-                          <span className="block truncate text-[12px] font-bold text-[#10284A]">{n.title}</span>
-                          <span className="block truncate text-[11px] text-[#617492]">{n.detail}</span>
-                        </span>
-                      </button>
-                    ))
+                    <>
+                      {pending.slice(0, 6).map((n) => (
+                        <button key={n.id} type="button" onClick={() => goTo(n.to)} className="flex w-full items-start gap-3 border-b border-blue-50 px-4 py-3 text-left transition last:border-0 hover:bg-blue-50">
+                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-orange-50 text-orange-600"><ClipboardCheck size={15} /></span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-xs font-bold text-[#14226B]">{n.title}</span>
+                            <span className="block truncate text-[11px] text-slate-500">{n.detail}</span>
+                          </span>
+                        </button>
+                      ))}
+                      {recentLeaveUpdates.map((activity) => (
+                        <button
+                          key={activity.id}
+                          type="button"
+                          onClick={() => goTo(orgPath("leaves"))}
+                          className="flex w-full items-start gap-3 border-b border-blue-50 px-4 py-3 text-left transition last:border-0 hover:bg-blue-50"
+                        >
+                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-green-50 text-green-700"><Check size={15} /></span>
+                          <span className="min-w-0">
+                            <span className="block text-xs font-bold text-[#14226B]">{activity.text}</span>
+                            <span className="mt-1 block text-[11px] text-slate-500">{activity.time}</span>
+                          </span>
+                        </button>
+                      ))}
+                    </>
                   )}
                 </div>
-                <button type="button" onClick={() => goTo(orgPath("leaves"))} className="w-full border-t border-[#EAF0F8] px-4 py-2.5 text-[12px] font-bold text-[#2459A6] transition hover:bg-[#F3F8FF]">
-                  View all requests
-                </button>
               </div>
             )}
           </div>
 
-          <div className="flex h-10 items-center gap-2 lg:gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#DCE9FB] ring-2 ring-[#E3EDFF]">
-              <span className="text-sm font-bold text-[#2459A6]">{data.admin.name.split(" ").map((p) => p[0]).join("").slice(0, 2)}</span>
+          <div className="hidden h-11 items-center gap-2 rounded-2xl border border-blue-200 bg-white px-3 shadow-[0_8px_24px_rgba(37,70,170,0.12)] md:flex md:px-4">
+            <CalendarDays size={18} className="shrink-0 text-[#1D4ED8]" />
+            <span className="text-sm font-semibold text-[#14226B]">{formattedDate}</span>
+          </div>
+
+          <div className="flex h-14 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-2.5 shadow-[0_8px_24px_rgba(37,70,170,0.12)]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF] text-[#1D4ED8]">
+              <UserRound size={20} />
             </div>
-            <div className="hidden leading-tight lg:block">
-              <p className="max-w-32 truncate text-[13px] font-bold text-[#10284A]">{data.admin.name}</p>
-              <p className="mt-0.5 text-[11px] text-[#7C8CA6]">Organization Admin</p>
+            <div className="max-w-36 min-w-0 leading-tight">
+              <p className="truncate text-sm font-bold text-[#14226B]">{actor.name}</p>
+              <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-[#52658F]">
+                <ShieldCheck size={12} className="shrink-0 text-[#1D5BFF]" />
+                <span className="truncate">{actor.role}</span>
+                <span className="sr-only">Verified</span>
+              </p>
             </div>
           </div>
         </div>
@@ -246,41 +252,44 @@ export function Header() {
   );
 }
 
-/* ---------- page shell (copy of ManagerDashboard/ui.tsx PageShell, org routes) ---------- */
-export function Footer() {
+/* ---------- page shell ---------- */
+export function PageShell({ title, subtitle, actions, children }: { crumb?: string; title: string; subtitle: string; icon: React.ElementType; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECF6] pb-2 pt-4 text-[12px] text-[#4B5F7D]">
-      <p><strong className="mr-2 text-[#1F63E8]">OnexHR</strong>© {new Date().getFullYear()} OnexHR. All rights reserved.</p>
-      <div className="flex items-center gap-3">
-        <span className="cursor-pointer hover:underline">Privacy Policy</span><span className="text-[#C5CEDC]">|</span>
-        <span className="cursor-pointer hover:underline">Terms of Service</span><span className="text-[#C5CEDC]">|</span>
-        <Link to={`${orgPath("settings")}?tab=help`} className="hover:underline">Help</Link>
-      </div>
-    </footer>
+    <div className="space-y-6">
+      <section className="admin-page-banner flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold text-blue-950">{title}</h1>
+          <p className="mt-1 text-sm text-gray-500">{subtitle}</p>
+        </div>
+        {actions && <div className="relative z-[1] flex flex-wrap items-center gap-3">{actions}</div>}
+      </section>
+      {children}
+    </div>
   );
 }
 
-export function PageShell({ crumb, title, subtitle, icon: Icon, actions, children }: { crumb: string; title: string; subtitle: string; icon: React.ElementType; actions?: React.ReactNode; children: React.ReactNode }) {
+export function RoleBadge({ label, icon: Icon, variant = "standard", hideIcon = false }: { label: string; icon: React.ElementType; variant?: "standard" | "founder" | "coFounder"; hideIcon?: boolean }) {
+  const isFounder = variant === "founder";
+  const isCoFounder = variant === "coFounder";
+  const badgeClass = isFounder
+    ? "org-founder-badge ring-amber-100/90"
+    : isCoFounder
+      ? "org-cofounder-badge ring-slate-100/90"
+      : "border border-blue-300/70 bg-gradient-to-r from-[#3478FF] to-[#173DA8] text-white shadow-[0_5px_16px_rgba(29,91,255,0.35)] ring-white/70";
+  const iconClass = isFounder
+    ? "org-founder-badge-icon"
+    : isCoFounder
+      ? "org-cofounder-badge-icon"
+      : "bg-white/20";
   return (
-    <div>
-      <section className="relative overflow-hidden border-b border-[#DCE8FA] bg-gradient-to-r from-[#E6F0FF] via-[#EEF4FF] to-[#D9E8FF] px-4 py-5 lg:px-6">
-        <div className="pointer-events-none absolute -right-10 -top-14 h-56 w-56 rounded-full bg-white/55" />
-        <div className="pointer-events-none absolute right-10 top-1/2 hidden -translate-y-1/2 text-[#2F6BEA]/20 md:block"><Icon size={120} strokeWidth={1.3} /></div>
-        <nav aria-label="Breadcrumb" className="relative flex items-center gap-1.5 text-[12px] text-[#4B5F7D]">
-          <Home size={14} className="text-[#2459A6]" />
-          <Link to={ORG_ROOT} className="hover:underline">Dashboard</Link>
-          <ChevronRight size={12} /><span>{crumb}</span>
-        </nav>
-        <div className="relative mt-2 flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0"><h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-[#10284A] sm:text-[28px] sm:leading-none">{title}</h1><p className="mt-1.5 text-[13px] text-[#4B5F7D]">{subtitle}</p></div>
-          {actions && <div className="relative z-[1] flex flex-wrap items-center gap-3">{actions}</div>}
-        </div>
-      </section>
-      <div className="space-y-5 px-4 py-5 lg:px-6">
-        {children}
-        <Footer />
-      </div>
-    </div>
+    <span className={`relative inline-flex items-center gap-1.5 overflow-hidden rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] ring-1 ${badgeClass} ${hideIcon ? "justify-center text-center" : ""}`}>
+      {!hideIcon && (
+        <span className={`relative z-[1] flex h-5 w-5 items-center justify-center rounded-full ${iconClass}`}>
+          <Icon size={12} strokeWidth={2.4} />
+        </span>
+      )}
+      <span className="relative z-[1]">{label}</span>
+    </span>
   );
 }
 
@@ -298,25 +307,20 @@ export function Banner({ icon: Icon, title, text }: { icon: React.ElementType; t
 }
 
 /** Stat card with the label on top — the variant on the manager's main dashboard page. */
-const DASH_TONES = {
-  blue: { icon: "bg-[#E1ECFF] text-[#2F6BEA]", blob: "to-[#DCE8FF]" },
-  green: { icon: "bg-[#DDF5E8] text-[#19A463]", blob: "to-[#D6F3E4]" },
-  orange: { icon: "bg-[#FFE8D4] text-[#F28C38]", blob: "to-[#FFE3CB]" },
-  purple: { icon: "bg-[#E8E3FF] text-[#6B4EE0]", blob: "to-[#E4DEFF]" },
+const ORG_STAT_TONES = {
+  blue: "bg-[#E4ECFF] border-blue-200 text-blue-600",
+  green: "bg-[#DDF6E6] border-emerald-200 text-emerald-600",
+  orange: "bg-[#FFE9D6] border-orange-200 text-orange-600",
+  purple: "bg-[#F0E4FF] border-purple-200 text-purple-600",
+  red: "bg-[#FFE1E3] border-rose-200 text-rose-600",
 };
-export function DashStat({ label, value, sub, tone, icon: Icon, onClick }: { label: string; value: React.ReactNode; sub: string; tone: keyof typeof DASH_TONES; icon: React.ElementType; onClick?: () => void }) {
-  const s = DASH_TONES[tone];
-  return (
-    <button type="button" onClick={onClick} className="relative flex min-h-[100px] items-center gap-4 overflow-hidden rounded-xl border border-[#E6ECF6] bg-white px-5 py-4 text-left shadow-[0_2px_10px_rgba(30,64,120,.05)] transition hover:border-[#CFE0FB]">
-      <div className={`pointer-events-none absolute -bottom-8 -right-8 h-24 w-24 rounded-full bg-gradient-to-br from-transparent ${s.blob}`} />
-      <div className={`relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${s.icon}`}><Icon size={26} strokeWidth={2.2} /></div>
-      <div className="relative min-w-0">
-        <p className="truncate text-[13px] font-bold text-[#10284A]">{label}</p>
-        <p className="mt-0.5 text-[30px] font-extrabold leading-none text-[#10284A]">{value}</p>
-        <p className="mt-1.5 truncate text-[11px] font-medium text-[#6B7C99]">{sub}</p>
-      </div>
-    </button>
-  );
+
+export function OrgStatCard({ label, value, sub, tone, icon: Icon, onClick }: { label: string; value: React.ReactNode; sub?: string; tone: keyof typeof ORG_STAT_TONES; icon: React.ElementType; onClick?: () => void; size?: "default" | "dashboard" }) {
+  return <UnifiedStatCard label={label} value={value} detail={sub} icon={<Icon size={18} />} tone={ORG_STAT_TONES[tone]} onClick={onClick} />;
+}
+
+export function DashStat(props: React.ComponentProps<typeof OrgStatCard>) {
+  return <OrgStatCard {...props} />;
 }
 
 /** Small summary card (the Check In / Check Out cards on the manager dashboard). */
@@ -332,15 +336,15 @@ export function MiniStat({ icon: Icon, color, label, value, sub }: { icon: React
 
 /* ---------- tabs ---------- */
 /** Underline tabs (ManagerDashboard/TeamAttendance.tsx). */
-export function Tabs<T extends string>({ tabs, value, onChange, right }: { tabs: ReadonlyArray<readonly [T, string]>; value: T; onChange: (value: T) => void; right?: React.ReactNode }) {
+export function Tabs<T extends string>({ tabs, value, onChange, right, showBorder = true }: { tabs: ReadonlyArray<readonly [T, string]>; value: T; onChange: (value: T) => void; right?: React.ReactNode; showBorder?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6ECF6]">
-      <div role="tablist" className="-mb-px flex max-w-full gap-6 overflow-x-auto overflow-y-hidden text-[13px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className={`flex flex-wrap items-center justify-between gap-3 ${showBorder ? "border-b border-[#E6ECF6] pb-2" : ""}`}>
+      <div role="tablist" className="flex max-w-full gap-2 overflow-x-auto overflow-y-hidden text-[13px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map(([key, name]) => (
-          <button key={key} role="tab" aria-selected={value === key} type="button" onClick={() => onChange(key)} className={`shrink-0 border-b-2 pb-2.5 font-semibold transition ${value === key ? "border-[#1F63E8] text-[#1F63E8]" : "border-transparent text-[#4B5F7D] hover:text-[#10284A]"}`}>{name}</button>
+          <button key={key} role="tab" aria-selected={value === key} type="button" onClick={() => onChange(key)} className={`shrink-0 rounded-lg px-4 py-2.5 font-semibold transition ${value === key ? "bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] text-white" : "border border-transparent text-[#4B5F7D] hover:border-[#DCE6F7] hover:bg-white hover:text-[#10284A]"}`}>{name}</button>
         ))}
       </div>
-      {right && <div className="pb-2">{right}</div>}
+      {right && <div className={showBorder ? "pb-2" : ""}>{right}</div>}
     </div>
   );
 }
@@ -361,9 +365,9 @@ export function PillTabs<T extends string>({ tabs, value, onChange }: { tabs: Re
 /* ---------- filters + table ---------- */
 export function SearchBox({ value, onChange, placeholder, className = "" }: { value: string; onChange: (value: string) => void; placeholder: string; className?: string }) {
   return (
-    <label className={`flex h-10 min-w-[200px] items-center gap-2 rounded-lg border border-[#DCE6F7] bg-white px-3 text-[#2459A6] ${className}`}>
+    <label className={`flex h-10 min-w-[200px] items-center gap-2 rounded-lg border border-[#DCE6F7] bg-white px-3 text-[#2459A6] transition focus-within:border-[#1D5BFF] focus-within:ring-4 focus-within:ring-blue-100 ${className}`}>
       <Search size={15} />
-      <input aria-label={placeholder} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="min-w-0 flex-1 bg-transparent text-[13px] text-[#10284A] outline-none placeholder:text-[#7C8CA6]" />
+      <input aria-label={placeholder} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="!border-0 !rounded-none !bg-transparent !shadow-none !outline-none focus:!border-0 focus:!shadow-none focus:!outline-none focus:!ring-0 min-w-0 flex-1 text-[13px] text-[#10284A] placeholder:text-[#7C8CA6]" />
       {value && <button type="button" onClick={() => onChange("")} aria-label="Clear search"><X size={14} /></button>}
     </label>
   );
@@ -382,31 +386,78 @@ export function FilterRow({ search, filters = [], right }: { search?: { value: s
 
 export type Column<T> = { label: string; render: (row: T) => React.ReactNode; className?: string };
 /** Table in the manager style with built-in paging. `empty` must say why nothing shows. */
-export function DataTable<T>({ rows, columns, rowKey, empty, pageSize = 8, minWidth = 760, noun = "records" }: { rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string; empty: string; pageSize?: number; minWidth?: number; noun?: string }) {
+export function DataTable<T>({ rows, columns, rowKey, empty, pageSize = 8, noun = "records", maxHeight, scrollAll = false }: { rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string; empty: string; pageSize?: number; noun?: string; maxHeight?: string; scrollAll?: boolean }) {
   const [page, setPage] = React.useState(1);
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const current = Math.min(page, pages);
-  const visible = rows.slice((current - 1) * pageSize, current * pageSize);
+  const visible = scrollAll ? rows : rows.slice((current - 1) * pageSize, current * pageSize);
+  const needsInnerScroll = scrollAll && rows.length > pageSize;
+  const tableClassName = "w-full min-w-full table-fixed text-center text-[11px] sm:text-[13px]";
+  const header = (
+    <thead>
+      <tr className="bg-gradient-to-r from-[#E6EEFF] via-[#F1F5FF] to-[#E6EEFF] text-[11px] font-extrabold uppercase tracking-wide text-[#14226B] sm:text-[12px]">
+        {columns.map((column, index) => (
+          <th
+            key={column.label || index}
+            className={`whitespace-normal break-words border-b border-[#C9D8F7] px-1.5 py-3 sm:px-2 ${index === 0 ? "rounded-tl-lg" : ""} ${index === columns.length - 1 ? "rounded-tr-lg" : ""}`}
+          >
+            {column.label}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+  const body = (
+    <tbody>
+      {visible.map((row) => (
+        <tr key={rowKey(row)} className="border-b border-[#EAF0F8] transition-colors last:border-0 hover:bg-[#F7FAFF]">
+          {columns.map((column, index) => (
+            <td
+              key={column.label || index}
+              data-label={column.label}
+              className={`break-words px-1.5 py-2 align-middle [overflow-wrap:anywhere] sm:px-2 sm:py-3 ${column.className ?? ""}`}
+            >
+              {column.render(row)}
+            </td>
+          ))}
+        </tr>
+      ))}
+      {rows.length === 0 && (
+        <tr>
+          <td colSpan={columns.length} className="h-20 text-center text-[12px] text-[#8795AA]">
+            {empty}
+          </td>
+        </tr>
+      )}
+    </tbody>
+  );
+
   return (
     <>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-left text-[13px]" style={{ minWidth }}>
-          <thead>
-            <tr className="bg-[#F3F6FC] text-[12px] font-bold text-[#10284A]">
-              {columns.map((c, i) => <th key={c.label || i} className={`py-2.5 ${i === 0 ? "rounded-l-md pl-3" : ""} ${i === columns.length - 1 ? "rounded-r-md pr-3" : ""}`}>{c.label}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((row) => (
-              <tr key={rowKey(row)} className="border-b border-[#F0F3F8] last:border-0">
-                {columns.map((c, i) => <td key={c.label || i} className={`py-3 pr-3 ${i === 0 ? "pl-3" : ""} ${c.className ?? ""}`}>{c.render(row)}</td>)}
-              </tr>
-            ))}
-            {rows.length === 0 && <tr><td colSpan={columns.length} className="h-20 text-center text-[12px] text-[#8795AA]">{empty}</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      {rows.length > pageSize && (
+      {scrollAll ? (
+        <div className="mt-4 min-w-0 overflow-hidden rounded-xl border border-[#DCE6F7] bg-white">
+          <div className="bg-gradient-to-r from-[#E6EEFF] via-[#F1F5FF] to-[#E6EEFF]">
+            <table className={tableClassName} style={{ width: "calc(100% - 10px)" }}>
+              {header}
+            </table>
+          </div>
+          <div
+            className={`org-table-scroll ${needsInnerScroll ? "payroll-data-scroll max-h-[min(62vh,560px)]" : "max-h-none"} min-w-0 overflow-x-hidden overflow-y-auto bg-white`}
+            style={maxHeight && needsInnerScroll ? { maxHeight } : undefined}
+            tabIndex={0}
+          >
+            <table className={tableClassName}>{body}</table>
+          </div>
+        </div>
+      ) : (
+        <div className="org-table-scroll mt-4 max-h-[min(62vh,560px)] min-w-0 overflow-x-hidden overflow-y-auto rounded-xl border border-[#DCE6F7] bg-white" style={maxHeight ? { maxHeight } : undefined}>
+          <table className={tableClassName}>
+            {header}
+            {body}
+          </table>
+        </div>
+      )}
+      {!scrollAll && rows.length > pageSize && (
         <Pager page={current} pages={pages} setPage={setPage} label={`Showing ${(current - 1) * pageSize + 1}–${Math.min(current * pageSize, rows.length)} of ${rows.length} ${noun}`} />
       )}
     </>
@@ -414,55 +465,97 @@ export function DataTable<T>({ rows, columns, rowKey, empty, pageSize = 8, minWi
 }
 
 /** Name cell: avatar + name + secondary line. */
-export function PersonCell({ name, sub }: { name: string; sub?: string }) {
+export function PersonCell({ name, sub, align = "center", centerText = false, wrapSub = false }: { name: string; sub?: string; align?: "left" | "center"; centerText?: boolean; wrapSub?: boolean }) {
+  if (centerText) {
+    return (
+      <div className="grid w-full min-w-0 grid-cols-[32px_minmax(0,1fr)] items-center gap-2">
+        <Avatar name={name} />
+        <div className="min-w-0 text-center">
+          <p className="truncate font-semibold text-[#10284A]">{name}</p>
+          {sub && <p className={`${wrapSub ? "whitespace-normal break-all" : "truncate"} text-[11px] text-[#8795AA]`}>{sub}</p>}
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className="flex items-center gap-2.5">
+    <div className={`flex min-w-0 items-center gap-2 ${align === "left" ? "justify-start" : "justify-center"}`}>
       <Avatar name={name} />
-      <div className="min-w-0"><p className="truncate font-semibold text-[#10284A]">{name}</p>{sub && <p className="truncate text-[11px] text-[#8795AA]">{sub}</p>}</div>
+      <div className="min-w-0"><p className="truncate font-semibold text-[#10284A]">{name}</p>{sub && <p className={`${wrapSub ? "whitespace-normal break-all" : "truncate"} text-[11px] text-[#8795AA]`}>{sub}</p>}</div>
     </div>
   );
 }
 
 /* ---------- buttons ---------- */
-export function SmallButton({ onClick, children, tone = "blue", disabled }: { onClick: () => void; children: React.ReactNode; tone?: "blue" | "solid" | "red"; disabled?: boolean }) {
+export function SmallButton({ onClick, children, tone = "blue", disabled, className = "" }: { onClick: () => void; children: React.ReactNode; tone?: "blue" | "solid" | "red"; disabled?: boolean; className?: string }) {
   const cls = {
-    blue: "border border-[#CFE0FB] text-[#1F63E8] hover:bg-[#EEF4FF]",
-    solid: "bg-[#1F63E8] text-white hover:bg-[#1850C0]",
-    red: "border border-[#F7C9CD] text-[#D2444F] hover:bg-[#FFF5F5]",
+    blue: "border border-[#B8C9EF] bg-white text-[#1D4ED8] hover:border-[#1D4ED8] hover:bg-[#EEF4FF]",
+    solid: "employee-primary-action",
+    red: "border border-[#F7C9CD] bg-white text-[#D2444F] hover:bg-[#FFF5F5]",
   }[tone];
-  return <button type="button" disabled={disabled} onClick={onClick} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-3 py-1.5 text-[12px] font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${cls}`}>{children}</button>;
+  return <button type="button" disabled={disabled} onClick={onClick} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-[12px] font-bold transition duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 ${cls} ${className}`}>{children}</button>;
 }
 
 /* ---------- forms + modal ---------- */
-export function Modal({ title, icon: Icon, onClose, children, footer, wide, xl }: { title: string; icon?: React.ElementType; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean; xl?: boolean }) {
+export function Modal({ title, icon: Icon, onClose, children, footer, wide, xl, large }: { title: string; icon?: React.ElementType; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean; xl?: boolean; large?: boolean }) {
   React.useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKey);
+    };
   }, [onClose]);
-  return (
-    // The backdrop covers the whole screen, but the dialog is centred in the content
-    // area only — i.e. to the right of the sidebar (56px rail on phones, 208px from md).
-    <div className="fixed inset-0 z-50 bg-[#10284A]/35" onMouseDown={onClose}>
-      <div className="absolute inset-y-0 left-14 right-0 grid grid-cols-[minmax(0,1fr)] place-items-center p-4 md:left-52">
-      <section role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()} className={`flex max-h-[92vh] w-full flex-col rounded-xl bg-white shadow-2xl ${xl ? "max-w-5xl" : wide ? "max-w-2xl" : "max-w-md"}`}>
-        <div className="flex items-center justify-between gap-3 border-b border-[#EAF0F8] px-5 py-4">
-          <div className="flex items-center gap-2.5">{Icon && <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#EEF3FD] text-[#1F63E8]"><Icon size={18} /></span>}<h2 className="text-[15px] font-extrabold text-[#10284A]">{title}</h2></div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-lg text-[#617492] hover:bg-[#F3F6FC]"><X size={17} /></button>
-        </div>
-        <div className="overflow-y-auto px-5 py-4 [scrollbar-color:#C9D8F0_transparent] [scrollbar-width:thin]">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-[#EAF0F8] px-5 py-3">{footer}</div>}
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={onClose}>
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onMouseDown={(event) => event.stopPropagation()}
+        className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-3xl border border-white/80 bg-white shadow-[0_28px_90px_-24px_rgba(15,23,42,0.6)] ${xl ? "max-w-5xl" : large ? "max-w-3xl" : wide ? "max-w-2xl" : "max-w-md"}`}
+      >
+        <header className="flex shrink-0 items-start justify-between gap-4 bg-gradient-to-r from-[#0B1F4D] via-[#123A85] to-[#1D5BFF] px-5 py-4 text-white sm:px-7">
+          <div className="flex min-w-0 items-center gap-3.5">
+            {Icon && (
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10">
+                <Icon size={19} />
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">Organization Admin</p>
+              <h2 className="mt-0.5 truncate text-lg font-extrabold tracking-tight sm:text-xl">{title}</h2>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10 text-white transition hover:bg-white/20"
+          >
+            <X size={18} />
+          </button>
+        </header>
+        <div className="min-h-0 overflow-y-auto bg-[#F5F7FF] px-5 py-4 [scrollbar-color:#C9D8F0_transparent] [scrollbar-width:thin]">{children}</div>
+        {footer && <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-[#EAF0F8] bg-white px-5 py-3">{footer}</div>}
       </section>
-      </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
-export function ModalButtons({ onCancel, onSubmit, submitLabel, danger }: { onCancel: () => void; onSubmit: () => void; submitLabel: string; danger?: boolean }) {
+export function ModalButtons({ onCancel, onSubmit, submitLabel, danger, gradient = false }: { onCancel: () => void; onSubmit: () => void; submitLabel: string; danger?: boolean; gradient?: boolean }) {
   return (
     <>
-      <button type="button" onClick={onCancel} className="h-10 rounded-lg border border-[#DCE6F7] px-4 text-[13px] font-bold text-[#40577A] hover:bg-[#F3F6FC]">Cancel</button>
-      <button type="button" onClick={onSubmit} className={`h-10 rounded-lg px-5 text-[13px] font-bold text-white ${danger ? "bg-[#E5484D] hover:bg-[#C93C41]" : "bg-[#1F63E8] shadow-[0_4px_12px_rgba(31,99,232,.3)] hover:bg-[#1850C0]"}`}>{submitLabel}</button>
+      <button
+        type="button"
+        onClick={onCancel}
+        className={`h-10 rounded-lg px-4 text-sm font-semibold transition ${gradient ? "border border-[#C7D8FF] bg-gradient-to-r from-[#F8FBFF] to-[#E6EEFF] text-[#2459A6] hover:brightness-105" : "border border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}
+      >
+        Cancel
+      </button>
+      <button type="button" onClick={onSubmit} className={`h-10 rounded-lg px-4 text-sm font-semibold text-white transition ${danger ? "bg-red-600 hover:bg-red-700" : "bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] shadow-md shadow-blue-200 hover:brightness-110"}`}>{submitLabel}</button>
     </>
   );
 }
@@ -478,7 +571,7 @@ function FieldShell({ label, error, hint, children, className = "" }: { label: s
   );
 }
 export function TextField({ label, value, onChange, error, hint, type = "text", placeholder, className }: { label: string; value: string; onChange: (v: string) => void; error?: string; hint?: string; type?: string; placeholder?: string; className?: string }) {
-  return <FieldShell label={label} error={error} hint={hint} className={className}><input type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} className={inputCls(error)} /></FieldShell>;
+  return <FieldShell label={label} error={error} hint={hint} className={className}>{type === "date" ? <LeaveDatePicker value={value} onChange={onChange} label={label} /> : <input type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} className={inputCls(error)} />}</FieldShell>;
 }
 export function SelectField({ label, value, onChange, options, error, className }: { label: string; value: string; onChange: (v: string) => void; options: string[]; error?: string; className?: string }) {
   return (
@@ -488,22 +581,26 @@ export function SelectField({ label, value, onChange, options, error, className 
   );
 }
 export function TextAreaField({ label, value, onChange, error, placeholder, className }: { label: string; value: string; onChange: (v: string) => void; error?: string; placeholder?: string; className?: string }) {
-  return <FieldShell label={label} error={error} className={className}><textarea rows={4} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} className={`${inputCls(error)} h-auto py-2.5`} /></FieldShell>;
+  return <FieldShell label={label} error={error} className={className}><textarea rows={4} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} className={`${inputCls(error)} h-auto resize-none py-2.5`} /></FieldShell>;
 }
 
 /** Switch row (ManagerDashboard/ProfileSettings.tsx NotificationToggle). */
-export function ToggleRow({ label, detail, checked, onChange, icon: Icon, disabled, plain }: { label: string; detail: string; checked: boolean; onChange: () => void; icon: React.ElementType; disabled?: boolean; plain?: boolean }) {
+export function ToggleRow({ label, detail, checked, onChange, icon: Icon, disabled, plain, spacious, gradientSwitch }: { label: string; detail: string; checked: boolean; onChange: () => void; icon: React.ElementType; disabled?: boolean; plain?: boolean; spacious?: boolean; gradientSwitch?: boolean }) {
   return (
-    <div className={`flex items-center py-3 ${plain ? "gap-3.5" : "gap-3"}`}>
-      {plain ? <Icon size={18} className="shrink-0 text-[#2459A6]" /> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#EFF5FF] text-[#1F63E8]"><Icon size={17} /></span>}
+    <div className={`flex min-w-0 items-center py-3 ${plain ? (spacious ? "gap-4" : "gap-3.5") : "gap-3"}`}>
+      {plain
+        ? spacious
+          ? <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-[#2459A6]"><Icon size={18} /></span>
+          : <Icon size={18} className="shrink-0 text-[#2459A6]" />
+        : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#EFF5FF] text-[#1F63E8]"><Icon size={17} /></span>}
       <div className="min-w-0 flex-1"><p className="text-[13px] font-bold text-[#10284A]">{label}</p><p className="text-[11px] text-[#617492]">{detail}</p></div>
-      <Switch checked={checked} onChange={onChange} label={label} disabled={disabled} />
+      <Switch checked={checked} onChange={onChange} label={label} disabled={disabled} gradient={gradientSwitch} />
     </div>
   );
 }
-export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: () => void; label: string; disabled?: boolean }) {
+export function Switch({ checked, onChange, label, disabled, gradient = false }: { checked: boolean; onChange: () => void; label: string; disabled?: boolean; gradient?: boolean }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={onChange} className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${checked ? "bg-[#1F63E8]" : "bg-[#C7D1E0]"}`}>
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={onChange} className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${checked ? (gradient ? "bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF]" : "bg-[#1F63E8]") : "bg-[#C7D1E0]"}`}>
       <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`} />
     </button>
   );
@@ -511,9 +608,9 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
 
 /* ---------- lists ---------- */
 const DOT = { blue: "bg-[#1F63E8]", green: "bg-[#22B573]", orange: "bg-[#F59E42]", purple: "bg-[#7C5CF0]", red: "bg-[#EF5B67]" } as const;
-export function ActivityList({ items, empty }: { items: Array<{ id: string; text: string; time: string; tone: keyof typeof DOT }>; empty: string }) {
+export function ActivityList({ items, empty, className = "" }: { items: Array<{ id: string; text: string; time: string; tone: keyof typeof DOT }>; empty: string; className?: string }) {
   return (
-    <ul className="mt-3">
+    <ul className={`mt-3 ${className}`}>
       {items.map((a) => (
         <li key={a.id} className="flex items-center gap-3 border-b border-[#F0F3F8] py-2.5 text-[13px] last:border-0">
           <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[a.tone]}`} /><span className="min-w-0 flex-1 truncate">{a.text}</span><span className="shrink-0 text-[11px] text-[#8795AA]">{a.time}</span>
@@ -550,17 +647,6 @@ export function KeyValues({ rows }: { rows: Array<[string, React.ReactNode]> }) 
   );
 }
 
-/** Bottom-right confirmation driven by `notify()` in the store. */
-export function Toast() {
-  const { toast } = useOrg();
-  if (!toast) return null;
-  return (
-    <div role="status" className="fixed bottom-5 right-5 z-[60] max-w-sm rounded-xl border border-[#CFE0FB] bg-white px-4 py-3 text-[13px] font-semibold text-[#10284A] shadow-xl">
-      {toast}
-    </div>
-  );
-}
-
 /* ---------- themed dropdown (replaces every native <select>) ---------- */
 export type Option = string | { value: string; label: string };
 const optValue = (o: Option) => (typeof o === "string" ? o : o.value);
@@ -587,11 +673,11 @@ export function Select({ value, onChange, options, placeholder = "Select…", ar
   const place = React.useCallback(() => {
     const r = buttonRef.current?.getBoundingClientRect();
     if (!r) return;
-    const wanted = Math.min(340, options.length * 38 + 14);
+    const wanted = Math.min(5 * 38 + 14, options.length * 38 + 14);
     const below = window.innerHeight - r.bottom - 12;
     const above = r.top - 12;
     const up = below < wanted && above > below;
-    const maxHeight = Math.max(120, Math.min(340, up ? above : below));
+    const maxHeight = Math.max(120, Math.min(wanted, up ? above : below));
     setPos({ left: r.left, width: Math.max(r.width, 180), top: up ? r.top - 6 - Math.min(wanted, maxHeight) : r.bottom + 6, maxHeight });
   }, [options.length]);
 
@@ -701,27 +787,34 @@ export function Select({ value, onChange, options, placeholder = "Select…", ar
 }
 
 /** 2×2 (or 4-up) small facts that sit under a chart or donut so cards don't end in blank space. */
-export function MiniFacts({ items, columns = 2, gridClass, dense }: { items: Array<{ label: string; value: React.ReactNode; hint?: string; color?: string; className?: string }>; columns?: 2 | 4; gridClass?: string; dense?: boolean }) {
+export function MiniFacts({ items, columns = 2, gridClass, dense, cardClassName = "", wrapContent = false }: { items: Array<{ label: string; value: React.ReactNode; hint?: string; color?: string; className?: string }>; columns?: 2 | 4; gridClass?: string; dense?: boolean; cardClassName?: string; wrapContent?: boolean }) {
   return (
     <div className={`mt-5 grid gap-3 ${gridClass ?? (columns === 4 ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2")}`}>
       {items.map((f) => (
-        <div key={f.label} className={`rounded-lg bg-[#F8FAFD] ${dense ? "px-3 py-2.5" : "px-3.5 py-3"} ${f.className ?? ""}`}>
-          <p className="truncate text-[11px] font-semibold text-[#6B7C99]">{f.label}</p>
-          <p className={`mt-1 truncate font-extrabold leading-tight ${dense ? "text-[15px]" : "text-[18px]"}`} style={{ color: f.color ?? "#10284A" }}>{f.value}</p>
-          {f.hint && <p className="mt-0.5 truncate text-[10px] text-[#8795AA]">{f.hint}</p>}
-        </div>
+        <UnifiedStatCard
+          key={f.label}
+          label={f.label}
+          value={f.value}
+          detail={f.hint}
+          valueColor={f.color ?? "#10284A"}
+          tone="border-transparent bg-[#F8FAFD]"
+          compact
+          dense={dense}
+          wrapCompact={wrapContent}
+          className={`${cardClassName} ${f.className ?? ""}`}
+        />
       ))}
     </div>
   );
 }
 
-/** Quick-action tiles (ManagerDashboard/ui QuickActions look) that stretch to fill their card. */
+/** Compact quick-action tiles for the organization dashboard. */
 export function QuickTiles({ items }: { items: Array<[string, React.ElementType, () => void]> }) {
   return (
-    <div className="mt-4 grid flex-1 auto-rows-fr grid-cols-2 gap-3">
+    <div className="mt-4 grid grid-cols-2 gap-2.5">
       {items.map(([label, Icon, onClick]) => (
-        <button key={label} type="button" onClick={onClick} className="flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl border border-[#DCE6F7] bg-gradient-to-b from-[#F3F8FF] to-[#E6F0FF] px-2 text-center text-[12px] font-bold text-[#10284A] transition hover:border-[#1F63E8] hover:shadow-sm">
-          <Icon size={23} className="text-[#1F63E8]" />{label}
+        <button key={label} type="button" onClick={onClick} className="flex min-h-[82px] flex-col items-center justify-center gap-1.5 rounded-xl border border-[#DCE6F7] bg-gradient-to-b from-[#F3F8FF] to-[#E6F0FF] px-2.5 py-2 text-center text-[12px] font-bold text-[#10284A] transition hover:border-[#1F63E8] hover:shadow-sm">
+          <Icon size={20} className="text-[#1F63E8]" />{label}
         </button>
       ))}
     </div>
@@ -746,6 +839,7 @@ export function DonutPanel({ segments, max, center, legend, minHeight = 150 }: {
   const floor = Math.max(minHeight, legendH); // never shorter than the legend needs
   const ref = React.useRef<HTMLDivElement>(null);
   const [box, setBox] = React.useState({ w: 0, h: 0 });
+  const [hovered, setHovered] = React.useState<{ index: number; x: number; y: number } | null>(null);
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -755,18 +849,57 @@ export function DonutPanel({ segments, max, center, legend, minHeight = 150 }: {
   }, []);
   const stacked = box.w > 0 && box.w < 300; // narrow cards: legend under the donut
   const size = Math.round(Math.max(130, Math.min(stacked ? box.w * 0.62 : box.w * 0.5, (stacked ? box.h - legendH - 20 : box.h) - 8, 260)));
+  const onDonutPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const angle = (Math.atan2(y - rect.height / 2, x - rect.width / 2) * 180 / Math.PI + 450) % 360;
+    const total = max ?? segments.reduce((sum, segment) => sum + segment.value, 0);
+    const point = (angle / 360) * total;
+    let accumulated = 0;
+    const index = segments.findIndex((segment) => {
+      accumulated += segment.value;
+      return point < accumulated;
+    });
+    setHovered(index < 0 ? null : {
+      index,
+      x: Math.min(Math.max(4, x + 12), Math.max(4, rect.width - 156)),
+      y: Math.max(4, y - 58),
+    });
+  };
   return (
     <div ref={ref} className="relative mt-4 flex-1" style={{ minHeight: stacked ? legendH + 170 : floor }}>
       {box.w > 0 && (
         <div className={`absolute inset-0 flex items-center justify-around gap-5 ${stacked ? "flex-col justify-center" : ""}`}>
-          <Donut segments={segments} max={max} size={size} thickness={Math.round(size * 0.14)}>
-            <div style={{ transform: `scale(${Math.min(1.35, size / 150)})` }}>{center}</div>
-          </Donut>
+          <div
+            className="relative shrink-0"
+            onPointerMove={onDonutPointerMove}
+            onPointerLeave={() => setHovered(null)}
+          >
+            <Donut segments={segments} max={max} size={size} thickness={Math.round(size * 0.14)}>
+              <div style={{ transform: `scale(${Math.min(1.35, size / 150)})` }}>{center}</div>
+            </Donut>
+            {hovered && legend[hovered.index] && (
+              <div
+                role="tooltip"
+                className="pointer-events-none absolute z-10 min-w-[140px] rounded-lg border border-blue-100 bg-white px-3 py-2 text-[11px] shadow-[0_8px_24px_rgba(16,40,74,.18)]"
+                style={{ left: hovered.x, top: hovered.y }}
+              >
+                <p className="font-bold text-[#10284A]">{legend[hovered.index].label}</p>
+                <p className="mt-0.5 text-[#1D4ED8]">{legend[hovered.index].value}</p>
+                {legend[hovered.index].hint && (
+                  <p className="mt-0.5 font-semibold text-[#617492]">
+                    {legend[hovered.index].hint}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
           <div className="min-w-0 space-y-2.5 text-[13px]">
             {legend.map((l) => (
               <div key={l.label} className="grid grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-x-2.5">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: l.color }} />
-                <span className="truncate font-medium">{l.label}{l.hint && <span className="block text-[10px] font-normal text-[#8795AA]">{l.hint}</span>}</span>
+                <span className="min-w-0 font-medium leading-tight">{l.label}{l.hint && <span className="block text-[10px] font-normal text-[#8795AA]">{l.hint}</span>}</span>
                 <strong className="pl-3 text-right">{l.value}</strong>
               </div>
             ))}

@@ -11,14 +11,18 @@ import {
   Building,
   Building2,
   CalendarCheck2,
+  CalendarDays,
   ClipboardList,
   LayoutDashboard,
+  ListChecks,
   Megaphone,
+  PartyPopper,
   Settings,
   ShieldCheck,
   Trophy,
   UserCheck,
   UserCog,
+  UserRound,
   Users2,
   Wallet,
 } from "lucide-react";
@@ -28,19 +32,24 @@ import type { LucideIcon } from "lucide-react";
 export type NavItem = { path: string; label: string; icon: LucideIcon; description: string };
 export const ORG_ROOT = "/org";
 export const NAV: NavItem[] = [
-  { path: "", label: "Dashboard", icon: LayoutDashboard, description: "Organization overview" },
-  { path: "employees", label: "Employees", icon: Users2, description: "Directory, onboarding and exits" },
+  { path: "", label: "Overview", icon: LayoutDashboard, description: "Organization overview" },
+  { path: "co-founders", label: "Co-Founders", icon: Users2, description: "Manage co-founders with organization-wide access" },
+  { path: "employees", label: "Employee Management", icon: Users2, description: "Directory, onboarding and exits" },
   { path: "admins", label: "HR & Managers", icon: UserCog, description: "Invite and manage HR admins and managers" },
+  { path: "tasks", label: "Assign Task", icon: ListChecks, description: "Assign and track work for HR admins" },
   { path: "departments", label: "Departments", icon: Building2, description: "Departments and organization structure" },
-  { path: "recruitment", label: "Recruitment", icon: Briefcase, description: "Job openings and candidates" },
+  { path: "recruitment", label: "Recruitment & Hiring", icon: Briefcase, description: "Job openings and candidates" },
   { path: "attendance", label: "Attendance", icon: CalendarCheck2, description: "Daily attendance and regularizations" },
-  { path: "leaves", label: "Leave Management", icon: ClipboardList, description: "Leave requests, policy and holidays" },
-  { path: "payroll", label: "Payroll", icon: Wallet, description: "Pay runs and salaries" },
+  { path: "leaves", label: "Leave Management", icon: ClipboardList, description: "Leave requests and policy" },
+  { path: "holidays", label: "Holidays", icon: CalendarDays, description: "Organization holiday calendar" },
+  { path: "events", label: "Events", icon: PartyPopper, description: "Schedule and manage organization events" },
+  { path: "payroll", label: "Payroll & Compensation", icon: Wallet, description: "Pay runs and salaries" },
   { path: "performance", label: "Performance", icon: Trophy, description: "Review cycles and ratings" },
   { path: "announcements", label: "Announcements", icon: Megaphone, description: "Company-wide updates" },
   { path: "reports", label: "Reports", icon: BarChart3, description: "Workforce reports and exports" },
   { path: "roles", label: "Roles & Permissions", icon: ShieldCheck, description: "Who can do what" },
-  { path: "settings", label: "Settings", icon: Settings, description: "Organization profile, billing, security and help" },
+  { path: "profile", label: "Profile", icon: UserRound, description: "Organization founder profile and contact details" },
+  { path: "settings", label: "Settings", icon: Settings, description: "Organization preferences, billing, security and help" },
 ];
 /** Deep links that live inside a page's tabs, so the header search can find them. */
 export const SHORTCUTS: Array<{ label: string; description: string; to: string; icon: LucideIcon }> = [
@@ -48,7 +57,6 @@ export const SHORTCUTS: Array<{ label: string; description: string; to: string; 
   { label: "Organization profile", description: "Settings → company details and locations", to: "/org/settings?tab=organization", icon: Building },
   { label: "Plan & billing", description: "Settings → subscription and invoices", to: "/org/settings?tab=billing", icon: Wallet },
   { label: "Audit log", description: "Settings → every change, who and when", to: "/org/settings?tab=audit", icon: ShieldCheck },
-  { label: "Holidays", description: "Leave Management → holiday calendar", to: "/org/leaves?tab=holidays", icon: ClipboardList },
   { label: "Regularizations", description: "Attendance → correction requests", to: "/org/attendance?tab=regularizations", icon: CalendarCheck2 },
 ];
 export const orgPath = (path: string) => (path ? `${ORG_ROOT}/${path}` : ORG_ROOT);
@@ -57,20 +65,65 @@ export const orgPath = (path: string) => (path ? `${ORG_ROOT}/${path}` : ORG_ROO
 export type AttendanceMark = "Present" | "Late" | "Absent" | "On Leave";
 export type Employee = {
   id: string; name: string; email: string; phone: string; department: string; designation: string;
-  manager: string; status: "Active" | "On Leave" | "Probation" | "Inactive"; joinDate: string; location: string;
+  manager: string; status: "Active" | "On Leave" | "Probation" | "Inactive"; joinDate: string; dateOfBirth?: string; location: string;
   salary: number; attendance: AttendanceMark; checkIn: string; checkOut: string; rating: number;
 };
-export type Department = { name: string; head: string; budget: number; location: string; color: string };
+export type Department = { name: string; head: string; budget: number; location: string; color: string; status?: "Active" | "Inactive" };
 export type Admin = {
   id: string; name: string; email: string; role: "HR Admin" | "HR Manager" | "Manager" | "Finance Admin";
   department: string; status: "Active" | "Invited" | "Suspended"; lastActive: string;
+  phone?: string; designation?: string; gender?: string; joinDate?: string; endDate?: string;
+  dateOfBirth?: string; emergencyContact?: string; address?: string; skills?: string; bio?: string;
+  reportingTo?: string; reportingAdminId?: string; image?: string; teamSize?: number;
+};
+export type OrganizationAdminRole = "Founder" | "Co-founder";
+export type CoFounder = {
+  id: string; name: string; email: string; phone: string; title: string; role: "Co-founder";
+  access: "Organization Admin"; addedAt: string;
+  personalEmail?: string; officePhone?: string; companyName?: string; companyEmail?: string; website?: string;
 };
 export type RequestStatus = "Pending" | "Approved" | "Rejected";
 export type LeaveRequest = {
   id: string; employeeId: string; type: "Casual Leave" | "Sick Leave" | "Earned Leave" | "Unpaid Leave";
   from: string; to: string; days: number; reason: string; appliedOn: string; status: RequestStatus;
+  dayType?: "Full Day" | "First Half" | "Second Half";
+  approvingAuthority?: string; contactWhileOnLeave?: string; attachments?: string[];
 };
 export type LeaveType = LeaveRequest["type"];
+export type LeaveRequesterGroup = "employee" | "hrAdmin" | "manager" | "otherAdmin";
+export type LeaveRequesterFilter = "all" | LeaveRequesterGroup;
+export const LEAVE_REQUESTER_FILTERS: ReadonlyArray<readonly [LeaveRequesterFilter, string]> = [
+  ["all", "All"],
+  ["employee", "Employees"],
+  ["hrAdmin", "HR Admins"],
+  ["manager", "Managers"],
+  ["otherAdmin", "Other admins"],
+];
+export type OrgTaskStatus = "Not Started" | "In Progress" | "On Hold" | "Pending" | "Completed";
+export type OrgTaskPriority = "Low" | "Medium" | "High";
+export type OrgTask = {
+  id: string; taskId: string; title: string; description: string; assignedTo: string; assignedBy: string;
+  dueDate: string | null; priority: OrgTaskPriority; status: OrgTaskStatus; createdAt: string;
+};
+export const adminForPerson = (id: string, admins: Admin[], employees: Employee[]) => {
+  const person = employees.find((employee) => employee.id === id);
+  return admins.find((admin) => admin.id === id) ?? admins.find((admin) => person?.name === admin.name);
+};
+export const getLeaveRequesterGroup = (id: string, admins: Admin[], employees: Employee[]): LeaveRequesterGroup => {
+  const account = adminForPerson(id, admins, employees);
+  if (!account) return "employee";
+  if (account.role === "HR Admin") return "hrAdmin";
+  if (account.role === "Manager" || account.role === "HR Manager") return "manager";
+  return "otherAdmin";
+};
+export const isHrTeamLeave = (leave: LeaveRequest, admins: Admin[], employees: Employee[]) =>
+  adminForPerson(leave.employeeId, admins, employees)?.role.startsWith("HR") ?? false;
+export const isManagerLeave = (leave: LeaveRequest, admins: Admin[], employees: Employee[]) =>
+  adminForPerson(leave.employeeId, admins, employees)?.role === "Manager";
+export const isEmployeeOrManagerLeave = (leave: LeaveRequest, admins: Admin[], employees: Employee[]) => {
+  const account = adminForPerson(leave.employeeId, admins, employees);
+  return !account || account.role === "Manager";
+};
 /** Rules for one leave type, editable in Leave Management → Leave Policy → Edit. */
 export type LeavePolicy = {
   type: LeaveType; color: string;
@@ -118,27 +171,47 @@ export type PayrollRun = {
 };
 export type Review = { employeeId: string; cycle: string; rating: number | null; goals: number; goalsDone: number; status: "Completed" | "In Review" | "Not Started" };
 export type Announcement = {
-  id: string; title: string; body: string; category: "Company" | "Policy" | "Event" | "Payroll";
-  audience: string; date: string; author: string; pinned: boolean; status: "Published" | "Scheduled" | "Draft";
+  id: string; title: string; body: string; category: string;
+  audience: string; date: string; eventDate?: string; author: string; pinned: boolean;
+  status: "Published" | "Scheduled" | "Draft" | "Expired";
+  priority?: "High" | "Medium" | "Low"; views?: number; time?: string; attachmentName?: string;
+};
+export type OrgEventStatus = "Scheduled" | "Published" | "In Progress" | "Completed" | "Cancelled";
+export type OrgEvent = {
+  id: string; title: string; description: string; date: string; startTime: string; endTime: string;
+  location: string; audience: string; status: OrgEventStatus; createdAt: string; updatedAt?: string;
+  link?: string;
 };
 export const MODULES = ["Dashboard", "Employees", "Attendance", "Leave", "Payroll", "Recruitment", "Performance", "Reports", "Settings"] as const;
 export type Role = { name: string; description: string; system: boolean; active: boolean; access: string[] };
-export type Holiday = { name: string; date: string; type: "Public" | "Company" | "Optional" };
+export type Holiday = {
+  id?: string;
+  name: string;
+  date: string;
+  type: "Public" | "Company" | "Optional";
+  description?: string;
+  cancelled?: boolean;
+  added?: boolean;
+  note?: string;
+  noticeAt?: string | null;
+};
 export type Activity = { id: string; text: string; time: string; tone: "blue" | "green" | "orange" | "purple" | "red" };
 export type Integration = { name: string; description: string; connected: boolean };
 
 export type OrgData = {
   company: {
     name: string; legalName: string; industry: string; size: string; website: string; email: string;
-    phone: string; address: string; gstin: string; pan: string; founded: string;
+    phone: string; supportPhone: string; address: string; gstin: string; pan: string; founded: string;
   };
-  admin: { name: string; email: string; phone: string; title: string };
+  admin: { name: string; email: string; personalEmail: string; phone: string; title: string; role: OrganizationAdminRole; image?: string };
+  coFounders: CoFounder[];
   locations: Array<{ name: string; address: string; employees: number; primary: boolean }>;
   plan: { name: string; seats: number; price: number; renewal: string };
   invoices: Array<{ id: string; date: string; amount: number; status: "Paid" | "Due" }>;
   employees: Employee[];
   departments: Department[];
   admins: Admin[];
+  tasks: OrgTask[];
   leaves: LeaveRequest[];
   regularizations: Regularization[];
   jobs: Job[];
@@ -147,6 +220,7 @@ export type OrgData = {
   payroll: PayrollRun[];
   reviews: Review[];
   announcements: Announcement[];
+  events: OrgEvent[];
   roles: Role[];
   holidays: Holiday[];
   leavePolicy: LeavePolicy[];
@@ -155,7 +229,7 @@ export type OrgData = {
   audit: Array<{ id: string; who: string; action: string; target: string; at: string }>;
   integrations: Integration[];
   preferences: { language: string; timeZone: string; dateFormat: string; currency: string; workWeek: string };
-  security: { twoFactor: boolean; sessionTimeout: string; passwordPolicy: string; loginAlerts: boolean; sso: boolean };
+  security: { twoFactor: boolean; sessionTimeout: string; passwordPolicy: string; loginAlerts: boolean };
   notifications: Record<"email" | "push" | "leave" | "payroll" | "joiners" | "weekly", boolean>;
 };
 
@@ -168,19 +242,33 @@ export function fmtDate(iso: string, withYear = true) {
   if (Number.isNaN(d.getTime())) return "—";
   return d.toLocaleDateString("en-US", withYear ? { month: "short", day: "2-digit", year: "numeric" } : { month: "short", day: "2-digit" });
 }
+export function nextBirthdayDate(dateOfBirth: string, from = new Date()) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOfBirth);
+  if (!match) return null;
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const maxDay = (year: number) => new Date(year, month, 0).getDate();
+  if (day > maxDay(2000) && !(month === 2 && day === 29)) return null;
+  const forYear = (year: number) => new Date(year, month - 1, Math.min(day, maxDay(year)));
+  const todayStart = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  let candidate = forYear(from.getFullYear());
+  if (candidate < todayStart) candidate = forYear(from.getFullYear() + 1);
+  return `${candidate.getFullYear()}-${String(candidate.getMonth() + 1).padStart(2, "0")}-${String(candidate.getDate()).padStart(2, "0")}`;
+}
 export const daysBetween = (from: string, to: string) =>
   Math.round((new Date(`${to}T00:00:00`).getTime() - new Date(`${from}T00:00:00`).getTime()) / 86400000) + 1;
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /* ---------- seed ---------- */
 const DEPARTMENTS: Department[] = [
-  { name: "Engineering", head: "Rahul Sharma", budget: 12, location: "Bengaluru", color: "#2F6BEA" },
-  { name: "Sales", head: "Priya Verma", budget: 6, location: "Mumbai", color: "#22B573" },
-  { name: "Marketing", head: "Neha Gupta", budget: 4, location: "Mumbai", color: "#F59E42" },
-  { name: "Human Resources", head: "Meera Iyer", budget: 3, location: "Bengaluru", color: "#8B5CF6" },
-  { name: "Finance", head: "Amit Singh", budget: 3, location: "Bengaluru", color: "#14B8A6" },
-  { name: "Design", head: "Sneha Kapoor", budget: 3, location: "Pune", color: "#EF5B67" },
-  { name: "Operations", head: "Karan Mehta", budget: 3, location: "Pune", color: "#6B4EE0" },
+  { name: "Engineering", head: "Rahul Sharma", budget: 12, location: "Bengaluru", color: "#2F6BEA", status: "Active" },
+  { name: "Sales", head: "Priya Verma", budget: 6, location: "Mumbai", color: "#22B573", status: "Active" },
+  { name: "Marketing", head: "Neha Gupta", budget: 4, location: "Mumbai", color: "#F59E42", status: "Active" },
+  { name: "Human Resources", head: "Meera Iyer", budget: 3, location: "Bengaluru", color: "#8B5CF6", status: "Active" },
+  { name: "Finance", head: "Amit Singh", budget: 3, location: "Bengaluru", color: "#14B8A6", status: "Active" },
+  { name: "Design", head: "Sneha Kapoor", budget: 3, location: "Pune", color: "#EF5B67", status: "Active" },
+  { name: "Operations", head: "Karan Mehta", budget: 3, location: "Pune", color: "#6B4EE0", status: "Active" },
 ];
 
 // [name, department, designation, status, joinDate, salary, attendance, rating]
@@ -210,6 +298,18 @@ const PEOPLE: Array<[string, string, string, Employee["status"], string, number,
   ["Bhavna Naidu", "Operations", "Office Administrator", "Inactive", "2023-01-16", 55000, "Absent", 3.2],
   ["Saanvi Sharma", "Operations", "Operations Executive", "Active", "2025-08-11", 52000, "Present", 3.7],
 ];
+const EMPLOYEE_BIRTHDAYS: Record<string, string> = {
+  "Zara Sheikh": "1996-12-12",
+  "Joel Menon": "1992-12-14",
+  "Rohit Jain": "1994-12-18",
+  "Meera Iyer": "1988-12-21",
+  "Pooja Desai": "1991-12-25",
+  "Rahul Sharma": "1985-01-05",
+  "Varun Pillai": "1993-01-10",
+  "Sanya Malhotra": "1990-01-15",
+  "Ishaan Rao": "2000-02-02",
+  "Karan Mehta": "1992-02-10",
+};
 
 const HEADS = new Set(DEPARTMENTS.map((d) => d.head));
 const employees: Employee[] = PEOPLE.map(([name, department, designation, status, joinDate, salary, attendance, rating], i) => {
@@ -221,6 +321,7 @@ const employees: Employee[] = PEOPLE.map(([name, department, designation, status
     id: `EMP${String(i + 1).padStart(3, "0")}`,
     name, email: `${first}.${last}@acmetech.in`, phone: `+91 98${String(45612300 + i * 137).slice(0, 8)}`,
     department, designation, manager: HEADS.has(name) ? "Ananya Rao" : head, status, joinDate,
+    dateOfBirth: EMPLOYEE_BIRTHDAYS[name],
     location: DEPARTMENTS.find((d) => d.name === department)?.location ?? "Bengaluru",
     salary, attendance, rating,
     checkIn: inside ? (late ? `09:${String(25 + (i % 20)).padStart(2, "0")} AM` : `08:${String(45 + (i % 14)).padStart(2, "0")} AM`) : "—",
@@ -241,6 +342,10 @@ const CANDIDATE_ROWS: Array<[string, string, Stage, string, string, string, stri
   ["Kavya Menon", "JOB-2", "Interview", "2026-11-20", "Dribbble", "3 years", "CRED", 1800000, 4, "2026-12-05 12:30 PM"],
   ["Harsh Vardhan", "JOB-4", "Rejected", "2026-10-20", "Campus", "Fresher", "—", 300000, 2],
   ["Tara Verma", "JOB-1", "Hired", "2026-10-05", "Referral", "2 years", "Infosys", 1020000, 4],
+  ["Meera Nair", "JOB-1", "Interview", "2026-11-25", "Referral", "4 years", "Infosys", 1800000, 4, "2026-12-09 10:00 AM"],
+  ["Arjun Mehta", "JOB-3", "Interview", "2026-11-28", "LinkedIn", "5 years", "Paytm", 1600000, 5, "2026-12-10 02:00 PM"],
+  ["Devika Rao", "JOB-2", "Interview", "2026-11-29", "Careers page", "4 years", "Myntra", 1900000, 4, "2026-12-11 11:30 AM"],
+  ["Kunal Shah", "JOB-1", "Interview", "2026-11-30", "Agency", "6 years", "Atlassian", 2600000, 5, "2026-12-12 03:00 PM"],
 ];
 const STAGE_ORDER: Stage[] = ["Applied", "Screening", "Interview", "Offer", "Hired"];
 const CANDIDATES: Candidate[] = CANDIDATE_ROWS.map(([name, jobId, stage, appliedOn, source, experience, currentCompany, expectedCtc, rating, interview], i) => {
@@ -262,10 +367,12 @@ export function seed(): OrgData {
     company: {
       name: "Acme Technologies", legalName: "Acme Technologies Pvt. Ltd.", industry: "Software & IT Services",
       size: "51–200 employees", website: "www.acmetech.in", email: "hello@acmetech.in", phone: "+91 80 4567 1200",
+      supportPhone: "",
       address: "4th Floor, Prestige Tech Park, Outer Ring Road, Bengaluru, Karnataka 560103",
       gstin: "29ABCDE1234F1Z5", pan: "ABCDE1234F", founded: "2019",
     },
-    admin: { name: "Ananya Rao", email: "admin@acmetech.in", phone: "+91 98450 12345", title: "Co-founder & CEO" },
+    admin: { name: "Ananya Rao", email: "admin@acmetech.in", personalEmail: "", phone: "+91 98450 12345", title: "Founder & CEO", role: "Founder" },
+    coFounders: [],
     locations: [
       { name: "Bengaluru HQ", address: "Prestige Tech Park, Outer Ring Road", employees: 13, primary: true },
       { name: "Mumbai", address: "One BKC, Bandra Kurla Complex", employees: 7, primary: false },
@@ -277,11 +384,15 @@ export function seed(): OrgData {
       { id: "INV-2026-010", date: "2026-10-01", amount: 4776, status: "Paid" },
       { id: "INV-2026-009", date: "2026-09-01", amount: 4577, status: "Paid" },
       { id: "INV-2026-012", date: "2026-12-01", amount: 4776, status: "Due" },
+      { id: "INV-2026-008", date: "2026-08-01", amount: 4577, status: "Paid" },
+      { id: "INV-2026-007", date: "2026-07-01", amount: 4577, status: "Paid" },
     ],
     employees,
     departments: DEPARTMENTS,
     admins: [
       { id: "ADM-1", name: "Meera Iyer", email: "meera.iyer@acmetech.in", role: "HR Admin", department: "Human Resources", status: "Active", lastActive: "Today, 10:42 AM" },
+      { id: "ADM-9", name: "Kavita Rao", email: "kavita.rao@acmetech.in", role: "HR Admin", department: "Human Resources", status: "Active", lastActive: "Today, 09:30 AM" },
+      { id: "ADM-10", name: "Riya Kapoor", email: "riya.kapoor@acmetech.in", role: "HR Admin", department: "Human Resources", status: "Active", lastActive: "Yesterday" },
       { id: "ADM-2", name: "Sanya Malhotra", email: "sanya.malhotra@acmetech.in", role: "HR Manager", department: "Human Resources", status: "Active", lastActive: "Today, 09:15 AM" },
       { id: "ADM-3", name: "Rahul Sharma", email: "rahul.sharma@acmetech.in", role: "Manager", department: "Engineering", status: "Active", lastActive: "Yesterday" },
       { id: "ADM-4", name: "Priya Verma", email: "priya.verma@acmetech.in", role: "Manager", department: "Sales", status: "Active", lastActive: "Today, 11:05 AM" },
@@ -289,6 +400,10 @@ export function seed(): OrgData {
       { id: "ADM-6", name: "Amit Singh", email: "amit.singh@acmetech.in", role: "Finance Admin", department: "Finance", status: "Active", lastActive: "Today, 08:50 AM" },
       { id: "ADM-7", name: "Sneha Kapoor", email: "sneha.kapoor@acmetech.in", role: "Manager", department: "Design", status: "Invited", lastActive: "—" },
       { id: "ADM-8", name: "Karan Mehta", email: "karan.mehta@acmetech.in", role: "Manager", department: "Operations", status: "Invited", lastActive: "—" },
+    ],
+    tasks: [
+      { id: "TASK-1", taskId: "ORG-201", title: "Review December leave calendar", description: "Reconcile pending requests and share the coverage plan with department managers.", assignedTo: "ADM-1", assignedBy: "Ananya Rao", dueDate: "2026-12-08", priority: "High", status: "In Progress", createdAt: "2026-11-29" },
+      { id: "TASK-2", taskId: "ORG-202", title: "Audit new-joiner documentation", description: "Check outstanding employee documents and report any missing items.", assignedTo: "ADM-2", assignedBy: "Ananya Rao", dueDate: "2026-12-12", priority: "Medium", status: "Not Started", createdAt: "2026-12-01" },
     ],
     leaves: [
       { id: "LV-1", employeeId: idOf("Joel Menon"), type: "Earned Leave", from: "2026-12-20", to: "2026-12-24", days: 5, reason: "Family function in Kochi", appliedOn: "2026-11-25", status: "Pending" },
@@ -303,6 +418,16 @@ export function seed(): OrgData {
       { id: "LV-10", employeeId: idOf("Kabir Khanna"), type: "Sick Leave", from: "2026-10-27", to: "2026-10-28", days: 2, reason: "Migraine", appliedOn: "2026-10-27", status: "Approved" },
       { id: "LV-11", employeeId: idOf("Saanvi Sharma"), type: "Casual Leave", from: "2026-10-09", to: "2026-10-10", days: 2, reason: "Festival travel", appliedOn: "2026-10-01", status: "Approved" },
       { id: "LV-12", employeeId: idOf("Aditya Reddy"), type: "Earned Leave", from: "2026-09-21", to: "2026-09-25", days: 5, reason: "Vacation", appliedOn: "2026-09-01", status: "Approved" },
+      { id: "LV-13", employeeId: "ADM-1", type: "Casual Leave", from: "2026-12-18", to: "2026-12-18", days: 1, reason: "Personal appointment", appliedOn: "2026-12-01", status: "Pending" },
+      { id: "LV-14", employeeId: "ADM-2", type: "Earned Leave", from: "2026-11-24", to: "2026-11-25", days: 2, reason: "Family travel", appliedOn: "2026-11-10", status: "Approved" },
+      { id: "LV-15", employeeId: "ADM-2", type: "Sick Leave", from: "2026-12-09", to: "2026-12-10", days: 2, reason: "Follow-up treatment", appliedOn: "2026-12-02", status: "Pending", dayType: "Full Day", approvingAuthority: "Organization Admin", attachments: ["medical-certificate.pdf"] },
+      { id: "LV-16", employeeId: "ADM-1", type: "Casual Leave", from: "2026-12-15", to: "2026-12-15", days: 1, reason: "Personal appointment", appliedOn: "2026-12-03", status: "Pending", dayType: "First Half", approvingAuthority: "Organization Admin" },
+      { id: "LV-17", employeeId: "ADM-2", type: "Earned Leave", from: "2026-12-22", to: "2026-12-24", days: 3, reason: "Year-end family visit", appliedOn: "2026-12-04", status: "Pending", dayType: "Full Day", approvingAuthority: "Organization Admin" },
+      { id: "LV-18", employeeId: "ADM-1", type: "Sick Leave", from: "2026-12-08", to: "2026-12-08", days: 1, reason: "Recovery and rest", appliedOn: "2026-12-05", status: "Pending", dayType: "Full Day", approvingAuthority: "Organization Admin" },
+      { id: "LV-19", employeeId: "ADM-2", type: "Casual Leave", from: "2026-12-16", to: "2026-12-16", days: 1, reason: "Family commitment", appliedOn: "2026-12-05", status: "Pending", dayType: "Second Half", approvingAuthority: "Organization Admin" },
+      { id: "LV-20", employeeId: "ADM-1", type: "Earned Leave", from: "2026-12-26", to: "2026-12-29", days: 4, reason: "Holiday travel", appliedOn: "2026-12-06", status: "Pending", dayType: "Full Day", approvingAuthority: "Organization Admin" },
+      { id: "LV-21", employeeId: "ADM-3", type: "Casual Leave", from: "2026-12-19", to: "2026-12-19", days: 1, reason: "Personal appointment", appliedOn: "2026-12-07", status: "Pending", dayType: "First Half", approvingAuthority: "Organization Admin" },
+      { id: "LV-22", employeeId: "ADM-4", type: "Earned Leave", from: "2027-01-04", to: "2027-01-05", days: 2, reason: "Family visit", appliedOn: "2026-12-07", status: "Pending", dayType: "Full Day", approvingAuthority: "Organization Admin" },
     ],
     regularizations: [
       { id: "RG-1", employeeId: idOf("Joel Menon"), date: "2026-11-28", requested: "09:30 AM – 06:40 PM", reason: "Forgot to check in", status: "Pending" },
@@ -339,10 +464,28 @@ export function seed(): OrgData {
     })),
     announcements: [
       { id: "AN-1", title: "Year-end appraisal timeline", body: "Self reviews close on 15 December. Managers submit ratings by 22 December; calibration runs the week after.", category: "Policy", audience: "All employees", date: "2026-12-01", author: "Ananya Rao", pinned: true, status: "Published" },
-      { id: "AN-2", title: "Annual company offsite — Coorg", body: "Our annual offsite is on 16–17 January. Travel and stay are covered; RSVP on the form shared by HR.", category: "Event", audience: "All employees", date: "2026-11-26", author: "Meera Iyer", pinned: false, status: "Published" },
+      { id: "AN-2", title: "Annual company offsite — Coorg", body: "Our annual offsite is on 16–17 January. Travel and stay are covered; RSVP on the form shared by HR.", category: "Event", audience: "All employees", date: "2026-11-26", eventDate: "2027-01-16", author: "Meera Iyer", pinned: false, status: "Published" },
+      { id: "AN-6", title: "January company town hall", body: "Join the leadership team for the quarterly company update and Q&A.", category: "Event", audience: "All employees", date: "2026-12-02", eventDate: "2027-01-08", author: "Ananya Rao", pinned: false, status: "Published" },
+      { id: "AN-7", title: "Wellness afternoon", body: "Take part in a guided wellness session and team activities at the Bengaluru office.", category: "Event", audience: "All employees", date: "2026-12-02", eventDate: "2027-01-22", author: "Sanya Malhotra", pinned: false, status: "Published" },
+      { id: "AN-8", title: "Engineering hackathon", body: "Teams will build and demo small improvements to our internal tools.", category: "Event", audience: "Engineering", date: "2026-12-02", eventDate: "2027-02-05", author: "Rahul Sharma", pinned: false, status: "Published" },
       { id: "AN-3", title: "December payroll schedule", body: "December salaries will be credited on 31 December. Submit reimbursements by 24 December.", category: "Payroll", audience: "All employees", date: "2026-11-24", author: "Amit Singh", pinned: false, status: "Published" },
       { id: "AN-4", title: "New hybrid work policy", body: "From January, teams work from office Tuesday to Thursday. Details in the policy document.", category: "Policy", audience: "All employees", date: "2026-12-10", author: "Ananya Rao", pinned: false, status: "Scheduled" },
       { id: "AN-5", title: "Holiday calendar 2027", body: "Draft of next year's holiday calendar for review.", category: "Company", audience: "HR & Managers", date: "2026-12-02", author: "Meera Iyer", pinned: false, status: "Draft" },
+      { id: "AN-9", title: "Year-end finance close", body: "Complete outstanding reconciliations and submit final expense reports before the year-end close.", category: "Payroll", audience: "Finance team", date: "2026-12-11", time: "10:00", priority: "High", views: 0, author: "Amit Singh", pinned: false, status: "Scheduled" },
+      { id: "AN-10", title: "January HR onboarding briefing", body: "HR and managers will review the January onboarding plan and new-joiner schedule.", category: "Company", audience: "HR & Managers", date: "2026-12-15", time: "09:30", priority: "Medium", views: 0, author: "Meera Iyer", pinned: false, status: "Scheduled" },
+      { id: "AN-11", title: "New-year policies overview", body: "A summary of policy updates taking effect in January will be shared with all teams.", category: "Policy", audience: "All employees", date: "2026-12-18", time: "10:00", priority: "High", views: 0, author: "Ananya Rao", pinned: false, status: "Scheduled" },
+      { id: "AN-12", title: "Quarterly planning kickoff", body: "Department leads will align on priorities and delivery plans for the first quarter.", category: "Company", audience: "Managers", date: "2027-01-05", time: "11:00", priority: "Medium", views: 0, author: "Ananya Rao", pinned: false, status: "Scheduled" },
+      { id: "AN-13", title: "Remote work FAQ", body: "Draft answers to common questions about the updated hybrid work policy.", category: "Policy", audience: "All employees", date: "2026-12-12", priority: "High", views: 0, author: "Ananya Rao", pinned: false, status: "Draft" },
+      { id: "AN-14", title: "Learning and development week", body: "A draft schedule of workshops and learning sessions for the new year.", category: "Event", audience: "All employees", date: "2026-12-16", priority: "Low", views: 0, author: "Meera Iyer", pinned: false, status: "Draft" },
+      { id: "AN-15", title: "Benefits enrollment reminder", body: "Draft reminder with the enrollment window, provider information, and support contacts.", category: "Payroll", audience: "HR & Managers", date: "2026-12-19", priority: "Medium", views: 0, author: "Amit Singh", pinned: false, status: "Draft" },
+    ],
+    events: [
+      { id: "EV-001", title: "January company town hall", description: "Quarterly company update and leadership Q&A.", date: "2027-01-08", startTime: "10:00", endTime: "12:00", location: "Bengaluru HQ", audience: "All employees", status: "Scheduled", createdAt: "2026-12-02T09:00:00.000Z" },
+      { id: "EV-002", title: "Annual company offsite — Coorg", description: "Annual team offsite; travel and stay are covered.", date: "2027-01-16", startTime: "09:00", endTime: "18:00", location: "Coorg", audience: "All employees", status: "Scheduled", createdAt: "2026-11-26T09:00:00.000Z" },
+      { id: "EV-003", title: "Wellness afternoon", description: "Guided wellness session and team activities.", date: "2027-01-22", startTime: "14:00", endTime: "16:00", location: "Bengaluru HQ", audience: "All employees", status: "Scheduled", createdAt: "2026-12-02T09:00:00.000Z" },
+      { id: "EV-004", title: "Engineering hackathon", description: "Teams will build and demo improvements to internal tools.", date: "2027-02-05", startTime: "09:00", endTime: "17:00", location: "Bengaluru HQ", audience: "Engineering", status: "Scheduled", createdAt: "2026-12-02T09:00:00.000Z" },
+      { id: "EV-005", title: "November company town hall", description: "Company updates and open Q&A with the leadership team.", date: "2026-11-18", startTime: "11:00", endTime: "12:30", location: "Online", audience: "All employees", status: "Completed", createdAt: "2026-11-01T09:00:00.000Z" },
+      { id: "EV-006", title: "Diwali celebration", description: "Team celebration with snacks and cultural activities.", date: "2026-11-05", startTime: "16:00", endTime: "19:00", location: "Bengaluru HQ", audience: "All employees", status: "Completed", createdAt: "2026-10-20T09:00:00.000Z" },
     ],
     roles: [
       { name: "Organization Admin", description: "Full access to everything in the organization", system: true, active: true, access: [...MODULES] },
@@ -387,7 +530,7 @@ export function seed(): OrgData {
       { name: "Tally", description: "Export payroll journals to accounting", connected: false },
     ],
     preferences: { language: "English", timeZone: "IST (GMT+5:30)", dateFormat: "DD MMM, YYYY", currency: "INR (₹)", workWeek: "Monday – Friday" },
-    security: { twoFactor: false, sessionTimeout: "8 hours", passwordPolicy: "Strong (10+ chars, mixed)", loginAlerts: true, sso: true },
+    security: { twoFactor: false, sessionTimeout: "8 hours", passwordPolicy: "Strong (10+ chars, mixed)", loginAlerts: true },
     notifications: { email: true, push: true, leave: true, payroll: true, joiners: true, weekly: false },
   };
 }

@@ -4,20 +4,13 @@ import { ATTENDANCE_TIMEZONE, SHIFT_START_MINUTES } from '@hrms/shared'
 import attendanceApi, {
   attendanceErrorMessage,
   isAttendanceStorageUnavailable,
-  type AttendancePersonRole,
   type AttendanceRecord,
+  type AttendanceDirectoryPerson,
 } from '../../../lib/attendanceApi'
 import { readLocalAttendanceRecords } from '../../../lib/localAttendanceStorage'
 import { INITIAL_EMPLOYEES, INITIAL_MANAGERS } from '../directoryData'
 
-type DirectoryPerson = {
-  employeeCode: string
-  name: string
-  department: string
-  role: AttendancePersonRole
-}
-
-const directoryPeople: DirectoryPerson[] = [
+const defaultDirectoryPeople: AttendanceDirectoryPerson[] = [
   ...INITIAL_EMPLOYEES.map((person) => ({
     employeeCode: person.employeeCode,
     name: person.name,
@@ -32,17 +25,24 @@ const directoryPeople: DirectoryPerson[] = [
   })),
 ]
 
-const directoryByKey = new Map(
-  directoryPeople.map((person) => [`${person.role}:${person.employeeCode}`, person]),
-)
-
 const dateKey = (year: number, month: number, day: number) =>
   `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 
-const readAllLocalRecords = () =>
-  directoryPeople.flatMap((person) =>
+const readAllLocalRecords = (people: AttendanceDirectoryPerson[]) =>
+  people.flatMap((person) =>
     Object.values(readLocalAttendanceRecords(person.employeeCode, person.role)),
   )
+
+const recordIdentity = (record: AttendanceRecord) =>
+  `${record.personRole}:${record.employeeCode}:${record.date}`
+
+const mergeRecords = (...groups: AttendanceRecord[][]) => {
+  const records = new Map<string, AttendanceRecord>()
+  for (const group of groups) {
+    for (const record of group) records.set(recordIdentity(record), record)
+  }
+  return Array.from(records.values())
+}
 
 const hasOvertime = (record: AttendanceRecord) =>
   record.manualOvertime ?? record.overtimeMinutes > 0
@@ -81,13 +81,31 @@ const getLateMinutes = (value: string | null) => {
   return Math.max(0, hour * 60 + minute - SHIFT_START_MINUTES)
 }
 
-const LateArrivals: React.FC = () => {
+type LateArrivalsProps = {
+  people?: AttendanceDirectoryPerson[]
+  initialRecords?: AttendanceRecord[]
+  localOnly?: boolean
+  initialDate?: string
+}
+
+const LateArrivals: React.FC<LateArrivalsProps> = ({
+  people: providedPeople,
+  initialRecords = [],
+  localOnly = false,
+  initialDate,
+}) => {
+  const directoryPeople = providedPeople ?? defaultDirectoryPeople
+  const directoryByKey = new Map(
+    directoryPeople.map((person) => [`${person.role}:${person.employeeCode}`, person]),
+  )
   const today = new Date()
+  const parsedInitialDate = initialDate ? new Date(`${initialDate}T00:00:00`) : today
+  const startingDate = Number.isNaN(parsedInitialDate.getTime()) ? today : parsedInitialDate
   const [currentMonth, setCurrentMonth] = React.useState(
-    () => new Date(today.getFullYear(), today.getMonth(), 1),
+    () => new Date(startingDate.getFullYear(), startingDate.getMonth(), 1),
   )
   const [selectedDate, setSelectedDate] = React.useState(() =>
-    dateKey(today.getFullYear(), today.getMonth(), today.getDate()),
+    dateKey(startingDate.getFullYear(), startingDate.getMonth(), startingDate.getDate()),
   )
   const [records, setRecords] = React.useState<AttendanceRecord[]>([])
   const [loading, setLoading] = React.useState(false)
@@ -121,7 +139,15 @@ const LateArrivals: React.FC = () => {
     const loadRecords = async () => {
       setLoading(true)
       setLoadError('')
+      const seededRecords = initialRecords.filter((record) => record.date.startsWith(`${monthKey}-`))
       try {
+        if (localOnly) {
+          const localRecords = readAllLocalRecords(directoryPeople).filter((record) =>
+            record.date.startsWith(`${monthKey}-`),
+          )
+          if (active) setRecords(mergeRecords(seededRecords, localRecords))
+          return
+        }
         const response = await attendanceApi.get<{ data: { records: AttendanceRecord[] } }>(
           '/attendance/admin/records',
           { params: { month: monthKey } },
@@ -129,30 +155,21 @@ const LateArrivals: React.FC = () => {
         let localRecords: AttendanceRecord[] = []
         let localReadError = ''
         try {
-          localRecords = readAllLocalRecords()
+          localRecords = readAllLocalRecords(directoryPeople)
         } catch (storageError: unknown) {
           localReadError =
             storageError instanceof Error
               ? storageError.message
               : 'Could not read locally saved attendance.'
         }
-        const recordsByIdentity = new Map<string, AttendanceRecord>()
-        for (const record of localRecords) {
-          if (record.date.startsWith(`${monthKey}-`)) {
-            recordsByIdentity.set(
-              `${record.personRole}:${record.employeeCode}:${record.date}`,
-              record,
-            )
-          }
-        }
-        for (const record of response.data.data.records) {
-          recordsByIdentity.set(
-            `${record.personRole}:${record.employeeCode}:${record.date}`,
-            record,
-          )
-        }
         if (active) {
-          setRecords(Array.from(recordsByIdentity.values()))
+          setRecords(
+            mergeRecords(
+              seededRecords,
+              localRecords.filter((record) => record.date.startsWith(`${monthKey}-`)),
+              response.data.data.records,
+            ),
+          )
           setLoadError(localReadError)
         }
       } catch (requestError: unknown) {
@@ -160,11 +177,14 @@ const LateArrivals: React.FC = () => {
         if (isAttendanceStorageUnavailable(requestError)) {
           try {
             setRecords(
-              readAllLocalRecords().filter((record) => record.date.startsWith(`${monthKey}-`)),
+              mergeRecords(
+                seededRecords,
+                readAllLocalRecords(directoryPeople).filter((record) => record.date.startsWith(`${monthKey}-`)),
+              ),
             )
             setLoadError('')
           } catch (storageError: unknown) {
-            setRecords([])
+            setRecords(seededRecords)
             setLoadError(
               storageError instanceof Error
                 ? storageError.message
@@ -172,7 +192,7 @@ const LateArrivals: React.FC = () => {
             )
           }
         } else {
-          setRecords([])
+          setRecords(seededRecords)
           setLoadError(attendanceErrorMessage(requestError, 'Could not load attendance records.'))
         }
       } finally {
@@ -181,10 +201,13 @@ const LateArrivals: React.FC = () => {
     }
 
     void loadRecords()
+    const refreshRecords = () => void loadRecords()
+    window.addEventListener('attendance-records-updated', refreshRecords)
     return () => {
       active = false
+      window.removeEventListener('attendance-records-updated', refreshRecords)
     }
-  }, [monthKey])
+  }, [directoryPeople, initialRecords, localOnly, monthKey])
 
   const selectedRecords = records.filter((record) => record.date === selectedDate)
   const lateRecords = selectedRecords.filter((record) => record.status === 'late')
@@ -326,7 +349,7 @@ const LateArrivals: React.FC = () => {
                           </p>
                           <p className="mt-1 truncate text-xs text-slate-500">
                             {person.department} ·{' '}
-                            {person.role === 'manager' ? 'Manager' : 'Employee'}
+                            {person.role === 'manager' ? 'Manager' : person.role === 'hr_admin' ? 'HR Admin' : 'Employee'}
                           </p>
                         </div>
 
@@ -385,7 +408,7 @@ const LateArrivals: React.FC = () => {
                           {person.name}
                         </p>
                         <p className="mt-0.5 truncate text-xs text-slate-500">
-                          {person.department} · {person.role === 'manager' ? 'Manager' : 'Employee'}
+                          {person.department} · {person.role === 'manager' ? 'Manager' : person.role === 'hr_admin' ? 'HR Admin' : 'Employee'}
                         </p>
                       </div>
                       <span className="shrink-0 text-sm font-semibold text-amber-700">

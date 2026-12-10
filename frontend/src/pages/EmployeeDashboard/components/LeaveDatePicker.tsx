@@ -16,7 +16,6 @@ type CalendarPosition = {
   top: number;
   left: number;
   width: number;
-  maxHeight: number;
 };
 
 const parseDate = (value: string) => {
@@ -30,21 +29,27 @@ const toDateValue = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 type LeaveDatePickerProps = {
+  id?: string;
+  min?: string;
   value: string;
   onChange: (value: string) => void;
   label: string;
   triggerClassName?: string;
   placeholder?: string;
   clearable?: boolean;
+  calendarAlign?: "start" | "center";
 };
 
 const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
+  id,
+  min,
   value,
   onChange,
   label,
   triggerClassName = "",
   placeholder = "Select date",
   clearable = false,
+  calendarAlign = "start",
 }) => {
   const [open, setOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(() => parseDate(value));
@@ -55,7 +60,6 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
     top: 8,
     left: 8,
     width: CALENDAR_WIDTH,
-    maxHeight: CALENDAR_HEIGHT,
   });
   const selectedDate = value ? parseDate(value) : null;
   const year = visibleMonth.getFullYear();
@@ -78,19 +82,19 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
       const roomBelow = Math.max(0, window.innerHeight - rect.bottom - 16);
       const openBelow =
         roomBelow >= CALENDAR_HEIGHT || roomBelow >= roomAbove;
-      const maxHeight = Math.min(
-        CALENDAR_HEIGHT,
-        Math.max(roomAbove, roomBelow),
-      );
-      const top = openBelow
+      const preferredTop = openBelow
         ? rect.bottom + 8
-        : Math.max(8, rect.top - maxHeight - 8);
+        : rect.top - CALENDAR_HEIGHT - 8;
+      const maxTop = Math.max(8, window.innerHeight - CALENDAR_HEIGHT - 8);
+      const top = Math.max(8, Math.min(preferredTop, maxTop));
+      const preferredLeft =
+        calendarAlign === "center" ? rect.left + (rect.width - width) / 2 : rect.left;
       const left = Math.max(
         8,
-        Math.min(rect.left, window.innerWidth - width - 8),
+        Math.min(preferredLeft, window.innerWidth - width - 8),
       );
 
-      setCalendarPosition({ top, left, width, maxHeight });
+      setCalendarPosition({ top, left, width });
     };
 
     updatePosition();
@@ -104,19 +108,22 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
       }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setOpen(false);
+      }
     };
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
-    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("mousedown", closeOnOutsideClick, true);
     document.addEventListener("keydown", closeOnEscape);
     return () => {
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
-      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("mousedown", closeOnOutsideClick, true);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [open]);
+  }, [calendarAlign, open]);
 
   const displayedValue = selectedDate
     ? selectedDate.toLocaleDateString("en-US", {
@@ -131,11 +138,12 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
       <button
         ref={triggerRef}
         type="button"
+        id={id}
         aria-label={`${label}: ${displayedValue}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
-          if (!open) setVisibleMonth(parseDate(value));
+          if (!open) setVisibleMonth(parseDate(value || min || ""));
           setOpen((current) => !current);
         }}
         className={`flex w-full items-center gap-3 rounded-xl border border-blue-100 bg-white px-4 py-3 text-left text-sm font-semibold text-[#14226B] shadow-sm outline-none transition hover:border-blue-200 focus:border-[#1D5BFF] focus:ring-4 focus:ring-blue-100 ${clearable && value ? "!w-auto min-w-0 flex-1" : ""} ${triggerClassName}`}
@@ -166,9 +174,8 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
               top: calendarPosition.top,
               left: calendarPosition.left,
               width: calendarPosition.width,
-              maxHeight: calendarPosition.maxHeight,
             }}
-            className="z-[9999] overflow-y-auto rounded-xl border border-blue-200 bg-white p-3 shadow-[0_20px_50px_rgba(20,34,107,0.28)] ring-1 ring-blue-100"
+            className="z-[9999] overflow-hidden rounded-xl border border-blue-200 bg-white p-3 shadow-[0_20px_50px_rgba(20,34,107,0.28)] ring-1 ring-blue-100"
           >
           <div className="flex items-center justify-between">
             <button
@@ -203,12 +210,15 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
                 day === selectedDate.getDate() &&
                 month === selectedDate.getMonth() &&
                 year === selectedDate.getFullYear();
+              const dateValue = day ? toDateValue(new Date(year, month, day)) : "";
+              const isBeforeMin = Boolean(day && min && dateValue < min);
 
               return (
                 <span key={index} className="flex h-9 items-center justify-center">
                   {day ? (
                     <button
                       type="button"
+                      disabled={isBeforeMin}
                       aria-label={new Date(year, month, day).toLocaleDateString("en-US", {
                         month: "long",
                         day: "numeric",
@@ -220,9 +230,11 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
                         setOpen(false);
                       }}
                       className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition ${
-                        isSelected
-                          ? "employee-primary-action"
-                          : "text-[#14226B] hover:bg-blue-50"
+                        isBeforeMin
+                          ? "cursor-not-allowed text-slate-300"
+                          : isSelected
+                            ? "employee-primary-action"
+                            : "text-[#14226B] hover:bg-blue-50"
                       }`}
                     >
                       {day}

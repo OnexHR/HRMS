@@ -3,6 +3,7 @@ import EmployeeStats from './EmployeeStats'
 import EmployeeDirectory from './EmployeeDirectory'
 import DepartmentWiseEmployees from './DepartmentWiseEmployees'
 import AddEmployeeModal from './AddEmployeeModal'
+import StatCardPanel from '../../../components/StatCardPanel'
 
 const EmployeeManagement: React.FC = () => {
   const [isAddEmployeeOpen, setIsAddEmployeeOpen] = useState(false)
@@ -39,9 +40,9 @@ const EmployeeManagement: React.FC = () => {
           </button>
         </div>
 
-        <section className="mb-6">
+        <StatCardPanel className="mb-6">
           <EmployeeStats />
-        </section>
+        </StatCardPanel>
 
         <section className="mb-6">
           <EmployeeDirectory />

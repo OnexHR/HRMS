@@ -1,8 +1,10 @@
 import React from "react";
-import { Bell, CalendarDays, Search, UserRound } from "lucide-react";
+import { Bell, CalendarDays, Search, ShieldCheck, UserRound } from "lucide-react";
 import { useEmployeeAuth } from "../../../contexts/EmployeeAuthContext";
 import { getProfileImageUrl } from "../../../utils/getImageUrl";
-import type { AttendanceToday } from "../../../types/Employee";
+import employeeApi from "../../../lib/employeeApi";
+import { profileDisplayName, profileId, readSessionIdentity } from "../../../lib/sessionIdentity";
+import type { AttendanceToday, EmployeeUser } from "../../../types/Employee";
 import useAttendanceNotifications from "../../../hooks/useAttendanceNotifications";
 
 // Resolves the R2 key to a signed URL whenever the signed-in employee changes,
@@ -24,24 +26,6 @@ const useProfileImage = (imageUrl?: string) => {
   }, [imageUrl]);
 
   return imageUrl ? src : "";
-};
-
-const EMPLOYEE_ATTENDANCE_KEY = "employee_attendance_status";
-const EMPLOYEE_ATTENDANCE_EVENT = "employee-attendance-status-change";
-
-const getStoredAttendanceStatus = (): string => {
-  if (typeof window === "undefined") return "offline";
-  return localStorage.getItem(EMPLOYEE_ATTENDANCE_KEY) ?? "offline";
-};
-
-// The API answers with present/on_break/leave/absent, while the locally stored
-// hint uses online/offline. checkIn/checkOut is the reliable signal either way,
-// because the record keeps status "present" after a checkout, so the status
-// string on its own would still read as present.
-const labelFor = (status: string | null | undefined, checkedIn: boolean) => {
-  if (status === "on_break") return "On Break";
-  if (status === "leave") return "On Leave";
-  return checkedIn ? "Online" : "Offline";
 };
 
 // Pill + dot colours for the status chip on the greeting banner.
@@ -91,7 +75,7 @@ const Header: React.FC<{
   hideBanner = false,
 }) => {
   const { employee } = useEmployeeAuth();
-  const [liveStatus, setLiveStatus] = React.useState<string>(getStoredAttendanceStatus());
+  const [fetchedEmployee, setFetchedEmployee] = React.useState<EmployeeUser | null>(null);
   const [notificationsOpen, setNotificationsOpen] = React.useState(false);
   const notificationsRef = React.useRef<HTMLDivElement>(null);
   const {
@@ -100,6 +84,22 @@ const Header: React.FC<{
     error: notificationError,
     markAllRead,
   } = useAttendanceNotifications();
+
+  React.useEffect(() => {
+    let active = true;
+    employeeApi
+      .get<{ employee?: EmployeeUser }>("/me")
+      .then(({ data }) => {
+        if (!data?.employee) throw new Error("The signed-in profile response did not include a user.");
+        if (active) setFetchedEmployee(data.employee);
+      })
+      .catch((error: unknown) => {
+        console.error("Could not load the signed-in employee header profile.", error);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   React.useEffect(() => {
     if (notificationsOpen && unreadCount > 0) void markAllRead();
@@ -122,30 +122,14 @@ const Header: React.FC<{
     };
   }, []);
 
-  // Check in/out broadcasts a change so a header rendered on a page with no
-  // attendance data of its own still updates straight away.
-  React.useEffect(() => {
-    const syncStatus = () => {
-      setLiveStatus(getStoredAttendanceStatus());
-    };
-
-    window.addEventListener(EMPLOYEE_ATTENDANCE_EVENT, syncStatus);
-
-    return () => {
-      window.removeEventListener(EMPLOYEE_ATTENDANCE_EVENT, syncStatus);
-    };
-  }, []);
-
   const today = attendanceToday;
 
-  const employeeName =
-    employee && (employee.firstName || employee.lastName)
-      ? `${employee.firstName ?? ""} ${employee.lastName ?? ""}`.trim()
-      : employee?.email?.split("@")[0]?.replace(/[._-]/g, " ") || "Employee User";
-  const employeeId = employee?.employeeCode ?? employee?._id ?? "EMP";
-
-  const profileImage = useProfileImage(employee?.profile?.imageUrl);
-  const initials = `${employee?.firstName?.[0] ?? ""}${employee?.lastName?.[0] ?? ""}`.toUpperCase();
+  const sessionIdentity = readSessionIdentity();
+  const accountProfile = fetchedEmployee ?? employee;
+  const employeeName = profileDisplayName(accountProfile, sessionIdentity, "Employee");
+  const employeeId = profileId(accountProfile, sessionIdentity);
+  const profileImage = useProfileImage(accountProfile?.profile?.imageUrl);
+  const initials = `${accountProfile?.firstName?.[0] ?? ""}${accountProfile?.lastName?.[0] ?? ""}`.toUpperCase();
   const avatarNode = profileImage ? (
     <img src={profileImage} alt={employeeName} className="h-full w-full object-cover" />
   ) : (
@@ -164,11 +148,8 @@ const Header: React.FC<{
     year: "numeric",
   }).format(new Date());
 
-  // Freshly fetched attendance is authoritative; the stored hint is only a
-  // fallback for pages that mount the header without it.
-  const checkedIn = today ? Boolean(today.checkIn && !today.checkOut) : liveStatus === "online";
-
-  const attendanceLabel = labelFor(today?.status ?? liveStatus, checkedIn);
+  const checkedIn = Boolean(today?.checkIn && !today?.checkOut);
+  const attendanceLabel = checkedIn ? "Online" : "Offline";
   const chip = chipFor(attendanceLabel);
 
   return (
@@ -180,7 +161,7 @@ const Header: React.FC<{
             role="search"
             autoComplete="off"
             onSubmit={(event) => event.preventDefault()}
-            className="flex h-12 w-full max-w-[460px] flex-1 items-center gap-3 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.14)]"
+            className="flex h-12 w-full max-w-[460px] flex-1 items-center gap-3 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.14)] transition focus-within:border-[#1D5BFF] focus-within:ring-4 focus-within:ring-blue-100"
           >
             <Search size={20} className="shrink-0 text-[#1D4ED8]" />
             <input
@@ -254,13 +235,17 @@ const Header: React.FC<{
               <span className="text-sm font-semibold text-[#14226B]">{formattedDate}</span>
             </div>
 
-            <div className="flex h-12 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-2.5 shadow-[0_8px_24px_rgba(37,70,170,0.14)]">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF]">
+            <div className="flex h-14 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-2.5 shadow-[0_8px_24px_rgba(37,70,170,0.14)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF]">
                 {avatarNode}
               </div>
               <div className="max-w-36 min-w-0 leading-tight">
                 <p className="truncate text-sm font-bold text-[#14226B]">{employeeName}</p>
-                <p className="mt-0.5 truncate text-[11px] font-medium text-[#52658F]">ID: {employeeId}</p>
+                <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-[#52658F]">
+                  <ShieldCheck size={12} className="shrink-0 text-[#1D5BFF]" />
+                  <span className="truncate">ID: {employeeId}</span>
+                  <span className="sr-only">Verified</span>
+                </p>
               </div>
             </div>
           </div>

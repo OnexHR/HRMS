@@ -12,6 +12,8 @@ import EmployeeSalaryPage from "./pages/EmployeeDashboard/Sections/EmployeeSalar
 import EmployeeTeam from "./pages/EmployeeDashboard/Sections/EmployeeTeam";
 import ManagerDashboard from "./pages/ManagerDashboard/ManagerDashboard";
 import AdminDashboard from "./pages/HR-Admin/AdminDashboard/AdminDashboard";
+import EventBannerOverlay from "./components/EventBannerOverlay";
+import AppToastViewport from "./components/AppToastViewport";
 
 // Organization Dashboard (organization super admin) — front-end only, loaded on demand.
 const OrgDashboard = lazy(() => import("./pages/OrgDashboard/OrgDashboard"));
@@ -57,6 +59,8 @@ function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <EventBannerOverlay />
+      <AppToastViewport />
       <Routes>
         <Route path="/" element={<Landingpage />} />
         <Route path="/employee" element={<RequireSignIn><EmployeeDashboard /></RequireSignIn>} />

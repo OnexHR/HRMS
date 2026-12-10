@@ -1,8 +1,10 @@
 import React, { useEffect, useState, type FormEvent } from 'react'
 import { CalendarDays, Plus, X } from 'lucide-react'
+import LeaveDatePicker from '../EmployeeDashboard/components/LeaveDatePicker'
 import AllHolidays from '../EmployeeDashboard/components/AllHolidays'
 import HolidayNotice from '../EmployeeDashboard/components/HolidayNotice'
 import UpcomingHoliday from '../EmployeeDashboard/components/UpComingHoliday'
+import ConfirmationModal from '../../components/ConfirmationModal'
 import { formatWithWeekday, type Holiday } from '../../lib/holidayUtils'
 import {
   DEMO_HOLIDAYS,
@@ -33,6 +35,7 @@ const AdminHolidays: React.FC = () => {
   const [holidays, setHolidays] = useState<Holiday[]>(initialState.holidays)
   const [formOpen, setFormOpen] = useState(false)
   const [editingHoliday, setEditingHoliday] = useState<Holiday | null>(null)
+  const [holidayToConfirm, setHolidayToConfirm] = useState<Holiday | null>(null)
   const [form, setForm] = useState<HolidayForm>(EMPTY_FORM)
   const [error, setError] = useState<string | null>(initialState.error)
 
@@ -128,15 +131,12 @@ const AdminHolidays: React.FC = () => {
   }
 
   const toggleCancellation = (holiday: Holiday) => {
-    const action = holiday.cancelled ? 'restore' : 'cancel'
-    if (
-      !window.confirm(
-        `${action === 'cancel' ? 'Cancel' : 'Restore'} ${holiday.name} on ${formatWithWeekday(holiday.date)}?`,
-      )
-    ) {
-      return
-    }
+    setHolidayToConfirm(holiday)
+  }
 
+  const confirmCancellation = () => {
+    if (!holidayToConfirm) return
+    const holiday = holidayToConfirm
     const updatedAt = new Date().toISOString()
     const next = holidays.map((item) =>
       item.id === holiday.id
@@ -148,7 +148,7 @@ const AdminHolidays: React.FC = () => {
           }
         : item,
     )
-    persist(next)
+    if (persist(next)) setHolidayToConfirm(null)
   }
 
   return (
@@ -191,6 +191,20 @@ const AdminHolidays: React.FC = () => {
       <UpcomingHoliday holidays={holidays} />
       <HolidayNotice holidays={holidays} />
       <AllHolidays holidays={holidays} onEdit={openEditForm} onCancel={toggleCancellation} />
+      {holidayToConfirm && (
+        <ConfirmationModal
+          eyebrow="Holiday confirmation"
+          subtitle={`${holidayToConfirm.cancelled ? 'Restore holiday' : 'Cancel holiday'} · ${formatWithWeekday(holidayToConfirm.date)}`}
+          message={holidayToConfirm.cancelled
+            ? <>Restore “{holidayToConfirm.name}” to the holiday calendar?</>
+            : <>Cancel “{holidayToConfirm.name}”? This will mark it as cancelled in the holiday calendar.</>}
+          confirmLabel={holidayToConfirm.cancelled ? 'Restore holiday' : 'Cancel holiday'}
+          icon={CalendarDays}
+          danger={!holidayToConfirm.cancelled}
+          onCancel={() => setHolidayToConfirm(null)}
+          onConfirm={confirmCancellation}
+        />
+      )}
 
       {formOpen && (
         <div
@@ -203,28 +217,36 @@ const AdminHolidays: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="holiday-form-title"
-            className="max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-blue-100 bg-white p-6 shadow-2xl"
+            className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/80 bg-white shadow-[0_28px_90px_-24px_rgba(15,23,42,0.6)]"
           >
-            <div className="mb-5 flex items-start justify-between gap-4">
-              <div>
-                <h2 id="holiday-form-title" className="text-xl font-extrabold text-[#14226B]">
+            <header className="flex shrink-0 items-start justify-between gap-4 bg-gradient-to-r from-[#0B1F4D] via-[#123A85] to-[#1D5BFF] px-5 py-5 text-white sm:px-7">
+              <div className="flex min-w-0 items-center gap-4">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10">
+                  <CalendarDays size={22} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">
+                    Holiday calendar
+                  </p>
+                  <h2 id="holiday-form-title" className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">
                   {editingHoliday ? 'Edit holiday' : 'Add a holiday'}
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Changes will also appear on the employee holiday page.
-                </p>
+                  </h2>
+                  <p className="mt-1 text-sm font-medium text-blue-100">
+                    Changes will also appear on the employee holiday page.
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 aria-label="Close holiday form"
                 onClick={closeForm}
-                className="rounded-lg p-2 text-slate-500 transition hover:bg-blue-50 hover:text-[#1D4ED8]"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10 text-white transition hover:bg-white/20"
               >
                 <X size={20} />
               </button>
-            </div>
+            </header>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="min-h-0 space-y-4 overflow-y-auto bg-[#F5F7FF] p-4 sm:p-6">
               <label className="block text-sm font-semibold text-[#14226B]">
                 Holiday name
                 <input
@@ -242,15 +264,13 @@ const AdminHolidays: React.FC = () => {
 
               <label className="block text-sm font-semibold text-[#14226B]">
                 Date
-                <input
-                  required
-                  type="date"
-                  value={form.date}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, date: event.target.value }))
-                  }
-                  className="mt-2 h-11 w-full rounded-xl border border-blue-200 bg-white px-3 text-sm font-normal text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                />
+                <div className="mt-2">
+                  <LeaveDatePicker
+                    value={form.date}
+                    onChange={(date) => setForm((current) => ({ ...current, date }))}
+                    label="Holiday date"
+                  />
+                </div>
               </label>
 
               <label className="block text-sm font-semibold text-[#14226B]">
@@ -262,22 +282,22 @@ const AdminHolidays: React.FC = () => {
                   onChange={(event) =>
                     setForm((current) => ({ ...current, description: event.target.value }))
                   }
-                  className="mt-2 w-full resize-y rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm font-normal text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  className="mt-2 w-full resize-none rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm font-normal text-slate-700 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                   placeholder="Optional details for employees"
                 />
               </label>
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="flex justify-end gap-3 border-t border-[#EAF0F8] pt-4">
                 <button
                   type="button"
                   onClick={closeForm}
-                  className="rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-blue-50"
+                  className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
                 >
                   Close
                 </button>
                 <button
                   type="submit"
-                  className="employee-primary-action rounded-xl px-5 py-2.5 text-sm font-bold"
+                  className="rounded-lg bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-200 transition hover:brightness-110"
                 >
                   {editingHoliday ? 'Save changes' : 'Add holiday'}
                 </button>

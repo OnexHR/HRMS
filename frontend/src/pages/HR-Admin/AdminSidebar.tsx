@@ -5,6 +5,7 @@ import {
   CalendarCheck,
   CalendarDays,
   CalendarPlus,
+  ClipboardPlus,
   CircleHelp,
   HeartHandshake,
   LayoutDashboard,
@@ -15,6 +16,7 @@ import {
   ShieldCheck,
   UserRoundCheck,
   UserRoundCog,
+  UserRound,
   Users,
   Wallet,
   WalletCards,
@@ -26,6 +28,7 @@ import logo from '../../assets/OnexHRLogo.png'
 const menuItems = [
   { name: 'Overview', icon: LayoutDashboard, path: '/admin', end: true },
   { name: 'Worklist', icon: ListChecks, path: '/admin/worklist' },
+  { name: 'Assign Task', icon: ClipboardPlus, path: '/admin/assign-task' },
   { name: 'Employee Management', icon: Users, path: '/admin/employees' },
   { name: 'Manager Management', icon: UserRoundCog, path: '/admin/managers' },
   { name: 'Recruitment & Hiring', icon: BriefcaseBusiness, path: '/admin/recruitment' },
@@ -40,6 +43,7 @@ const menuItems = [
   { name: 'My Salary', icon: WalletCards, path: '/admin/salary' },
   { name: 'Leave Request', icon: CalendarPlus, path: '/admin/leave-request' },
   { name: 'Help & Support', icon: CircleHelp, path: '/admin/help-support' },
+  { name: 'Profile', icon: UserRound, path: '/admin/profile' },
   { name: 'Settings', icon: Settings, path: '/admin/settings' },
 ]
 

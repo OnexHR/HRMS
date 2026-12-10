@@ -5,6 +5,7 @@ import attendanceApi, {
   isAttendanceStorageUnavailable,
   type AttendanceRecord,
   type AttendanceStatus,
+  type AttendanceDirectoryPerson,
 } from '../../../lib/attendanceApi'
 import {
   readLocalAttendanceRecords,
@@ -13,17 +14,14 @@ import {
 import StyledSelect from '../../EmployeeDashboard/components/StyledSelect'
 import { INITIAL_EMPLOYEES, INITIAL_MANAGERS } from '../directoryData'
 
-type AttendancePerson = {
-  employeeCode: string
-  name: string
-  department: string
-  image: string
-  role: 'employee' | 'manager'
-}
+type AttendancePerson = AttendanceDirectoryPerson
 type CalendarDay = { day: number; inMonth: boolean }
 type DisplayStatus = AttendanceStatus | 'none'
 
-const people: AttendancePerson[] = [
+const personRoleLabel = (role: AttendancePerson['role']) =>
+  role === 'manager' ? 'Manager' : role === 'hr_admin' ? 'HR Admin' : 'Employee'
+
+const defaultPeople: AttendancePerson[] = [
   ...INITIAL_MANAGERS.map((person) => ({
     employeeCode: person.employeeCode,
     name: person.name,
@@ -181,15 +179,21 @@ const PersonRow: React.FC<{
         : 'border-transparent hover:border-blue-100 hover:bg-white'
     }`}
   >
-    <img
-      src={person.image}
-      alt=""
-      className="h-10 w-10 shrink-0 rounded-full border-2 border-blue-100 object-cover"
-    />
+    {person.image ? (
+      <img
+        src={person.image}
+        alt=""
+        className="h-10 w-10 shrink-0 rounded-full border-2 border-blue-100 object-cover"
+      />
+    ) : (
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-blue-100 bg-white text-xs font-bold text-blue-700">
+        {person.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('')}
+      </span>
+    )}
     <span className="min-w-0 flex-1">
       <span className="block truncate text-sm font-semibold text-[#14226B]">{person.name}</span>
       <span className="mt-0.5 block truncate text-[11px] text-slate-500">
-        {person.role === 'manager' ? 'Manager' : person.department} · {person.employeeCode}
+        {person.role === 'manager' || person.role === 'hr_admin' ? personRoleLabel(person.role) : person.department} · {person.employeeCode}
       </span>
     </span>
     {selected ? (
@@ -198,16 +202,31 @@ const PersonRow: React.FC<{
       </span>
     ) : (
       <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500 group-hover:bg-blue-50 group-hover:text-blue-700">
-        {person.role === 'manager' ? 'Manager' : 'Employee'}
+        {personRoleLabel(person.role)}
       </span>
     )}
   </button>
 )
 
-const ManualAttendancePanel: React.FC = () => {
+type ManualAttendancePanelProps = {
+  people?: AttendancePerson[]
+  initialRecords?: AttendanceRecord[]
+  localOnly?: boolean
+  initialDate?: string
+}
+
+const ManualAttendancePanel: React.FC<ManualAttendancePanelProps> = ({
+  people: providedPeople,
+  initialRecords = [],
+  localOnly = false,
+  initialDate,
+}) => {
+  const people = providedPeople ?? defaultPeople
   const [selectedPerson, setSelectedPerson] = React.useState<AttendancePerson>()
   const [search, setSearch] = React.useState('')
-  const [currentDate, setCurrentDate] = React.useState(() => new Date())
+  const parsedInitialDate = initialDate ? new Date(`${initialDate}T00:00:00`) : new Date()
+  const startingDate = Number.isNaN(parsedInitialDate.getTime()) ? new Date() : parsedInitialDate
+  const [currentDate, setCurrentDate] = React.useState(() => startingDate)
   const [selectedDate, setSelectedDate] = React.useState('')
   const [records, setRecords] = React.useState<Record<string, AttendanceRecord>>({})
   const [status, setStatus] = React.useState<ManualAttendanceSelection>('')
@@ -279,8 +298,27 @@ const ManualAttendancePanel: React.FC = () => {
     let active = true
     const refresh = async () => {
       setLoading(true)
+      const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`
+      const seededRecords = Object.fromEntries(
+        initialRecords
+          .filter(
+            (record) =>
+              record.employeeCode === employeeCode &&
+              record.personRole === personRole &&
+              record.date.startsWith(`${monthKey}-`),
+          )
+          .map((record) => [record.date, record]),
+      )
+      const readLocalRecords = () => ({
+        ...seededRecords,
+        ...readLocalAttendanceRecords(employeeCode, personRole),
+      })
       try {
-        const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`
+        if (localOnly || personRole === 'hr_admin') {
+          setRecords(readLocalRecords())
+          setLoadError('')
+          return
+        }
         const response = await attendanceApi.get<{ data: { records: AttendanceRecord[] } }>(
           '/attendance/admin/records',
           { params: { month: monthKey, employeeCode, personRole } },
@@ -291,7 +329,7 @@ const ManualAttendancePanel: React.FC = () => {
         let localRecords: Record<string, AttendanceRecord> = {}
         let localReadError = ''
         try {
-          localRecords = readLocalAttendanceRecords(employeeCode, personRole)
+          localRecords = readLocalRecords()
         } catch (storageError: unknown) {
           localReadError =
             storageError instanceof Error
@@ -299,17 +337,17 @@ const ManualAttendancePanel: React.FC = () => {
               : 'Could not read locally saved attendance.'
         }
         if (active) {
-          setRecords(localReadError ? serverRecords : { ...localRecords, ...serverRecords })
+          setRecords(localReadError ? { ...seededRecords, ...serverRecords } : { ...localRecords, ...serverRecords })
           setLoadError(localReadError)
         }
       } catch (requestError: unknown) {
         if (active) {
           if (isAttendanceStorageUnavailable(requestError)) {
             try {
-              setRecords(readLocalAttendanceRecords(employeeCode, personRole))
+              setRecords(readLocalRecords())
               setLoadError('')
             } catch (storageError: unknown) {
-              setRecords({})
+              setRecords(seededRecords)
               setLoadError(
                 storageError instanceof Error
                   ? storageError.message
@@ -317,7 +355,7 @@ const ManualAttendancePanel: React.FC = () => {
               )
             }
           } else {
-            setRecords({})
+            setRecords(seededRecords)
             setLoadError(
               attendanceErrorMessage(requestError, "Could not load this person's attendance."),
             )
@@ -335,12 +373,12 @@ const ManualAttendancePanel: React.FC = () => {
       window.clearInterval(intervalId)
       window.removeEventListener('focus', refresh)
     }
-  }, [employeeCode, month, personRole, year])
+  }, [employeeCode, initialRecords, localOnly, month, personRole, year])
 
   const selectPerson = (person: AttendancePerson) => {
     setSelectedPerson(person)
     setSelectedDate('')
-    setCurrentDate(new Date())
+    setCurrentDate(startingDate)
     setRecords({})
     setStatus('')
     setSaveError('')
@@ -374,6 +412,45 @@ const ManualAttendancePanel: React.FC = () => {
     setSaving(true)
     setSaveError('')
     setSavedMessage('')
+    const localRecord: AttendanceRecord = {
+      _id: `local-${selectedPerson.role}-${selectedPerson.employeeCode}-${selectedDate}`,
+      employeeCode: selectedPerson.employeeCode,
+      personRole: selectedPerson.role,
+      date: selectedDate,
+      status: selectedStatusOption.status,
+      checkIn: null,
+      checkOut: null,
+      breakMinutes: 0,
+      workingMinutes: 0,
+      overtimeMinutes: 0,
+      manualOverride: true,
+      manualOvertime: selectedStatusOption.overtime,
+      manualUpdatedAt: new Date().toISOString(),
+    }
+    const saveLocally = () => {
+      writeLocalAttendanceRecord(localRecord)
+      setRecords((current) => ({ ...current, [localRecord.date]: localRecord }))
+      setSavedMessage('Saved locally.')
+      window.dispatchEvent(
+        new CustomEvent('attendance-records-updated', {
+          detail: { employeeCode: localRecord.employeeCode, personRole: localRecord.personRole },
+        }),
+      )
+    }
+    if (localOnly || selectedPerson.role === 'hr_admin') {
+      try {
+        saveLocally()
+      } catch (storageError: unknown) {
+        setSaveError(
+          storageError instanceof Error
+            ? storageError.message
+            : 'Could not save attendance in this browser.',
+        )
+      } finally {
+        setSaving(false)
+      }
+      return
+    }
     try {
       const response = await attendanceApi.post<{ data: { record: AttendanceRecord } }>(
         '/attendance/admin/manual',
@@ -395,25 +472,8 @@ const ManualAttendancePanel: React.FC = () => {
       )
     } catch (requestError: unknown) {
       if (isAttendanceStorageUnavailable(requestError)) {
-        const localRecord: AttendanceRecord = {
-          _id: `local-${selectedPerson.role}-${selectedPerson.employeeCode}-${selectedDate}`,
-          employeeCode: selectedPerson.employeeCode,
-          personRole: selectedPerson.role,
-          date: selectedDate,
-          status: selectedStatusOption.status,
-          checkIn: null,
-          checkOut: null,
-          breakMinutes: 0,
-          workingMinutes: 0,
-          overtimeMinutes: 0,
-          manualOverride: true,
-          manualOvertime: selectedStatusOption.overtime,
-          manualUpdatedAt: new Date().toISOString(),
-        }
         try {
-          writeLocalAttendanceRecord(localRecord)
-          setRecords((current) => ({ ...current, [localRecord.date]: localRecord }))
-          setSavedMessage('Saved locally.')
+          saveLocally()
         } catch (storageError: unknown) {
           setSaveError(
             storageError instanceof Error
@@ -436,7 +496,7 @@ const ManualAttendancePanel: React.FC = () => {
         <div>
           <h2 className="text-lg font-bold text-slate-900">Manual Attendance</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Choose a manager or employee, select a date, and update their attendance.
+            Choose an employee, manager, or HR Admin, select a date, and update their attendance.
           </p>
         </div>
       </div>
@@ -450,7 +510,7 @@ const ManualAttendancePanel: React.FC = () => {
                   <UsersRound className="h-6 w-6 shrink-0 text-blue-600" />
                   <div className="min-w-0">
                     <h3 className="text-lg font-bold text-slate-900">Select a Person</h3>
-                    <p className="mt-1 text-xs text-slate-500">Managers and employees</p>
+                    <p className="mt-1 text-xs text-slate-500">Employees, managers, and HR Admins</p>
                   </div>
                 </div>
                 <span className="rounded-full bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
@@ -464,7 +524,7 @@ const ManualAttendancePanel: React.FC = () => {
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search name or employee ID..."
-                  aria-label="Search managers and employees"
+                  aria-label="Search employees, managers, and HR Admins"
                   className="h-10 w-full rounded-lg border border-blue-100 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-50"
                 />
               </label>
@@ -483,7 +543,7 @@ const ManualAttendancePanel: React.FC = () => {
               ))}
               {filteredPeople.length === 0 && (
                 <p className="rounded-xl border border-dashed border-slate-200 px-3 py-8 text-center text-xs text-slate-500">
-                  No employees or managers match your search.
+                  No people match your search.
                 </p>
               )}
             </div>
@@ -493,7 +553,7 @@ const ManualAttendancePanel: React.FC = () => {
             <section className="min-w-0 rounded-xl border border-blue-100 bg-white p-4 sm:p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  {selectedPerson ? (
+                  {selectedPerson?.image ? (
                     <img
                       src={selectedPerson.image}
                       alt=""
@@ -510,7 +570,7 @@ const ManualAttendancePanel: React.FC = () => {
                     </h3>
                     <p className="truncate text-xs text-slate-500">
                       {selectedPerson
-                        ? `${selectedPerson.name} · ${selectedPerson.role} · ${selectedPerson.employeeCode}`
+                        ? `${selectedPerson.name} · ${personRoleLabel(selectedPerson.role)} · ${selectedPerson.employeeCode}`
                         : 'Select a person to load their attendance'}
                     </p>
                   </div>
@@ -703,6 +763,6 @@ const ManualAttendancePanel: React.FC = () => {
   )
 }
 
-const AttendanceRecords: React.FC = () => <ManualAttendancePanel />
+const AttendanceRecords: React.FC<ManualAttendancePanelProps> = (props) => <ManualAttendancePanel {...props} />
 
 export default AttendanceRecords

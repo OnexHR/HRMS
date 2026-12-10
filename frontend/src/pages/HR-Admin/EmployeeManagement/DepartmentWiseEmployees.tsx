@@ -39,18 +39,28 @@ const DepartmentWiseEmployees: React.FC = () => {
 
       <div className="flex flex-col items-center gap-8 md:flex-row md:justify-around">
         <div
-          className="relative flex h-52 w-52 shrink-0 items-center justify-center rounded-full"
+          className="group relative flex h-52 w-52 shrink-0 items-center justify-center rounded-full"
           style={{ background: chartBackground }}
+          role="img"
+          aria-label={`Department-wise employee distribution, ${totalEmployees} employees total`}
         >
           <div className="flex h-32 w-32 flex-col items-center justify-center rounded-full bg-white">
             <span className="text-3xl font-bold text-blue-950">{totalEmployees}</span>
             <span className="text-sm text-gray-500">Total Employees</span>
           </div>
+          <span className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-[#10284A] px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+            {totalEmployees} employees · {departments.length} departments
+          </span>
         </div>
 
         <div className="w-full space-y-4">
           {departments.map((department) => (
-            <div key={department.name} className="space-y-2">
+            <div
+              key={department.name}
+              className="group relative space-y-2 rounded-sm focus-visible:outline-none"
+              tabIndex={0}
+              aria-label={`${department.name}: ${department.employees} employees (${Math.round((department.employees / totalEmployees) * 100)}%)`}
+            >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2">
                   <span
@@ -76,7 +86,7 @@ const DepartmentWiseEmployees: React.FC = () => {
                 aria-valuemin={0}
                 aria-valuemax={largestDepartmentSize}
                 aria-valuenow={department.employees}
-                className="h-2 overflow-hidden rounded-full bg-slate-100"
+                className="h-2 cursor-help overflow-hidden rounded-full bg-slate-100"
               >
                 <div
                   className="h-full rounded-full transition-[width] duration-500"
@@ -86,6 +96,9 @@ const DepartmentWiseEmployees: React.FC = () => {
                   }}
                 />
               </div>
+              <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#10284A] px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                {department.name}: {department.employees} employees · {Math.round((department.employees / totalEmployees) * 100)}%
+              </span>
             </div>
           ))}
         </div>

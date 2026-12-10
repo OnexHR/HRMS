@@ -1,14 +1,17 @@
 
 import React, { useState } from "react";
 import { ShieldCheck, Lock, Clock, ShieldAlert } from "lucide-react";
+import ConfirmationModal from "../../../components/ConfirmationModal";
 import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 
 const SecuritySettings: React.FC = () => {
+  const [noticeOpen, setNoticeOpen] = useState(false);
   const [sessionTimeout, setSessionTimeout] = useState("8 Hours");
   const [passwordPolicy, setPasswordPolicy] = useState("Strong (Min 8 chars, mix)");
   const [loginLimit, setLoginLimit] = useState("5 Attempts");
 
   return (
+    <>
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -25,7 +28,7 @@ const SecuritySettings: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => alert("Security logs are not connected yet.")}
+          onClick={() => setNoticeOpen(true)}
           className="rounded-lg border border-blue-200 px-3 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50"
         >
           Security Logs
@@ -91,6 +94,20 @@ const SecuritySettings: React.FC = () => {
         </div>
       </div>
     </div>
+    {noticeOpen && (
+      <ConfirmationModal
+        eyebrow="Security settings"
+        title="Information"
+        message="Security logs are not connected yet."
+        confirmLabel="OK"
+        icon={ShieldCheck}
+        danger={false}
+        showCancel={false}
+        onCancel={() => setNoticeOpen(false)}
+        onConfirm={() => setNoticeOpen(false)}
+      />
+    )}
+    </>
   );
 };
 

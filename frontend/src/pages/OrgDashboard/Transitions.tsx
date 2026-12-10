@@ -7,7 +7,7 @@
 import React from "react";
 import { CalendarDays, Check, CheckCircle2, Circle, ListChecks, LogOut, PartyPopper, UserMinus, UserPlus } from "lucide-react";
 import { Avatar, Pill, PrimaryButton } from "../ManagerDashboard/ui";
-import { Modal, ModalButtons, SelectField, TextField } from "./Layout";
+import { Modal, ModalButtons, OrgStatCard, SelectField, TextField } from "./Layout";
 import { TODAY, daysBetween, fmtDate, makeSteps, newId } from "./data";
 import type { Step, Transition } from "./data";
 import { useOrg } from "./store";
@@ -66,18 +66,28 @@ export default function Transitions() {
   };
 
   return (
-    <div className="mt-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Show" className="flex flex-wrap gap-1 rounded-xl bg-[#F3F6FC] p-1">
+    <div className="space-y-6">
+      <section className="rounded-2xl border border-[#DCE6F7] bg-white p-4 shadow-[0_4px_16px_rgba(30,64,120,.06)] sm:p-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <OrgStatCard label="Active Joinings" value={all.filter((t) => t.kind === "Joining" && !isDone(t)).length} icon={UserPlus} tone="green" />
+          <OrgStatCard label="Pending Exits" value={all.filter((t) => t.kind === "Exit" && !isDone(t)).length} icon={UserMinus} tone="orange" />
+          <OrgStatCard label="Completed" value={all.filter(isDone).length} icon={CheckCircle2} tone="blue" />
+          <OrgStatCard label="Total Processes" value={all.length} icon={ListChecks} tone="purple" />
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-[#DCE6F7] bg-white p-4 shadow-[0_4px_16px_rgba(30,64,120,.06)] sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label="Show" className="flex flex-wrap gap-1 rounded-xl bg-gradient-to-r from-[#EDF3FF] to-[#F6F8FD] p-1">
           {([["all", "All"], ["Joining", "Joining"], ["Exit", "Exits"], ["completed", "Completed"]] as const).map(([v, label]) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`rounded-lg px-3.5 py-1.5 text-[12px] font-bold transition ${view === v ? "bg-white text-[#1F63E8] shadow-sm" : "text-[#4B5F7D] hover:text-[#10284A]"}`}>
-              {label} <span className="ml-0.5 text-[#8795AA]">{count(v)}</span>
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`rounded-lg px-3.5 py-1.5 text-[12px] font-bold transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D5BFF] focus-visible:ring-offset-2 ${view === v ? "bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] text-white" : "bg-gradient-to-r from-white via-[#F8FBFF] to-[#E8F0FF] text-[#4B5F7D] hover:-translate-y-0.5 hover:shadow-sm"}`}>
+              {label} <span className={`ml-0.5 ${view === v ? "text-white/75" : "text-[#8795AA]"}`}>{count(v)}</span>
             </button>
           ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <PrimaryButton outline onClick={() => setStartingExit(true)}><UserMinus size={15} /> Start Exit</PrimaryButton>
-          <PrimaryButton onClick={() => setStartingJoin(true)}><UserPlus size={15} /> Start Onboarding</PrimaryButton>
+          <PrimaryButton gradient outline onClick={() => setStartingExit(true)}><UserMinus size={15} /> Start Exit</PrimaryButton>
+          <PrimaryButton gradient onClick={() => setStartingJoin(true)}><UserPlus size={15} /> Start Onboarding</PrimaryButton>
         </div>
       </div>
 
@@ -120,6 +130,7 @@ export default function Transitions() {
         </p>
       )}
       <p className="mt-3 flex items-center gap-1.5 text-[11px] text-[#8795AA]"><UserPlus size={12} />Use Start Onboarding for someone who has accepted an offer; adding an employee also starts their checklist.</p>
+      </section>
 
       {startingExit && <StartExit onClose={() => setStartingExit(false)} />}
       {startingJoin && <StartOnboarding onClose={() => setStartingJoin(false)} />}
@@ -143,8 +154,8 @@ function Checklist({ t, onToggle, onCompleteAll, onClose }: { t: Transition; onT
       onClose={onClose}
       wide
       footer={complete
-        ? <><p className={`mr-auto flex items-center gap-2 text-[13px] font-bold ${joining ? "text-[#169A5F]" : "text-[#C2650F]"}`}>{joining ? <PartyPopper size={16} /> : <LogOut size={16} />}{joining ? "Joining completed" : "Exit completed"}</p><button type="button" onClick={onClose} className="h-10 rounded-lg bg-[#1F63E8] px-5 text-[13px] font-bold text-white hover:bg-[#1850C0]">Done</button></>
-        : <><button type="button" onClick={onClose} className="h-10 rounded-lg border border-[#DCE6F7] px-4 text-[13px] font-bold text-[#40577A] hover:bg-[#F3F6FC]">Close</button><button type="button" onClick={onCompleteAll} className="flex h-10 items-center gap-2 rounded-lg bg-[#1F63E8] px-5 text-[13px] font-bold text-white shadow-[0_4px_12px_rgba(31,99,232,.3)] hover:bg-[#1850C0]"><Check size={15} />Mark as {joining ? "joined" : "exited"}</button></>}
+        ? <><p className={`mr-auto flex items-center gap-2 text-[13px] font-bold ${joining ? "text-[#169A5F]" : "text-[#C2650F]"}`}>{joining ? <PartyPopper size={16} /> : <LogOut size={16} />}{joining ? "Joining completed" : "Exit completed"}</p><button type="button" onClick={onClose} className="h-10 rounded-lg bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-5 text-[13px] font-bold text-white transition hover:brightness-110">Done</button></>
+        : <><button type="button" onClick={onClose} className="h-10 rounded-lg border border-[#C7D8FF] bg-gradient-to-r from-[#F8FBFF] to-[#E6EEFF] px-4 text-[13px] font-bold text-[#2459A6] transition hover:brightness-105">Close</button><button type="button" onClick={onCompleteAll} className="flex h-10 items-center gap-2 rounded-lg bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-5 text-[13px] font-bold text-white transition hover:brightness-110"><Check size={15} />Mark as {joining ? "joined" : "exited"}</button></>}
     >
       <div className="flex items-center gap-3">
         <Avatar name={t.name} size={48} />

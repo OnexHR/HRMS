@@ -7,9 +7,11 @@ import {
   Trash2,
   RefreshCw,
 } from "lucide-react";
+import ConfirmationModal from "../../../components/ConfirmationModal";
 import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 
 const DataManagement: React.FC = () => {
+  const [notice, setNotice] = useState<string | null>(null);
   const [autoBackup, setAutoBackup] = useState(true);
   const [backupFrequency, setBackupFrequency] = useState("Weekly");
   const [lastBackup] = useState("23 Nov 2026, 10:30 AM");
@@ -35,6 +37,7 @@ const DataManagement: React.FC = () => {
   };
 
   return (
+    <>
     <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-5 flex items-center gap-3">
         <Database className="h-7 w-7 text-blue-600" />
@@ -118,7 +121,7 @@ const DataManagement: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => alert("Data import is not connected yet.")}
+            onClick={() => setNotice("Data import is not connected yet.")}
             className="flex items-center gap-3 rounded-lg border border-slate-300 p-5 text-left transition hover:bg-slate-50"
           >
             <Upload className="text-blue-600" size={22} />
@@ -148,9 +151,7 @@ const DataManagement: React.FC = () => {
 
           <button
             type="button"
-            onClick={() =>
-              alert("Data cleanup is not connected to the database.")
-            }
+            onClick={() => setNotice("Data cleanup is not connected to the database.")}
             className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
           >
             Manage
@@ -158,6 +159,20 @@ const DataManagement: React.FC = () => {
         </div>
       </div>
     </div>
+    {notice && (
+      <ConfirmationModal
+        eyebrow="Data management"
+        title="Information"
+        message={notice}
+        confirmLabel="OK"
+        icon={Database}
+        danger={false}
+        showCancel={false}
+        onCancel={() => setNotice(null)}
+        onConfirm={() => setNotice(null)}
+      />
+    )}
+    </>
   );
 };
 

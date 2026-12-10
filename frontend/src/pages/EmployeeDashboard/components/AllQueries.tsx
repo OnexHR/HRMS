@@ -266,7 +266,7 @@ const AllQueries: React.FC<AllQueriesProps> = ({
 
       {/* Search */}
       <div className="mt-4 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
-        <div className="flex items-center gap-3 rounded-full border border-blue-200 bg-white px-5 py-3 shadow-sm">
+        <div className="flex items-center gap-3 rounded-full border border-blue-200 bg-white px-5 py-3 shadow-sm transition focus-within:border-[#1D5BFF] focus-within:ring-4 focus-within:ring-blue-100">
           <Search size={17} className="shrink-0 text-gray-400" />
           <input
             type="text"

@@ -1,6 +1,7 @@
 import React from 'react'
 import { Activity, Building2, HeartHandshake, Star } from 'lucide-react'
 import AdminStatCard from '../AdminStatCard'
+import StatCardPanel from '../../../components/StatCardPanel'
 import { employeeFeedbackData } from './EmployeeFeedback'
 import { highestParticipation } from './EngagementByDepartment'
 import { monthlyEngagementData } from './EngagementTrends'
@@ -39,7 +40,7 @@ const stats = [
 
 const EngagementStats: React.FC = () => {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
+    <StatCardPanel className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
       {stats.map((stat) => {
         const Icon = stat.icon
 
@@ -53,7 +54,7 @@ const EngagementStats: React.FC = () => {
           />
         )
       })}
-    </div>
+    </StatCardPanel>
   )
 }
 

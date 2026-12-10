@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Mail, Phone, PhoneCall, X } from "lucide-react";
 
 export type DirectoryProfile = {
-  type: "employee" | "manager";
+  type: "employee" | "manager" | "admin";
   employeeCode: string;
   name: string;
   email: string;
@@ -67,6 +67,7 @@ const ProfileDetailsModal: React.FC<ProfileDetailsModalProps> = ({
   }, []);
 
   const isManager = profile.type === "manager";
+  const isAdmin = profile.type === "admin";
   const stats = isManager
     ? [
         { label: "Employee ID", value: profile.employeeCode },
@@ -74,7 +75,14 @@ const ProfileDetailsModal: React.FC<ProfileDetailsModalProps> = ({
         { label: "Start Date", value: formatDate(profile.joinDate) },
         { label: "End Date", value: formatDate(profile.endDate) },
       ]
-    : [
+    : isAdmin
+      ? [
+          { label: "HR Admin ID", value: profile.employeeCode },
+          { label: "Join Date", value: formatDate(profile.joinDate) },
+          { label: "Department", value: profile.department },
+          { label: "End Date", value: formatDate(profile.endDate) },
+        ]
+      : [
         { label: "Employee ID", value: profile.employeeCode },
         { label: "Join Date", value: formatDate(profile.joinDate) },
         { label: "Department", value: profile.department },
@@ -90,11 +98,11 @@ const ProfileDetailsModal: React.FC<ProfileDetailsModalProps> = ({
     ? profile.skills.join(", ")
     : profile.skills;
   const details = [
-    { label: "Role", value: isManager ? "Manager" : "Employee" },
+    { label: "Role", value: isAdmin ? "HR Admin" : isManager ? "Manager" : "Employee" },
     { label: "Date of birth", value: formatDate(profile.dateOfBirth) },
     { label: "Gender", value: profile.gender || "—" },
     {
-      label: isManager ? "Reporting HR/Admin" : "Reporting manager",
+      label: isAdmin ? "Reporting to" : isManager ? "Reporting HR/Admin" : "Reporting manager",
       value: profile.reportingTo || "—",
     },
     { label: "Address", value: profile.address || "—" },
@@ -111,26 +119,26 @@ const ProfileDetailsModal: React.FC<ProfileDetailsModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="profile-details-title"
-        className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_70px_-20px_rgba(15,23,42,0.55)]"
+        className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/80 bg-white shadow-[0_28px_90px_-24px_rgba(15,23,42,0.6)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <header className="flex shrink-0 items-center justify-between gap-4 border-t-2 border-t-blue-600 border-b border-slate-200 bg-white px-5 py-3.5 sm:px-6">
+        <header className="flex shrink-0 items-center justify-between gap-4 bg-gradient-to-r from-[#0B1F4D] via-[#123A85] to-[#1D5BFF] px-5 py-4 text-white sm:px-7">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-600">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">
               People · Profile
             </p>
             <h2
               id="profile-details-title"
-              className="mt-0.5 text-lg font-bold tracking-tight text-slate-900"
+              className="mt-0.5 text-lg font-extrabold tracking-tight text-white"
             >
-              {isManager ? "Manager Profile" : "Employee Profile"}
+              {isManager ? "Manager Profile" : isAdmin ? "HR Admin Profile" : "Employee Profile"}
             </h2>
           </div>
           <button
             type="button"
             aria-label="Close profile"
             onClick={onClose}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+            className="grid h-9 w-9 place-items-center rounded-xl border border-white/20 bg-white/10 text-white transition hover:bg-white/20"
           >
             <X size={18} />
           </button>
@@ -155,7 +163,9 @@ const ProfileDetailsModal: React.FC<ProfileDetailsModalProps> = ({
                 className={`mt-3 rounded-full px-3 py-1 text-xs font-semibold ${
                   profile.status === "Active"
                     ? "bg-emerald-100 text-emerald-800"
-                    : "bg-orange-100 text-orange-800"
+                    : profile.status === "Suspended"
+                      ? "bg-rose-100 text-rose-800"
+                      : "bg-orange-100 text-orange-800"
                 }`}
               >
                 {profile.status}

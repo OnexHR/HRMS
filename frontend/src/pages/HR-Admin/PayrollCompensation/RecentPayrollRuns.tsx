@@ -80,17 +80,20 @@ const RecentPayrollRuns: React.FC = () => {
         </div>
 
         <div className="announcement-list-frame overflow-hidden rounded-xl">
-          <div className="overflow-x-auto">
-            <div
-              role="table"
+          <div className="payroll-table-scroll payroll-table-scroll--compact" tabIndex={0}>
+            <table
               aria-label="Payroll history"
               className="w-full min-w-[760px] text-sm"
             >
-              <div role="rowgroup" className="bg-blue-100 text-slate-700">
-                <div
-                  role="row"
-                  className="grid h-[52px] grid-cols-[18%_20%_24%_18%_20%] pr-[10px]"
-                >
+              <colgroup>
+                <col className="w-[18%]" />
+                <col className="w-[20%]" />
+                <col className="w-[24%]" />
+                <col className="w-[18%]" />
+                <col className="w-[20%]" />
+              </colgroup>
+              <thead className="sticky top-0 z-10 bg-blue-50 text-xs font-semibold uppercase tracking-wide text-blue-950">
+                <tr>
                   {[
                     "Month",
                     "Payroll date",
@@ -98,53 +101,34 @@ const RecentPayrollRuns: React.FC = () => {
                     "Status",
                     "Actions",
                   ].map((heading) => (
-                    <div
-                      key={heading}
-                      role="columnheader"
-                      className="flex items-center justify-center px-2 text-center font-semibold"
-                    >
+                    <th key={heading} scope="col" className="h-[52px] px-2 text-center">
                       {heading}
-                    </div>
+                    </th>
                   ))}
-                </div>
-              </div>
-
-              <div
-                role="rowgroup"
-                className="payroll-history-scroll bg-white"
-                tabIndex={0}
-              >
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
                 {payrollRuns.map((run) => (
-                  <div
+                  <tr
                     key={run.month}
-                    role="row"
-                    className="grid h-[64px] grid-cols-[18%_20%_24%_18%_20%] border-b border-slate-100 text-center transition-colors last:border-0 hover:bg-blue-50/40"
+                    className="h-16 text-center transition-colors hover:bg-blue-50/40"
                   >
-                    <div
-                      role="cell"
-                      className="flex items-center justify-center whitespace-nowrap px-2 font-semibold text-slate-800"
-                    >
+                    <td className="whitespace-nowrap px-2 font-semibold text-slate-800">
                       {run.month}
-                    </div>
-                    <div
-                      role="cell"
-                      className="flex items-center justify-center whitespace-nowrap px-2 text-slate-600"
-                    >
+                    </td>
+                    <td className="whitespace-nowrap px-2 text-slate-600">
                       {run.date}
-                    </div>
-                    <div
-                      role="cell"
-                      className="flex items-center justify-center whitespace-nowrap px-2 font-semibold text-slate-800"
-                    >
+                    </td>
+                    <td className="whitespace-nowrap px-2 text-center font-semibold text-slate-800">
                       {formatCurrency(run.amount)}
-                    </div>
-                    <div role="cell" className="flex items-center justify-center px-2">
+                    </td>
+                    <td className="px-2 text-center">
                       <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                         {run.status}
                       </span>
-                    </div>
-                    <div role="cell" className="flex items-center justify-center px-2">
+                    </td>
+                    <td className="px-2 text-center">
                       <button
                         type="button"
                         aria-label={`View ${run.month} payroll details`}
@@ -153,11 +137,11 @@ const RecentPayrollRuns: React.FC = () => {
                       >
                         <Eye size={17} />
                       </button>
-                    </div>
-                  </div>
+                    </td>
+                  </tr>
                 ))}
-              </div>
-            </div>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>

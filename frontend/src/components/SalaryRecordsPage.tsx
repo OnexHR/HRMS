@@ -12,6 +12,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import PayrollComplaints from "../pages/HR-Admin/PayrollCompensation/PayrollComplaints";
+import UnifiedStatCard from "./UnifiedStatCard";
+import StatCardPanel from "./StatCardPanel";
 import {
   demoSalaryEmployees,
   type EmployeeSalary,
@@ -292,7 +294,7 @@ const SalaryRecordsPage: React.FC<{ employeeCode?: string }> = ({
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <StatCardPanel className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <SummaryCard
           title="Gross salary"
           value={formatCurrency(latestRecord?.gross ?? 0)}
@@ -328,7 +330,7 @@ const SalaryRecordsPage: React.FC<{ employeeCode?: string }> = ({
           icon={Clock3}
           tone="orange"
         />
-      </div>
+      </StatCardPanel>
 
       {!employee && (
         <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -736,35 +738,13 @@ function SummaryCard({
     },
   };
   return (
-    <div
-      className={`admin-stat-card min-w-0 rounded-2xl border p-3.5 ${styles[tone].card}`}
-      style={{ containerType: "inline-size" }}
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-sm ${styles[tone].icon}`}
-        >
-          <Icon size={18} />
-        </span>
-        <p
-          className="min-w-0 flex-1 break-words font-medium leading-tight text-[#14226B]"
-          style={{ fontSize: "clamp(10px, 5.2cqw, 13px)" }}
-        >
-          {title}
-        </p>
-      </div>
-      <div className="mt-3 flex min-w-0 items-baseline justify-center gap-1.5">
-        <p
-          className="truncate text-center font-extrabold leading-tight text-[#14226B]"
-          style={{ fontSize: "clamp(20px, 10.5cqw, 28px)" }}
-        >
-          {value}
-        </p>
-      </div>
-      <p className="mt-1 truncate text-center text-xs text-slate-600">
-        {detail}
-      </p>
-    </div>
+    <UnifiedStatCard
+      label={title}
+      value={value}
+      icon={<Icon size={18} className={styles[tone].icon} />}
+      tone={styles[tone].card}
+      detail={detail}
+    />
   );
 }
 

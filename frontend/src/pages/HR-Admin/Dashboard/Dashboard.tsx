@@ -9,8 +9,32 @@ import AttendanceOverview from './AttendanceOverview'
 import LeaveSummary from './LeaveSummary'
 import AdminStatCard from '../AdminStatCard'
 import MyAttendance from './MyAttendance'
+import {
+  getHrAdminAttendanceToday,
+  HR_ADMIN_ATTENDANCE_UPDATED_EVENT,
+} from '../../../lib/hrAdminAttendanceStore'
+
+type AttendancePresence = 'online' | 'offline' | 'unavailable'
+
+function readAttendancePresence(): AttendancePresence {
+  try {
+    const today = getHrAdminAttendanceToday()
+    return today.checkIn && !today.checkOut ? 'online' : 'offline'
+  } catch (error) {
+    console.error('Could not load HR Admin attendance presence.', error)
+    return 'unavailable'
+  }
+}
 
 const Dashboard: React.FC = () => {
+  const [attendancePresence, setAttendancePresence] = React.useState(readAttendancePresence)
+
+  React.useEffect(() => {
+    const refreshPresence = () => setAttendancePresence(readAttendancePresence())
+    window.addEventListener(HR_ADMIN_ATTENDANCE_UPDATED_EVENT, refreshPresence)
+    return () => window.removeEventListener(HR_ADMIN_ATTENDANCE_UPDATED_EVENT, refreshPresence)
+  }, [])
+
   const stats = [
     {
       title: 'Total Employees',
@@ -55,9 +79,31 @@ const Dashboard: React.FC = () => {
             Here's your organization overview for this month.
           </p>
         </div>
-        <span className="relative rounded-full border border-blue-300/70 bg-gradient-to-r from-[#3478FF] to-[#173DA8] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow-md ring-1 ring-white/70">
-          HR Administrator
-        </span>
+        <div className="relative flex shrink-0 flex-col items-center gap-2">
+          <span className="rounded-full border border-blue-300/70 bg-gradient-to-r from-[#3478FF] to-[#173DA8] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow-md ring-1 ring-white/70">
+            HR Administrator
+          </span>
+          <span
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ${
+              attendancePresence === 'online'
+                ? 'bg-green-100/80 text-green-700'
+                : attendancePresence === 'offline'
+                  ? 'bg-gray-100 text-gray-600'
+                  : 'bg-amber-50 text-amber-700'
+            }`}
+          >
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                attendancePresence === 'online'
+                  ? 'bg-green-500'
+                  : attendancePresence === 'offline'
+                    ? 'bg-gray-400'
+                    : 'bg-amber-500'
+              }`}
+            />
+            {attendancePresence === 'unavailable' ? 'Attendance unavailable' : attendancePresence === 'online' ? 'Online' : 'Offline'}
+          </span>
+        </div>
       </section>
 
       <MyAttendance />

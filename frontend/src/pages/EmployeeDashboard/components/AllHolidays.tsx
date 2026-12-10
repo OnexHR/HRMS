@@ -5,6 +5,8 @@ import {
   CircleCheck,
   CircleX,
   List,
+  Pencil,
+  RotateCcw,
   Search,
   Star,
 } from "lucide-react";
@@ -50,7 +52,12 @@ const Badge: React.FC<{ state: HolidayState }> = ({ state }) => {
   return null;
 };
 
-const AllHolidays: React.FC<{ holidays: Holiday[]; loading?: boolean }> = ({ holidays, loading }) => {
+const AllHolidays: React.FC<{
+  holidays: Holiday[];
+  loading?: boolean;
+  onEdit?: (holiday: Holiday) => void;
+  onCancel?: (holiday: Holiday) => void;
+}> = ({ holidays, loading, onEdit, onCancel }) => {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [page, setPage] = useState(1);
@@ -146,20 +153,21 @@ const AllHolidays: React.FC<{ holidays: Holiday[]; loading?: boolean }> = ({ hol
               <th className={`${TH} rounded-l-lg`}>Date</th>
               <th className={TH}>Holiday Name</th>
               <th className={TH}>Description</th>
-              <th className={`${TH} rounded-r-lg`}>Status</th>
+              <th className={`${TH} ${onEdit || onCancel ? "" : "rounded-r-lg"}`}>Status</th>
+              {(onEdit || onCancel) && <th className={`${TH} rounded-r-lg`}>Actions</th>}
             </tr>
           </thead>
 
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={4} className="py-8 text-center text-sm text-gray-400">
+                <td colSpan={onEdit || onCancel ? 5 : 4} className="py-8 text-center text-sm text-gray-400">
                   Loading holidays...
                 </td>
               </tr>
             ) : pageRows.length === 0 ? (
               <tr>
-                <td colSpan={4} className="py-8 text-center text-sm text-gray-400">
+                <td colSpan={onEdit || onCancel ? 5 : 4} className="py-8 text-center text-sm text-gray-400">
                   {holidays.length === 0 ? "No holidays yet." : "No holidays match your search."}
                 </td>
               </tr>
@@ -185,6 +193,38 @@ const AllHolidays: React.FC<{ holidays: Holiday[]; loading?: boolean }> = ({ hol
                     <td className="px-5 py-3">
                       <Badge state={state} />
                     </td>
+                    {(onEdit || onCancel) && (
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-2">
+                          {onEdit && (
+                            <button
+                              type="button"
+                              title={`Edit ${holiday.name}`}
+                              aria-label={`Edit ${holiday.name}`}
+                              onClick={() => onEdit(holiday)}
+                              className="grid h-9 w-9 place-items-center rounded-lg border border-blue-200 text-blue-700 transition hover:bg-blue-50"
+                            >
+                              <Pencil size={15} />
+                            </button>
+                          )}
+                          {onCancel && (
+                            <button
+                              type="button"
+                              title={`${cancelled ? "Restore" : "Cancel"} ${holiday.name}`}
+                              aria-label={`${cancelled ? "Restore" : "Cancel"} ${holiday.name}`}
+                              onClick={() => onCancel(holiday)}
+                              className={`grid h-9 w-9 place-items-center rounded-lg border transition ${
+                                cancelled
+                                  ? "border-green-200 text-green-700 hover:bg-green-50"
+                                  : "border-rose-200 text-rose-600 hover:bg-rose-50"
+                              }`}
+                            >
+                              {cancelled ? <RotateCcw size={15} /> : <CircleX size={15} />}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 );
               })

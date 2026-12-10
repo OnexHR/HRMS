@@ -2,9 +2,10 @@ import React from "react";
 import { Check, Search, UsersRound } from "lucide-react";
 import AttendanceCalendar, { type AttendanceCalendarPerson } from "./AttendanceCalendar";
 import { INITIAL_EMPLOYEES, INITIAL_MANAGERS, type Employee, type Manager } from "../directoryData";
+import type { AttendanceDirectoryPerson } from "../../../lib/attendanceApi";
 
 type SelectablePerson = AttendanceCalendarPerson & {
-  image: string;
+  image?: string;
   department: string;
 };
 
@@ -16,8 +17,17 @@ const toSelectablePerson = (person: Employee | Manager): SelectablePerson => ({
   department: person.department,
 });
 
-const managers = INITIAL_MANAGERS.map(toSelectablePerson);
-const employees = INITIAL_EMPLOYEES.map(toSelectablePerson);
+const toDirectoryPerson = (person: AttendanceDirectoryPerson): SelectablePerson => ({
+  ...person,
+  role: person.role === "manager" ? "Manager" : person.role === "hr_admin" ? "HR Admin" : "Employee",
+});
+
+type ManagerAttendanceOverviewProps = {
+  employees?: AttendanceDirectoryPerson[];
+  managers?: AttendanceDirectoryPerson[];
+  hrAdmins?: AttendanceDirectoryPerson[];
+  initialDate?: string;
+};
 
 const PersonButton: React.FC<{
   person: SelectablePerson;
@@ -40,16 +50,24 @@ const PersonButton: React.FC<{
         className="absolute inset-y-0 left-0 w-1 rounded-l-xl bg-gradient-to-b from-[#0B1F4D] to-[#1D5BFF]"
       />
     )}
-    <img
-      src={person.image}
-      alt=""
-      className={`h-9 w-9 shrink-0 rounded-full border-2 object-cover ${
-        selected ? "border-blue-200" : "border-slate-100"
-      }`}
-    />
+    {person.image ? (
+      <img
+        src={person.image}
+        alt=""
+        className={`h-9 w-9 shrink-0 rounded-full border-2 object-cover ${
+          selected ? "border-blue-200" : "border-slate-100"
+        }`}
+      />
+    ) : (
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-blue-100 bg-white text-xs font-bold text-blue-700">
+        {person.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("")}
+      </span>
+    )}
     <span className="min-w-0 flex-1">
       <span className="block truncate text-sm font-semibold leading-5">{person.name}</span>
-      <span className="mt-0.5 block truncate text-[11px] text-slate-500">{person.department}</span>
+      <span className="mt-0.5 block truncate text-[11px] text-slate-500">
+        {person.role} · {person.department}
+      </span>
     </span>
     {selected ? (
       <span className="employee-primary-action flex h-5 w-5 shrink-0 items-center justify-center rounded-full">
@@ -63,55 +81,52 @@ const PersonButton: React.FC<{
   </button>
 );
 
-const PeoplePanel: React.FC<{
-  title: "Managers" | "Employees";
-  people: SelectablePerson[];
-  selectedPerson?: SelectablePerson;
-  onSelect: (person: SelectablePerson) => void;
-}> = ({ title, people, selectedPerson, onSelect }) => (
-  <nav aria-label={title} className="flex min-h-0 min-w-0 flex-1 flex-col">
-    <div className="mb-2 flex items-center justify-between gap-2 px-1">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8EEFF] text-[#1D4ED8]">
-          <UsersRound size={18} />
-        </span>
-        <div className="min-w-0">
-          <h2 className="truncate text-base font-bold text-blue-950">{title}</h2>
-          <p className="mt-0.5 truncate text-[11px] text-slate-500">Choose to see attendance</p>
-        </div>
-      </div>
-      <span className="shrink-0 rounded-full bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
-        {people.length}
-      </span>
-    </div>
-    <PeopleSearchList
-      title={title}
-      people={people}
-      selectedPerson={selectedPerson}
-      onSelect={onSelect}
-    />
-  </nav>
-);
-
 const PeopleSearchList: React.FC<{
-  title: "Managers" | "Employees";
   people: SelectablePerson[];
   selectedPerson?: SelectablePerson;
   onSelect: (person: SelectablePerson) => void;
-}> = ({ title, people, selectedPerson, onSelect }) => {
+}> = ({ people, selectedPerson, onSelect }) => {
   const [query, setQuery] = React.useState("");
+  const [roleFilter, setRoleFilter] = React.useState<"All" | SelectablePerson["role"]>("All");
+  const filters: Array<{ label: "All" | SelectablePerson["role"]; count: number }> = [
+    { label: "All", count: people.length },
+    { label: "Manager", count: people.filter((person) => person.role === "Manager").length },
+    { label: "Employee", count: people.filter((person) => person.role === "Employee").length },
+    { label: "HR Admin", count: people.filter((person) => person.role === "HR Admin").length },
+  ];
   const filteredPeople = people.filter((person) => {
     const search = query.trim().toLowerCase();
-    return (
+    const matchesRole = roleFilter === "All" || person.role === roleFilter;
+    const matchesSearch =
       !search ||
-      person.name.toLowerCase().includes(search) ||
-      person.employeeCode.toLowerCase().includes(search) ||
-      person.department.toLowerCase().includes(search)
-    );
+      `${person.name} ${person.employeeCode} ${person.department} ${person.role}`
+        .toLowerCase()
+        .includes(search);
+    return matchesRole && matchesSearch;
   });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+        {filters.map(({ label, count }) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={roleFilter === label}
+            onClick={() => setRoleFilter(label)}
+            className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+              roleFilter === label
+                ? "employee-primary-action border-transparent text-white shadow-sm"
+                : "border-blue-100 bg-white text-slate-600 hover:bg-blue-50"
+            }`}
+          >
+            {label === "All" ? "All People" : `${label}s`}
+            <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${roleFilter === label ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>
+              {count}
+            </span>
+          </button>
+        ))}
+      </div>
       <label className="relative mb-2 block">
         <Search
           aria-hidden="true"
@@ -121,12 +136,12 @@ const PeopleSearchList: React.FC<{
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={`Search ${title.toLowerCase()}...`}
-          aria-label={`Search ${title.toLowerCase()}`}
+          placeholder="Search name, ID, or department..."
+          aria-label="Search attendance people"
           className="h-10 w-full rounded-xl border border-blue-100 bg-[#F8FAFF] pl-9 pr-3 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-4 focus:ring-blue-50"
         />
       </label>
-      {people.length > 0 ? (
+      {filteredPeople.length > 0 ? (
         <div className="flex min-h-0 max-h-[422px] flex-1 flex-col overflow-hidden rounded-xl bg-[#F8FAFF] p-1">
           <ul className="attendance-scrollbar min-h-0 max-h-[414px] flex-1 space-y-1 overflow-y-auto rounded-lg p-1">
             {filteredPeople.map((person) => {
@@ -152,15 +167,23 @@ const PeopleSearchList: React.FC<{
         </div>
       ) : (
         <p className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-slate-200 px-3 py-8 text-center text-sm text-slate-500">
-          No {title.toLowerCase()} available.
+          No people match these filters.
         </p>
       )}
     </div>
   );
 };
 
-const ManagerAttendanceOverview: React.FC = () => {
+const ManagerAttendanceOverview: React.FC<ManagerAttendanceOverviewProps> = ({
+  employees: orgEmployees,
+  managers: orgManagers,
+  hrAdmins: orgHrAdmins,
+  initialDate,
+}) => {
   const [selectedPerson, setSelectedPerson] = React.useState<SelectablePerson | undefined>();
+  const employees = orgEmployees?.map(toDirectoryPerson) ?? INITIAL_EMPLOYEES.map(toSelectablePerson);
+  const managers = orgManagers?.map(toDirectoryPerson) ?? INITIAL_MANAGERS.map(toSelectablePerson);
+  const hrAdmins = orgHrAdmins?.map(toDirectoryPerson) ?? [];
 
   return (
     <div className="grid w-full min-w-0 grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,2.2fr)_minmax(400px,0.8fr)]">
@@ -170,30 +193,21 @@ const ManagerAttendanceOverview: React.FC = () => {
           <div>
             <h2 className="text-lg font-bold text-slate-900">Select a Person</h2>
             <p className="mt-1 text-xs text-slate-500">
-              Choose a manager or employee to view their attendance calendar
+              Choose a person to view their attendance calendar
             </p>
           </div>
         </div>
-        <div className="grid min-h-0 flex-1 gap-4 p-4 md:grid-cols-2">
-          <div className="flex min-h-0 flex-col rounded-2xl bg-[#EAF0FF] p-2">
-            <PeoplePanel
-              title="Managers"
-              people={managers}
-              selectedPerson={selectedPerson}
-              onSelect={setSelectedPerson}
-            />
-          </div>
-          <div className="flex min-h-0 flex-col rounded-2xl bg-[#EAF0FF] p-2">
-            <PeoplePanel
-              title="Employees"
-              people={employees}
+        <div className="flex min-h-0 flex-1 px-4 pb-4">
+          <div className="flex min-h-0 w-full flex-col rounded-2xl bg-[#EAF0FF] p-3">
+            <PeopleSearchList
+              people={[...managers, ...employees, ...hrAdmins]}
               selectedPerson={selectedPerson}
               onSelect={setSelectedPerson}
             />
           </div>
         </div>
       </section>
-      <AttendanceCalendar person={selectedPerson} />
+      <AttendanceCalendar person={selectedPerson} initialDate={initialDate} />
     </div>
   );
 };

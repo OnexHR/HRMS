@@ -1,19 +1,50 @@
 import React from "react";
-import { ArrowLeft, Briefcase, Building2, ChevronRight, Network, Pencil, Plus, Users } from "lucide-react";
-import { Avatar, Card, CardTitle, Pill, PrimaryButton, StatCard } from "../ManagerDashboard/ui";
-import { DataTable, Modal, ModalButtons, PageShell, SelectField, SmallButton, TextField, DetailDialog } from "./Layout";
-import { fmtDate } from "./data";
+import { ArrowLeft, Briefcase, Building2, Network, Pencil, Plus, Users, UserRound, CircleCheck, UserPlus } from "lucide-react";
+import { Avatar, Card, CardTitle, Pill, PrimaryButton } from "../ManagerDashboard/ui";
+import { DataTable, Modal, ModalButtons, OrgStatCard, PageShell, TextField, DetailDialog } from "./Layout";
+import StatCardPanel from "../../components/StatCardPanel";
+import { fmtDate, newId } from "./data";
 import type { Department, Employee } from "./data";
 import { useOrg } from "./store";
+import StyledSelect from "../EmployeeDashboard/components/StyledSelect";
+import AddEmployeeModal, { type EmployeeFormValues } from "../HR-Admin/EmployeeManagement/AddEmployeeModal";
 
 const COLORS = ["#2F6BEA", "#22B573", "#F59E42", "#8B5CF6", "#14B8A6", "#EF5B67", "#6B4EE0", "#0EA5E9"];
 
 const Departments: React.FC = () => {
-  const { data } = useOrg();
+  const { data, set, log, notify } = useOrg();
   const [editing, setEditing] = React.useState<Department | "new" | null>(null);
+  const [addingEmployeeDepartment, setAddingEmployeeDepartment] = React.useState<Department | null>(null);
   const headcount = (name: string) => data.employees.filter((e) => e.department === name && e.status !== "Inactive").length;
   const totalBudget = data.departments.reduce((s, d) => s + d.budget, 0);
   const totalHeadcount = data.departments.reduce((s, d) => s + headcount(d.name), 0);
+
+  const addEmployeeToDepartment = (values: EmployeeFormValues) => {
+    const department = data.departments.find((item) => item.name === values.department);
+    if (!department) throw new Error("The selected department no longer exists.");
+    const name = `${values.firstName.trim()} ${values.lastName.trim()}`.trim();
+    const employee: Employee = {
+      id: newId("EMP"),
+      name,
+      email: values.email.trim().toLowerCase(),
+      phone: values.phone.trim(),
+      department: department.name,
+      designation: values.designation.trim(),
+      manager: department.head,
+      status: "Active",
+      joinDate: values.joinDate,
+      dateOfBirth: values.dateOfBirth || undefined,
+      location: department.location,
+      salary: 0,
+      attendance: "Absent",
+      checkIn: "—",
+      checkOut: "—",
+      rating: 0,
+    };
+    set("employees", (current) => [employee, ...current]);
+    log(`Added ${name} to ${department.name}`, "green");
+    notify(`${name} added to ${department.name}.`);
+  };
 
   return (
     <PageShell
@@ -23,12 +54,12 @@ const Departments: React.FC = () => {
       icon={Building2}
       actions={<PrimaryButton onClick={() => setEditing("new")}><Plus size={16} /> Add Department</PrimaryButton>}
     >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Departments" value={data.departments.length} sub={`Across ${new Set(data.departments.map((d) => d.location)).size} locations`} icon={Building2} tone="blue" />
-        <StatCard label="Employees" value={totalHeadcount} sub="Currently working" icon={Users} tone="green" />
-        <StatCard label="Budgeted Roles" value={totalBudget} sub="Approved headcount" icon={Briefcase} tone="purple" />
-        <StatCard label="Open Roles" value={Math.max(0, totalBudget - totalHeadcount)} sub="Budgeted but unfilled" icon={Plus} tone="orange" />
-      </div>
+      <StatCardPanel className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <OrgStatCard label="Departments" value={data.departments.length} sub={`Across ${new Set(data.departments.map((d) => d.location)).size} locations`} icon={Building2} tone="blue" />
+        <OrgStatCard label="Employees" value={totalHeadcount} sub="Currently working" icon={Users} tone="green" />
+        <OrgStatCard label="Budgeted Roles" value={totalBudget} sub="Approved headcount" icon={Briefcase} tone="purple" />
+        <OrgStatCard label="Open Roles" value={Math.max(0, totalBudget - totalHeadcount)} sub="Budgeted but unfilled" icon={Plus} tone="orange" />
+      </StatCardPanel>
 
       <OrgStructure />
 
@@ -37,11 +68,10 @@ const Departments: React.FC = () => {
         <DataTable<Department>
           rows={data.departments}
           rowKey={(d) => d.name}
-          minWidth={720}
           empty="No departments yet — use Add Department."
           columns={[
             { label: "Department", render: (d) => <span className="flex items-center gap-2.5 font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: d.color }} />{d.name}</span> },
-            { label: "Head", render: (d) => d.head || "—" },
+            { label: "Manager", render: (d) => d.head || "—" },
             {
               label: "Headcount",
               render: (d) => (
@@ -51,13 +81,50 @@ const Departments: React.FC = () => {
                 </div>
               ),
             },
-            { label: "Location", render: (d) => d.location },
-            { label: "Action", render: (d) => <SmallButton onClick={() => setEditing(d)}><Pencil size={12} />Edit</SmallButton> },
+            { label: "Status", render: (d) => <Pill text={d.status ?? "Active"} /> },
+            {
+              label: "Action",
+              render: (d) => (
+                <div className="flex justify-center gap-1">
+                  <button
+                    type="button"
+                    title="Edit department"
+                    aria-label={`Edit ${d.name} department`}
+                    onClick={() => setEditing(d)}
+                    className="rounded-lg border border-blue-100 p-1.5 text-blue-700 transition hover:bg-blue-50"
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    title="Add employee"
+                    aria-label={`Add employee to ${d.name}`}
+                    onClick={() => setAddingEmployeeDepartment(d)}
+                    className="rounded-lg border border-blue-100 p-1.5 text-blue-700 transition hover:bg-blue-50"
+                  >
+                    <UserPlus size={16} />
+                  </button>
+                </div>
+              ),
+            },
           ]}
         />
       </Card>
 
       {editing && <DepartmentForm department={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
+      {addingEmployeeDepartment && (
+        <AddEmployeeModal
+          key={`add-employee-${addingEmployeeDepartment.name}`}
+          role="employee"
+          profileLabel="employee"
+          hidePasswordField
+          hideReportingField
+          availableDepartments={data.departments.map((department) => department.name)}
+          initialValues={{ department: addingEmployeeDepartment.name }}
+          onSave={addEmployeeToDepartment}
+          onClose={() => setAddingEmployeeDepartment(null)}
+        />
+      )}
     </PageShell>
   );
 };
@@ -128,14 +195,25 @@ function OrgStructure() {
       <CardTitle
         icon={Network}
         title="Organization Structure"
-        action={dept
-          ? <button type="button" onClick={() => setFocus(null)} className="flex items-center gap-1 text-[11px] font-bold text-[#2459A6] hover:underline"><ArrowLeft size={13} />All departments</button>
-          : <span className="hidden text-[11px] text-[#8795AA] sm:inline">Click a department to see its team</span>}
+        action={!dept && <span className="hidden text-[11px] text-[#8795AA] sm:inline">Click a department to see its team</span>}
       />
-      <nav aria-label="Structure path" className="mt-2 flex items-center gap-1 text-[12px] text-[#617492]">
-        <button type="button" onClick={() => setFocus(null)} className={dept ? "hover:underline" : "font-bold text-[#10284A]"}>{data.company.name}</button>
-        {dept && <><ChevronRight size={12} /><span className="font-bold text-[#10284A]">{dept.name}</span></>}
-      </nav>
+      {dept && (
+        <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setFocus(null)}
+            aria-label="Back to all departments"
+            className="group inline-flex w-fit items-center gap-2 rounded-lg border border-[#B8C9EF] bg-white px-3.5 py-2 text-sm font-semibold text-[#14226B] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1D4ED8] hover:bg-[#EEF4FF] hover:text-[#0B1F4D] hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-100 active:translate-y-0"
+          >
+            <ArrowLeft size={16} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
+            Back
+          </button>
+          <h3 className="rounded-xl border border-blue-100 bg-gradient-to-r from-[#EFF5FF] to-[#E7F0FF] px-6 py-2.5 text-lg font-extrabold text-[#14226B] shadow-sm sm:text-xl">
+            {dept.name}
+          </h3>
+          <span aria-hidden="true" />
+        </div>
+      )}
 
       <div className="mt-4">
         {!dept ? (
@@ -151,7 +229,7 @@ function OrgStructure() {
                     <span className="grid h-11 w-11 place-items-center rounded-xl text-white shadow-sm" style={{ background: d.color }}><Building2 size={20} /></span>
                     <p className="mt-2.5 text-[14px] font-extrabold">{d.name}</p>
                     <p className="text-[12px] text-[#617492]">{staff(d.name).length} {staff(d.name).length === 1 ? "member" : "members"}</p>
-                    <span className="mt-2 max-w-full truncate rounded-full bg-white px-3 py-1 text-[11px] text-[#4B5F7D] shadow-sm">{d.head || "No head yet"}</span>
+                    <span className="mt-2 max-w-full truncate rounded-full bg-white px-3 py-1 text-[11px] text-[#4B5F7D] shadow-sm">{d.head || "No manager yet"}</span>
                     <span className="mt-1.5 text-[10px] font-bold text-[#2459A6] opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">View team →</span>
                   </button>
                 )),
@@ -163,8 +241,8 @@ function OrgStructure() {
             <div className="mx-auto flex w-fit max-w-full items-center gap-4 rounded-xl border-2 bg-white px-6 py-4 shadow-sm" style={{ borderColor: dept.color }}>
               {head ? <Avatar name={head.name} size={56} /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#EEF3FD] text-[#2459A6]"><Building2 size={20} /></span>}
               <div className="min-w-0">
-                <p className="truncate text-[15px] font-extrabold">{head?.name ?? "No head assigned"}</p>
-                <p className="truncate text-[12px] text-[#617492]">Head of {dept.name}{head ? ` · ${head.designation}` : ""}</p>
+                <p className="truncate text-[15px] font-extrabold">{head?.name ?? "No manager assigned"}</p>
+                <p className="truncate text-[12px] text-[#617492]">Manager of {dept.name}{head ? ` · ${head.designation}` : ""}</p>
                 <p className="mt-0.5 text-[11px] font-semibold" style={{ color: dept.color }}>{staff(dept.name).length} people · {dept.location}</p>
               </div>
             </div>
@@ -195,7 +273,7 @@ function OrgStructure() {
 
 function DepartmentForm({ department, onClose }: { department: Department | null; onClose: () => void }) {
   const { data, set, log, notify } = useOrg();
-  const [form, setForm] = React.useState({ name: department?.name ?? "", head: department?.head ?? "", budget: String(department?.budget ?? ""), location: department?.location ?? "" });
+  const [form, setForm] = React.useState({ name: department?.name ?? "", head: department?.head ?? "", budget: String(department?.budget ?? ""), status: department?.status ?? "Active" });
   const [errors, setErrors] = React.useState<Partial<Record<keyof typeof form, string>>>({});
   const update = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -206,17 +284,17 @@ function DepartmentForm({ department, onClose }: { department: Department | null
     if (!name) e.name = "Enter a department name.";
     else if (data.departments.some((d) => d.name.toLowerCase() === name.toLowerCase() && d.name !== department?.name)) e.name = "A department with this name already exists.";
     if (!Number.isInteger(budget) || budget < 1) e.budget = "Enter the approved headcount as a whole number, e.g. 5.";
-    if (!form.location) e.location = "Pick a location.";
     setErrors(e);
     if (Object.keys(e).length) return;
 
     if (department) {
-      set("departments", (all) => all.map((d) => (d.name === department.name ? { ...d, name, head: form.head, budget, location: form.location } : d)));
+      set("departments", (all) => all.map((d) => (d.name === department.name ? { ...d, name, head: form.head, budget, status: form.status } : d)));
       if (name !== department.name) set("employees", (all) => all.map((x) => (x.department === department.name ? { ...x, department: name } : x)));
       log(`Updated department ${name}`);
       notify(`Saved ${name}.`);
     } else {
-      set("departments", (all) => [...all, { name, head: form.head, budget, location: form.location, color: COLORS[all.length % COLORS.length] }]);
+      const location = data.locations[0]?.name.replace(" HQ", "") ?? "Remote";
+      set("departments", (all) => [...all, { name, head: form.head, budget, location, status: form.status, color: COLORS[all.length % COLORS.length] }]);
       log(`Created department ${name}`, "green");
       notify(`${name} department created.`);
     }
@@ -227,9 +305,30 @@ function DepartmentForm({ department, onClose }: { department: Department | null
     <Modal title={department ? `Edit ${department.name}` : "Add Department"} icon={Building2} onClose={onClose} footer={<ModalButtons onCancel={onClose} onSubmit={submit} submitLabel={department ? "Save Changes" : "Add Department"} />}>
       <div className="space-y-4">
         <TextField label="Department name" value={form.name} onChange={update("name")} error={errors.name} placeholder="e.g. Customer Success" />
-        <SelectField label="Department head" value={form.head} onChange={update("head")} options={data.employees.filter((x) => x.status !== "Inactive").map((x) => x.name)} />
+        <label className="block">
+          <span className="mb-1.5 block text-[12px] font-semibold text-[#4B5F7D]">Department manager</span>
+          <StyledSelect
+            value={form.head}
+            onChange={update("head")}
+            options={data.employees.filter((x) => x.status !== "Inactive").map((x) => ({ value: x.name, label: x.name }))}
+            placeholder="Choose a manager"
+            leadingIcon={<UserRound size={17} />}
+            ariaLabel="Department manager"
+            triggerClassName="!h-[42px] !rounded-lg !border-slate-200 !py-2.5 !pl-3 !pr-10 !text-sm !font-medium !shadow-none"
+          />
+        </label>
         <TextField label="Approved headcount" value={form.budget} onChange={update("budget")} error={errors.budget} placeholder="5" />
-        <SelectField label="Location" value={form.location} onChange={update("location")} options={data.locations.map((l) => l.name.replace(" HQ", "")).concat("Remote")} error={errors.location} />
+        <label className="block">
+          <span className="mb-1.5 block text-[12px] font-semibold text-[#4B5F7D]">Department status</span>
+          <StyledSelect
+            value={form.status}
+            onChange={update("status")}
+            options={["Active", "Inactive"].map((status) => ({ value: status, label: status }))}
+            leadingIcon={<CircleCheck size={17} />}
+            ariaLabel="Department status"
+            triggerClassName="!h-[42px] !rounded-lg !border-slate-200 !py-2.5 !pl-3 !pr-10 !text-sm !font-medium !shadow-none"
+          />
+        </label>
       </div>
     </Modal>
   );

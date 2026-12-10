@@ -13,7 +13,7 @@ const EmployeeSalaryPage: React.FC = () => {
     loading,
     error: attendanceError,
     refresh: refreshAttendance,
-  } = useMyAttendance();
+  } = useMyAttendance({ localOnly: true });
   const employeeCode = employee?.employeeCode;
 
   return (

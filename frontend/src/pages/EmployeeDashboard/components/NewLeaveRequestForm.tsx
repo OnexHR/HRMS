@@ -4,7 +4,6 @@ import {
   FilePlus2,
   Paperclip,
   Phone,
-  RotateCcw,
   Save,
   Send,
   Sun,
@@ -12,6 +11,7 @@ import {
   UserRound,
 } from "lucide-react";
 import employeeApi from "../../../lib/employeeApi";
+import FilterResetButton from "../../../components/FilterResetButton";
 import {
   EMPLOYEE_LEAVE_DRAFT_EDIT_EVENT,
   getEmployeeLeaveRequests,
@@ -389,15 +389,7 @@ const NewLeaveRequestForm: React.FC<NewLeaveRequestFormProps> = ({
 
       {/* Actions */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          disabled={saving}
-          onClick={handleReset}
-          className="flex items-center gap-2 rounded-xl border border-[#1D5BFF] bg-white px-6 py-3 text-sm font-semibold text-[#1D4ED8] transition hover:bg-blue-50 disabled:opacity-60"
-        >
-          <RotateCcw size={17} />
-          Reset Form
-        </button>
+        <FilterResetButton onClick={handleReset} disabled={saving} label="Reset Form" />
 
         <div className="flex flex-wrap items-center gap-3">
           <button

@@ -2,6 +2,9 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ClipboardList, CalendarDays, Check, ChevronDown, Paperclip } from "lucide-react";
 import employeeApi from "../../../lib/employeeApi";
+import FilterResetButton from "../../../components/FilterResetButton";
+import TaskDetailsModal, { TaskViewButton } from "../../../components/TaskDetailsModal";
+import TaskDateFilter from "../../../components/TaskDateFilter";
 import {
   DEMO_EMPLOYEE_TASKS,
   formatWorkId,
@@ -24,16 +27,32 @@ type Attachment =
       key?: string;
     };
 
+type TaskPerson = string | {
+  _id?: string;
+  firstName?: string;
+  lastName?: string;
+  name?: string;
+  employeeCode?: string;
+  email?: string;
+} | null;
+
 type Task = {
   _id: string;
   taskId?: string;
   title: string;
-  // Free-text details of the task. Change this key if your API names it differently.
   description?: string | null;
   dueDate?: string | null;
   attachments?: Attachment[] | null;
   priority: Priority;
   status: Status;
+  assignedTo?: TaskPerson;
+  assignee?: TaskPerson;
+  assignedBy?: TaskPerson;
+  assigner?: TaskPerson;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  completedAt?: string | null;
+  organizationId?: string;
 };
 
 const statusOptions: Status[] = ["Not Started", "In Progress", "On Hold", "Pending", "Completed"];
@@ -73,19 +92,31 @@ const normalizeAttachment = (a: Attachment) => {
   return { name: raw, url: a.url };
 };
 
+const personLabel = (person?: TaskPerson) => {
+  if (!person) return undefined;
+  if (typeof person === "string") return person;
+  const fullName = `${person.firstName ?? ""} ${person.lastName ?? ""}`.trim();
+  return person.name || fullName || person.email || person.employeeCode || person._id;
+};
+
 // Shared cell classes: header cells + body cells with light grid lines.
 const TH =
   "sticky top-0 z-10 border-b border-r border-blue-100 bg-[#F3F7FF] px-3 py-3.5 text-center text-[13px] font-semibold text-[#14226B] last:border-r-0";
-const TD = "border-b border-r border-blue-100 px-3 py-4 text-center align-middle break-words last:border-r-0";
+const TD = "border-b border-r border-blue-100 px-3 py-2 text-center align-middle break-words last:border-r-0";
 
 const CARD =
   "rounded-2xl border border-white/80 bg-white/85 shadow-[0_8px_30px_rgba(37,70,170,0.08)] backdrop-blur";
 
 type TaskDetailsProps = {
   // Called after a task status is updated successfully (e.g. to refresh the summary).
-  onStatusChanged?: (demoTasks?: ReadonlyArray<Pick<DemoEmployeeTask, "status">>) => void;
+  onStatusChanged?: (
+    demoTasks?: ReadonlyArray<
+      Pick<DemoEmployeeTask, "status"> & Partial<Pick<DemoEmployeeTask, "_id">>
+    >,
+  ) => void;
   onTasksLoaded?: (tasks: ReadonlyArray<Pick<DemoEmployeeTask, "status">>) => void;
   demoTasks?: DemoEmployeeTask[];
+  additionalDemoTasks?: DemoEmployeeTask[];
   audience?: "employee" | "hr-admin";
   api?: typeof employeeApi;
 };
@@ -94,6 +125,7 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
   onStatusChanged,
   onTasksLoaded,
   demoTasks = DEMO_EMPLOYEE_TASKS,
+  additionalDemoTasks = [],
   audience = "employee",
   api = employeeApi,
 }) => {
@@ -103,6 +135,8 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [demoMode, setDemoMode] = useState(false);
   const [filter, setFilter] = useState<"All" | Status>("All");
+  const [dueDateFilter, setDueDateFilter] = useState("");
+  const [viewingTask, setViewingTask] = useState<Task | null>(null);
   // Menu is rendered in a portal at fixed coordinates, so the scrollable table never clips it.
   const [menu, setMenu] = useState<{ id: string; top: number; left: number } | null>(null);
   const menuFor = menu?.id ?? null;
@@ -116,8 +150,17 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
         if (!mounted) return;
         const loadedTasks = res?.data?.tasks;
         if (Array.isArray(loadedTasks) && loadedTasks.length > 0) {
-          setTasks(loadedTasks);
-          onTasksLoaded?.(loadedTasks);
+          const loadedIds = new Set(loadedTasks.map((task) => task._id));
+          const mergedTasks =
+            audience === "hr-admin"
+              ? [
+                  ...loadedTasks,
+                  ...additionalDemoTasks.filter((task) => !loadedIds.has(task._id)),
+                ]
+              : loadedTasks;
+          setTasks(mergedTasks);
+          onTasksLoaded?.(mergedTasks);
+          setDemoMode(false);
         } else {
           setTasks(demoTasks);
           onTasksLoaded?.(demoTasks);
@@ -140,7 +183,7 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
     return () => {
       mounted = false;
     };
-  }, [api, demoTasks, onTasksLoaded]);
+  }, [api, audience, additionalDemoTasks, demoTasks, onTasksLoaded]);
 
   // Close the actions menu on outside click, scroll or resize.
   useEffect(() => {
@@ -162,7 +205,8 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
 
   const handleStatusChange = async (taskId: string, nextStatus: Status) => {
     setMenu(null);
-    if (demoMode) {
+    const isOrganizationDemoTask = additionalDemoTasks.some((task) => task._id === taskId);
+    if (demoMode || isOrganizationDemoTask) {
       const updatedTasks = tasks.map((task) =>
         task._id === taskId ? { ...task, status: nextStatus } : task,
       );
@@ -188,11 +232,14 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
     }
   };
 
-  const visible = filter === "All" ? tasks : tasks.filter((task) => task.status === filter);
+  const visible = tasks.filter((task) =>
+    (filter === "All" || task.status === filter)
+    && (!dueDateFilter || task.dueDate?.slice(0, 10) === dueDateFilter),
+  );
 
   return (
     <section className={`${CARD} p-5`}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <ClipboardList size={24} className="text-[#1D4ED8]" />
           <h3 className="text-[22px] font-extrabold text-[#14226B]">
@@ -213,35 +260,45 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
         </div>
 
         {/* Status filter */}
-        <div className="w-40">
-          <StyledSelect
-            value={filter}
-            onChange={(nextStatus) => setFilter(nextStatus as "All" | Status)}
-            options={[
-              { value: "All", label: "All Status" },
-              ...statusOptions.map((option) => ({ value: option, label: option })),
-            ]}
-            ariaLabel="Filter work by status"
-            triggerClassName="py-2.5"
+        <div className="flex flex-wrap items-center gap-2">
+          <TaskDateFilter value={dueDateFilter} onChange={setDueDateFilter} />
+          <div className="w-[160px]">
+            <StyledSelect
+              value={filter}
+              onChange={(nextStatus) => setFilter(nextStatus as "All" | Status)}
+              options={[
+                { value: "All", label: "All Status" },
+                ...statusOptions.map((option) => ({ value: option, label: option })),
+              ]}
+              ariaLabel="Filter work by status"
+              triggerClassName="!h-[42px] !rounded-lg !border-slate-200 !py-2.5 !pl-3 !pr-10 !text-sm !font-medium !shadow-none"
+            />
+          </div>
+          <FilterResetButton
+            onClick={() => {
+              setDueDateFilter("");
+              setFilter("All");
+            }}
+            disabled={!dueDateFilter && filter === "All"}
           />
         </div>
       </div>
 
       {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
 
-      <div className="task-details-scrollbar mt-4 max-h-[420px] overflow-auto rounded-xl border border-blue-100 bg-white">
+      <div className="task-details-scrollbar mt-4 max-h-[min(80vh,500px)] overflow-auto rounded-xl border border-blue-100 bg-white">
         <table className="w-full min-w-[900px] table-fixed border-collapse text-left [&_tbody_tr:last-child_td]:border-b-0">
           <thead>
             <tr>
-              <th className={`${TH} w-[8%] rounded-tl-xl`}>Work ID</th>
-              <th className={`${TH} w-[17%]`}>Work title</th>
-              <th className={`${TH} w-[24%]`}>Work details</th>
+              <th className={`${TH} w-[9%] rounded-tl-xl`}>Work ID</th>
+              <th className={`${TH} w-[27%]`}>Work title</th>
               <th className={`${TH} w-[14%]`}>Due date</th>
               <th className={`${TH} w-[10%]`}>Priority</th>
               <th className={`${TH} w-[16%]`}>
                 {audience === "hr-admin" ? "HR Admin Status" : "Employee Status"}
               </th>
-              <th className={`${TH} w-[11%] whitespace-nowrap rounded-tr-xl`}>Attachments</th>
+              <th className={`${TH} w-[12%] whitespace-nowrap`}>Attachments</th>
+              <th className={`${TH} w-[12%] whitespace-nowrap rounded-tr-xl`}>View</th>
             </tr>
           </thead>
 
@@ -259,22 +316,18 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
                     ? audience === "hr-admin"
                       ? "The Organization Admin has not assigned any work yet."
                       : "No work assigned."
-                    : "No work matches this status."}
+                    : "No tasks match the selected filters."}
                 </td>
               </tr>
             ) : (
               visible.map((task) => (
-                <tr key={task._id} className="text-sm">
+                <tr key={task._id} className="h-[52px] text-sm">
                   <td className={`${TD} font-medium text-[#14226B]`}>
                     {formatWorkId(task.taskId) ?? "#"}
                   </td>
 
-                  <td className={`${TD} font-bold leading-snug text-[#14226B]`}>{task.title}</td>
-
-                  <td className={`${TD} text-gray-500`}>
-                    <p className="line-clamp-3 whitespace-pre-wrap text-center text-[13px] leading-snug">
-                      {task.description?.trim() ? task.description : "—"}
-                    </p>
+                  <td className={`${TD} font-bold leading-snug text-[#14226B]`}>
+                    <span className="line-clamp-2">{task.title}</span>
                   </td>
 
                   <td className={`${TD} font-medium text-[#14226B]`}>
@@ -367,12 +420,35 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
                     )}
                   </td>
 
+                  <td className={TD}>
+                    <TaskViewButton taskTitle={task.title} onClick={() => setViewingTask(task)} />
+                  </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
+      {viewingTask && (
+        <TaskDetailsModal
+          task={{
+            taskId: formatWorkId(viewingTask.taskId) ?? viewingTask._id,
+            title: viewingTask.title,
+            description: viewingTask.description,
+            assignedTo: personLabel(viewingTask.assignee ?? viewingTask.assignedTo),
+            assignedBy: personLabel(viewingTask.assigner ?? viewingTask.assignedBy),
+            dueDate: viewingTask.dueDate,
+            priority: viewingTask.priority,
+            status: viewingTask.status,
+            assignedOn: viewingTask.createdAt,
+            updatedAt: viewingTask.updatedAt,
+            completedAt: viewingTask.completedAt,
+            organizationId: viewingTask.organizationId,
+            attachments: (viewingTask.attachments ?? []).map(normalizeAttachment),
+          }}
+          onClose={() => setViewingTask(null)}
+        />
+      )}
       {menu &&
         createPortal(
           <div
