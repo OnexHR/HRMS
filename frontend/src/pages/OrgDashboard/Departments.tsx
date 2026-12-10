@@ -208,7 +208,7 @@ function OrgStructure() {
             <ArrowLeft size={16} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
             Back
           </button>
-          <h3 className="rounded-xl border border-blue-100 bg-gradient-to-r from-[#EFF5FF] to-[#E7F0FF] px-6 py-2.5 text-lg font-extrabold text-[#14226B] shadow-sm sm:text-xl">
+          <h3 className="rounded-xl border border-blue-100 bg-gradient-to-r from-[#EFF5FF] to-[#E7F0FF] px-6 py-2.5 text-[20px] font-extrabold text-[#14226B] shadow-sm">
             {dept.name}
           </h3>
           <span aria-hidden="true" />

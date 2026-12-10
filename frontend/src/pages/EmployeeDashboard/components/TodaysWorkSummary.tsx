@@ -111,7 +111,7 @@ const TodaysWorkSummary: React.FC<{ summary?: TodayWorkSummaryData }> = ({ summa
     <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
       <div className="flex items-center gap-2 border-b border-gray-100 pb-4">
         <BarChart3 size={20} className="text-[#2459A6]" />
-        <h3 className="text-lg font-semibold text-[#10284A]">
+        <h3 className="text-[20px] font-extrabold text-[#14226B]">
           Today's Work Summary
         </h3>
       </div>

@@ -93,7 +93,7 @@ const WorkSummary: React.FC<{
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <ClipboardCheck size={24} className="text-[#1D4ED8]" />
-          <h3 className="text-[22px] font-extrabold text-[#14226B]">Work Summary</h3>
+          <h3 className="text-[20px] font-extrabold text-[#14226B]">Work Summary</h3>
         </div>
 
         {/* Date range */}

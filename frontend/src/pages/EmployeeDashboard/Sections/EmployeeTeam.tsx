@@ -222,7 +222,7 @@ const EmployeeTeam: React.FC<{ managerMode?: boolean }> = ({ managerMode = false
                 <Users size={20} />
               </span>
               <div>
-                <h2 className="text-lg font-bold text-[#14226B]">Team details</h2>
+                <h2 className="text-[20px] font-extrabold text-[#14226B]">Team details</h2>
                 <p className="text-xs text-slate-500">
                   Team, project, manager and the members you work with.
                 </p>
@@ -368,7 +368,7 @@ const EmployeeTeam: React.FC<{ managerMode?: boolean }> = ({ managerMode = false
                   <Star size={20} />
                 </span>
                 <div>
-                  <h2 className="text-lg font-bold text-[#14226B]">
+                  <h2 className="text-[20px] font-extrabold text-[#14226B]">
                     Share feedback
                   </h2>
                   <p className="text-xs text-slate-500">
@@ -475,7 +475,7 @@ const EmployeeTeam: React.FC<{ managerMode?: boolean }> = ({ managerMode = false
                     <Heart size={20} />
                   </span>
                   <div>
-                    <h2 className="text-lg font-bold text-[#14226B]">
+                    <h2 className="text-[20px] font-extrabold text-[#14226B]">
                       Received appreciations
                     </h2>
                     <p className="text-xs text-slate-500">
@@ -542,7 +542,7 @@ const EmployeeTeam: React.FC<{ managerMode?: boolean }> = ({ managerMode = false
                   <MessageSquare size={20} />
                 </span>
                 <div>
-                  <h2 className="text-lg font-bold text-[#14226B]">
+                  <h2 className="text-[20px] font-extrabold text-[#14226B]">
                     My Appreciations
                   </h2>
                   <p className="text-xs text-slate-500">

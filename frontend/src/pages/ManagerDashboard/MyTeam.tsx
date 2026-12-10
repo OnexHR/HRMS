@@ -310,7 +310,7 @@ const MyTeam: React.FC = () => {
       <section className="relative overflow-hidden rounded-xl border border-[#D6E3FA] bg-gradient-to-r from-[#DCE9FF] via-[#E9F1FF] to-[#D3E3FF] px-6 py-6 sm:px-8">
         <div className="pointer-events-none absolute -left-6 -bottom-8 hidden text-[#2F6BEA]/25 sm:block"><Users size={150} strokeWidth={1.4} /></div>
         <div className="relative sm:pl-48">
-          <h2 className="text-[22px] font-extrabold text-[#0F2A5C]">Build a stronger team together</h2>
+          <h2 className="text-[20px] font-extrabold text-[#0F2A5C]">Build a stronger team together</h2>
           <p className="mt-1.5 text-[14px] font-medium text-[#1D3A6E]">Empower your team to achieve more.</p>
         </div>
       </section>
@@ -367,7 +367,7 @@ const MyTeam: React.FC = () => {
       <section className="rounded-xl border border-[#E6ECF6] bg-white p-5 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
         <div className="flex items-center gap-2.5">
           <Users size={20} className="text-[#2459A6]" />
-          <h2 className="text-[16px] font-extrabold text-[#10284A]">Team Members</h2>
+          <h2 className="text-[20px] font-extrabold text-[#14226B]">Team Members</h2>
         </div>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[860px] text-left text-[13px]">
@@ -419,7 +419,7 @@ const MyTeam: React.FC = () => {
         <section className="rounded-xl border border-[#E6ECF6] bg-white p-5 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
           <div className="flex items-center gap-2.5">
             <BarChart3 size={20} className="text-[#2459A6]" />
-            <h2 className="text-[16px] font-extrabold text-[#10284A]">Team Analytics</h2>
+            <h2 className="text-[20px] font-extrabold text-[#14226B]">Team Analytics</h2>
           </div>
           <div className="mt-3 flex gap-6 border-b border-[#E6ECF6] text-[13px]">
             {(["Attendance", "Performance", "Leave Trends"] as const).map((tab) => (
@@ -449,7 +449,7 @@ const MyTeam: React.FC = () => {
         <section className="rounded-xl border border-[#E6ECF6] bg-white p-5 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
           <div className="flex items-center gap-2.5">
             <Zap size={20} className="text-[#2459A6]" />
-            <h2 className="text-[16px] font-extrabold text-[#10284A]">Quick Actions</h2>
+            <h2 className="text-[20px] font-extrabold text-[#14226B]">Quick Actions</h2>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3">
             {([

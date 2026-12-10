@@ -507,6 +507,11 @@
   font-weight: 700;
 }
 
+.admin-workspace main h2 {
+  font-size: 20px !important;
+  font-weight: 800 !important;
+}
+
 .admin-workspace button[class*='bg-blue-600'],
 .admin-workspace button[class*='bg-blue-700'],
 .admin-workspace button[class*='bg-blue-800'] {

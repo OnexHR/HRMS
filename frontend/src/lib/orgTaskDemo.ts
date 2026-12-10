@@ -1,7 +1,36 @@
 import type { DemoEmployeeTask } from "./employeeTaskDemo";
-import type { OrgData, OrgTask } from "../pages/OrgDashboard/data";
+import type { OrgData, OrgEvent, OrgTask } from "../pages/OrgDashboard/data";
 
 export const ORG_DEMO_STORAGE_KEY = "onexhr.org.demo.v2";
+
+function isOrgEvent(value: unknown): value is OrgEvent {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const event = value as Record<string, unknown>;
+  return (
+    typeof event.id === "string" &&
+    typeof event.title === "string" &&
+    typeof event.date === "string" &&
+    typeof event.startTime === "string" &&
+    typeof event.endTime === "string" &&
+    typeof event.location === "string" &&
+    typeof event.status === "string"
+  );
+}
+
+export function readOrgDashboardEvents(): OrgEvent[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(ORG_DEMO_STORAGE_KEY);
+    if (!raw) return [];
+    const stored: unknown = JSON.parse(raw);
+    if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return [];
+    const events = (stored as Record<string, unknown>).events;
+    return Array.isArray(events) ? events.filter(isOrgEvent) : [];
+  } catch (error) {
+    console.error("Could not read Organization Dashboard events.", error);
+    return [];
+  }
+}
 
 function storedActor(): Record<string, unknown> | null {
   if (typeof window === "undefined") return null;

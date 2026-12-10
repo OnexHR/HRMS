@@ -159,7 +159,7 @@ const EmployeePasswordSettings: React.FC<{ managerMode?: boolean }> = ({ manager
                   <Lock size={19} />
                 </span>
                 <div>
-                  <h3 className="text-lg font-extrabold leading-tight text-[#14226B]">Change Password</h3>
+                  <h3 className="text-[20px] font-extrabold leading-tight text-[#14226B]">Change Password</h3>
                   <p className="mt-0.5 text-xs text-gray-500">Choose a strong password you don't use elsewhere.</p>
                 </div>
               </div>

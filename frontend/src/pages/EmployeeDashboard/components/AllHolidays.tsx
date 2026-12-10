@@ -107,7 +107,7 @@ const AllHolidays: React.FC<{
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <List size={26} className="text-[#1D4ED8]" />
-          <h3 className="text-[22px] font-extrabold text-[#14226B]">All Holidays</h3>
+          <h3 className="text-[20px] font-extrabold text-[#14226B]">All Holidays</h3>
         </div>
 
         <div className="flex w-full min-w-0 items-center justify-end sm:flex-1">

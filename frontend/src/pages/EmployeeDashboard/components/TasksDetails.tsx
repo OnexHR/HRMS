@@ -242,7 +242,7 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <ClipboardList size={24} className="text-[#1D4ED8]" />
-          <h3 className="text-[22px] font-extrabold text-[#14226B]">
+          <h3 className="text-[20px] font-extrabold text-[#14226B]">
             {audience === "hr-admin"
               ? "Organization Admin assigned work"
               : audience === "manager"

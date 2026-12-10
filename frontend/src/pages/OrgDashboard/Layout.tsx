@@ -46,7 +46,9 @@ export function Sidebar() {
               }`}
             >
               <Icon size={19} strokeWidth={isActive ? 2.4 : 2} className="shrink-0" />
-              <span className="hidden truncate md:inline">{label}</span>
+              <span className="hidden min-w-0 flex-1 whitespace-normal break-words leading-tight md:inline">
+                {label}
+              </span>
             </Link>
           );
         })}

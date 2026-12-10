@@ -4,7 +4,6 @@ import {
   BadgeCheck,
   BarChart3,
   CalendarDays,
-  ChevronLeft,
   ChevronRight,
   Clock3,
   FileText,
@@ -131,7 +130,6 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
 }) => {
   const [search, setSearch] = useState("");
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
-  const [page, setPage] = useState(1);
 
   const { active, expired } = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -150,15 +148,6 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
 
   const nothing = active.length === 0 && expired.length === 0;
 
-  // Each page shows up to 4 announcements from each status group.
-  const perGroup = 4;
-  const totalPages = Math.max(1, Math.ceil(Math.max(active.length, expired.length) / perGroup));
-  const currentPage = Math.min(page, totalPages);
-  const from = (currentPage - 1) * perGroup;
-  const pageActive = active.slice(from, from + perGroup);
-  const pageExpired = expired.slice(from, from + perGroup);
-
-  // Back to page 1 whenever the search or filter changes.
   useEffect(() => {
     if (!selectedAnnouncement) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -168,18 +157,6 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [selectedAnnouncement]);
 
-  const goTo = (n: number) => {
-    setPage(n);
-    setSelectedAnnouncement(null);
-  };
-
-  const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
-    (n) => n === 1 || n === totalPages || Math.abs(n - currentPage) <= 1,
-  );
-
-  const pageBtn =
-    "flex h-9 min-w-[38px] items-center justify-center rounded-lg border px-2 text-sm font-semibold transition";
-
   return (
     <>
     <section className={`${CARD} p-5`}>
@@ -187,7 +164,7 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
       <div className="flex flex-col gap-3 rounded-xl bg-white/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <List size={26} className="text-[#1D4ED8]" />
-          <h3 className="text-[22px] font-extrabold text-[#14226B]">All Announcements</h3>
+          <h3 className="text-[20px] font-extrabold text-[#14226B]">All Announcements</h3>
         </div>
 
         <div className="flex w-full min-w-0 items-center justify-end sm:flex-1">
@@ -198,7 +175,6 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
-                setPage(1);
                 setSelectedAnnouncement(null);
               }}
               placeholder="Search announcements..."
@@ -218,28 +194,28 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
           </p>
         ) : (
           <>
-            {pageActive.length > 0 && (
+            {active.length > 0 && (
               <div>
-                <h4 className="mb-3 flex items-center gap-3 text-[22px] font-extrabold text-[#14226B]">
+                <h4 className="mb-3 flex items-center gap-3 text-[20px] font-extrabold text-[#14226B]">
                   <BadgeCheck size={23} className="shrink-0 fill-[#1D5BFF] text-white" strokeWidth={2.2} />
                   Active Announcements
                 </h4>
                 <div className="space-y-3">
-                  {pageActive.map((item) => (
+                  {active.map((item) => (
                     <Row key={item.id} item={item} onOpen={() => setSelectedAnnouncement(item)} />
                   ))}
                 </div>
               </div>
             )}
 
-            {pageExpired.length > 0 && (
+            {expired.length > 0 && (
               <div>
-                <h4 className="mb-3 flex items-center gap-3 text-[22px] font-extrabold text-gray-500">
+                <h4 className="mb-3 flex items-center gap-3 text-[20px] font-extrabold text-gray-500">
                   <Clock3 size={21} className="rounded-full bg-gray-500 p-0.5 text-white" />
                   Expired Announcements
                 </h4>
                 <div className="space-y-3">
-                  {pageExpired.map((item) => (
+                  {expired.map((item) => (
                     <Row key={item.id} item={item} onOpen={() => setSelectedAnnouncement(item)} />
                   ))}
                 </div>
@@ -249,47 +225,6 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
         )}
       </div>
 
-      {/* Page numbers */}
-      {!loading && !nothing && totalPages > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-2">
-          <button
-            type="button"
-            aria-label="Previous page"
-            disabled={currentPage === 1}
-            onClick={() => goTo(currentPage - 1)}
-            className={`${pageBtn} border-blue-100 bg-white text-[#14226B] hover:bg-blue-50 disabled:opacity-40`}
-          >
-            <ChevronLeft size={16} />
-          </button>
-
-          {pageNumbers.map((n, i) => (
-            <React.Fragment key={n}>
-              {i > 0 && n - pageNumbers[i - 1] > 1 && <span className="px-1 text-gray-400">…</span>}
-              <button
-                type="button"
-                onClick={() => goTo(n)}
-                className={`${pageBtn} ${
-                  n === currentPage
-                    ? "employee-primary-action border-transparent"
-                    : "border-blue-100 bg-white text-[#14226B] hover:bg-blue-50"
-                }`}
-              >
-                {n}
-              </button>
-            </React.Fragment>
-          ))}
-
-          <button
-            type="button"
-            aria-label="Next page"
-            disabled={currentPage === totalPages}
-            onClick={() => goTo(currentPage + 1)}
-            className={`${pageBtn} border-blue-100 bg-white text-[#14226B] hover:bg-blue-50 disabled:opacity-40`}
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
-      )}
     </section>
     {selectedAnnouncement &&
       createPortal(

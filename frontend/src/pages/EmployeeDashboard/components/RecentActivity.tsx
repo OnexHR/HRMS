@@ -143,11 +143,11 @@ const RecentActivity: React.FC<{ activities?: ActivityEntry[]; loading?: boolean
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 
   return (
-    <section className={`${CARD} flex h-[520px] flex-col px-5 pb-6 pt-5`}>
+    <section className={`${CARD} flex h-[396px] flex-col px-5 pb-6 pt-5`}>
       {/* Header */}
       <div className="flex items-center gap-3">
         <Clock size={24} className="text-[#1D4ED8]" />
-        <h3 className="text-[22px] font-extrabold text-[#14226B]">Recent activity</h3>
+        <h3 className="text-[20px] font-extrabold text-[#14226B]">Recent activity</h3>
       </div>
 
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto pr-3 [scrollbar-gutter:stable]">

@@ -18,6 +18,7 @@ import {
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import TodayAttendance from "../EmployeeDashboard/components/TodayAttendance";
+import DashboardOverviewCards from "../EmployeeDashboard/components/DashboardOverviewCards";
 import Reports from "./Reports";
 import TeamAttendance from "./TeamAttendance";
 import LeaveRequests from "./LeaveRequests";
@@ -169,7 +170,7 @@ const CardTitle: React.FC<{ icon: React.ElementType; title: string; action?: Rea
   <div className="flex items-center justify-between gap-3">
     <div className="flex items-center gap-2.5">
       <Icon size={20} className="text-[#2459A6]" />
-      <h2 className="text-[16px] font-extrabold text-[#10284A]">{title}</h2>
+      <h2 className="text-[20px] font-extrabold text-[#14226B]">{title}</h2>
     </div>
     {action}
   </div>
@@ -561,20 +562,30 @@ const ManagerDashboard: React.FC = () => {
             </Card>
           </div>
 
-          {/* Recent activity */}
-          <Card>
-            <CardTitle icon={History} title="Recent Activity" />
-            <ul className="mt-3">
-              {alerts.map((alert, index) => (
-                <li key={`${alert.category}-${index}`} className="flex items-center gap-3 border-b border-[#F0F3F8] py-2.5 text-[13px] last:border-0">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#1F63E8]" />
-                  <span className="min-w-0 flex-1 truncate">{alert.text}</span>
-                  <span className="shrink-0 text-[11px] text-[#8795AA]">{alert.time}</span>
-                </li>
-              ))}
-              {alerts.length === 0 && <li className="py-6 text-center text-[12px] text-[#8795AA]">No recent activity is available.</li>}
-            </ul>
-          </Card>
+          <DashboardOverviewCards
+            activities={dashboard?.recentActivity}
+            meetings={dashboard?.meetings}
+            loading={loading}
+            announcementsPath="/manager/announcements"
+            recentActivityCard={
+              <Card className="flex h-[396px] flex-col">
+                <div className="flex items-center gap-3">
+                  <History size={24} className="text-[#1D4ED8]" />
+                  <h2 className="text-[20px] font-extrabold text-[#14226B]">Recent Activity</h2>
+                </div>
+                <ul className="mt-3 min-h-0 flex-1 overflow-y-auto">
+                  {alerts.map((alert, index) => (
+                    <li key={`${alert.category}-${index}`} className="flex items-center gap-3 border-b border-[#F0F3F8] py-2.5 text-[13px] last:border-0">
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-[#1F63E8]" />
+                      <span className="min-w-0 flex-1 truncate">{alert.text}</span>
+                      <span className="shrink-0 text-[11px] text-[#8795AA]">{alert.time}</span>
+                    </li>
+                  ))}
+                  {alerts.length === 0 && <li className="py-6 text-center text-[12px] text-[#8795AA]">No recent activity is available.</li>}
+                </ul>
+              </Card>
+            }
+          />
 
         </div>
         )}

@@ -8,8 +8,7 @@ import TodayAttendance from "./components/TodayAttendance";
 import ApplyLeave from "./Sections/ApplyForLeave";
 import WorkSummary from "./components/WorkSummary";
 import AttendanceDetails from "./components/AttendanceDetails";
-import RecentActivity from "./components/RecentActivity";
-import MeetingSummary from "./components/MeetingSummary";
+import DashboardOverviewCards from "./components/DashboardOverviewCards";
 import { getDemoDashboard } from "../../lib/employeeDashboardDemo";
 import {
   EMPLOYEE_ATTENDANCE_UPDATED_EVENT,
@@ -100,10 +99,12 @@ const EmployeeDashboard: React.FC = () => {
                 refreshEvent={EMPLOYEE_ATTENDANCE_UPDATED_EVENT}
               />
 
-              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-                <RecentActivity activities={dashboard?.recentActivity} loading={loading} />
-                <MeetingSummary meetings={dashboard?.meetings} loading={loading} />
-              </div>
+              <DashboardOverviewCards
+                activities={dashboard?.recentActivity}
+                meetings={dashboard?.meetings}
+                loading={loading}
+                announcementsPath="/employee/announcements"
+              />
             </>
           )}
 
