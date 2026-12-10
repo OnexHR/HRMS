@@ -3,9 +3,11 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   ListChecks,
+  Users,
   FilePlus2,
   CalendarDays,
   Megaphone,
+  Wallet,
   UserRound,
   Settings,
   LogOut,
@@ -17,10 +19,12 @@ import logo from "../../../assets/OnexHRLogo.png";
 type SidebarProps = {
   active?:
     | "dashboard"
+    | "team"
     | "my-tasks"
     | "apply-leave"
     | "holidays"
     | "announcements"
+    | "salary"
     | "profile"
     | "settings";
 };
@@ -44,6 +48,12 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
       to: "/employee/my-tasks",
     },
     {
+      id: "team",
+      label: "Team",
+      icon: Users,
+      to: "/employee/team",
+    },
+    {
       id: "apply-leave",
       label: "Leave Request",
       icon: FilePlus2,
@@ -60,6 +70,12 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
       label: "Holidays",
       icon: CalendarDays,
       to: "/employee/holidays",
+    },
+    {
+      id: "salary",
+      label: "My Salary",
+      icon: Wallet,
+      to: "/employee/salary",
     },
     {
       id: "profile",
@@ -83,7 +99,6 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
 
   return (
     <aside
-      onWheelCapture={(event) => event.preventDefault()}
       className="fixed left-0 top-0 z-30 flex h-screen w-60 min-w-[15rem] shrink-0 flex-col overflow-hidden overscroll-none rounded-r-xl border-r border-blue-950/20 bg-gradient-to-b from-[#0B1F4D] via-[#123A85] to-[#1D4ED8] text-white shadow-lg"
     >
       <div className="flex h-24 shrink-0 items-center justify-center px-5">
@@ -103,7 +118,7 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
         </div>
       </div>
 
-      <nav className="mt-10 flex-1 space-y-2 px-4">
+      <nav className="mt-6 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-2">
         {navItems.map((item) => {
           const isActive = item.id === active;
           const Icon = item.icon;

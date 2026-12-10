@@ -1,27 +1,67 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { createPortal } from "react-dom";
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from "lucide-react";
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const CALENDAR_WIDTH = 304;
+const CALENDAR_HEIGHT = 340;
+
+type CalendarPosition = {
+  top: number;
+  left: number;
+  width: number;
+};
 
 const parseDate = (value: string) => {
+  if (!value) return new Date();
   const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, month - 1, day);
+  const parsedDate = new Date(year, month - 1, day);
+  return Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
 };
 
 const toDateValue = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 type LeaveDatePickerProps = {
+  id?: string;
+  min?: string;
   value: string;
   onChange: (value: string) => void;
   label: string;
+  triggerClassName?: string;
+  placeholder?: string;
+  clearable?: boolean;
+  calendarAlign?: "start" | "center";
 };
 
-const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({ value, onChange, label }) => {
+const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
+  id,
+  min,
+  value,
+  onChange,
+  label,
+  triggerClassName = "",
+  placeholder = "Select date",
+  clearable = false,
+  calendarAlign = "start",
+}) => {
   const [open, setOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(() => parseDate(value));
   const containerRef = useRef<HTMLDivElement>(null);
-  const selectedDate = parseDate(value);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const [calendarPosition, setCalendarPosition] = useState<CalendarPosition>({
+    top: 8,
+    left: 8,
+    width: CALENDAR_WIDTH,
+  });
+  const selectedDate = value ? parseDate(value) : null;
   const year = visibleMonth.getFullYear();
   const month = visibleMonth.getMonth();
   const firstDay = new Date(year, month, 1).getDay();
@@ -33,50 +73,110 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({ value, onChange, labe
 
   useEffect(() => {
     if (!open) return;
+    const updatePosition = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+
+      const width = Math.min(CALENDAR_WIDTH, window.innerWidth - 16);
+      const roomAbove = Math.max(0, rect.top - 16);
+      const roomBelow = Math.max(0, window.innerHeight - rect.bottom - 16);
+      const openBelow =
+        roomBelow >= CALENDAR_HEIGHT || roomBelow >= roomAbove;
+      const preferredTop = openBelow
+        ? rect.bottom + 8
+        : rect.top - CALENDAR_HEIGHT - 8;
+      const maxTop = Math.max(8, window.innerHeight - CALENDAR_HEIGHT - 8);
+      const top = Math.max(8, Math.min(preferredTop, maxTop));
+      const preferredLeft =
+        calendarAlign === "center" ? rect.left + (rect.width - width) / 2 : rect.left;
+      const left = Math.max(
+        8,
+        Math.min(preferredLeft, window.innerWidth - width - 8),
+      );
+
+      setCalendarPosition({ top, left, width });
+    };
+
+    updatePosition();
     const closeOnOutsideClick = (event: MouseEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (
+        !containerRef.current?.contains(target) &&
+        !calendarRef.current?.contains(target)
+      ) {
+        setOpen(false);
+      }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setOpen(false);
+      }
     };
-    document.addEventListener("mousedown", closeOnOutsideClick);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    document.addEventListener("mousedown", closeOnOutsideClick, true);
     document.addEventListener("keydown", closeOnEscape);
     return () => {
-      document.removeEventListener("mousedown", closeOnOutsideClick);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+      document.removeEventListener("mousedown", closeOnOutsideClick, true);
       document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [open]);
+  }, [calendarAlign, open]);
 
-  const displayedValue = selectedDate.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  const displayedValue = selectedDate
+    ? selectedDate.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : placeholder;
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative flex w-full items-center gap-2">
       <button
+        ref={triggerRef}
         type="button"
+        id={id}
         aria-label={`${label}: ${displayedValue}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {
-          if (!open) setVisibleMonth(parseDate(value));
+          if (!open) setVisibleMonth(parseDate(value || min || ""));
           setOpen((current) => !current);
         }}
-        className="flex w-full items-center gap-3 rounded-xl border border-blue-100 bg-white px-4 py-3 text-left text-sm font-semibold text-[#14226B] shadow-sm outline-none transition hover:border-blue-200 focus:border-[#1D5BFF] focus:ring-4 focus:ring-blue-100"
+        className={`flex w-full items-center gap-3 rounded-xl border border-blue-100 bg-white px-4 py-3 text-left text-sm font-semibold text-[#14226B] shadow-sm outline-none transition hover:border-blue-200 focus:border-[#1D5BFF] focus:ring-4 focus:ring-blue-100 ${clearable && value ? "!w-auto min-w-0 flex-1" : ""} ${triggerClassName}`}
       >
         <CalendarDays size={18} className="shrink-0 text-[#1D4ED8]" />
         <span className="flex-1">{displayedValue}</span>
         <ChevronDown size={16} className="shrink-0 text-[#14226B]" />
       </button>
-
-      {open && (
-        <div
-          role="dialog"
-          aria-label={`${label} calendar`}
-          className="absolute left-0 top-[calc(100%+8px)] z-40 w-[min(19rem,calc(100vw-3rem))] rounded-2xl border border-blue-100 bg-white p-4 shadow-[0_18px_45px_rgba(20,34,107,0.18)]"
+      {clearable && value && (
+        <button
+          type="button"
+          aria-label="Clear selected date"
+          onClick={() => onChange("")}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-blue-100 bg-white text-slate-500 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-[#14226B]"
         >
+          <X size={16} />
+        </button>
+      )}
+
+      {open &&
+        createPortal(
+          <div
+            ref={calendarRef}
+            role="dialog"
+            aria-label={`${label} calendar`}
+            style={{
+              position: "fixed",
+              top: calendarPosition.top,
+              left: calendarPosition.left,
+              width: calendarPosition.width,
+            }}
+            className="z-[9999] overflow-hidden rounded-xl border border-blue-200 bg-white p-3 shadow-[0_20px_50px_rgba(20,34,107,0.28)] ring-1 ring-blue-100"
+          >
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -106,15 +206,19 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({ value, onChange, labe
               </span>
             ))}
             {calendarCells.map((day, index) => {
-              const isSelected = day === selectedDate.getDate() &&
+              const isSelected = selectedDate !== null &&
+                day === selectedDate.getDate() &&
                 month === selectedDate.getMonth() &&
                 year === selectedDate.getFullYear();
+              const dateValue = day ? toDateValue(new Date(year, month, day)) : "";
+              const isBeforeMin = Boolean(day && min && dateValue < min);
 
               return (
                 <span key={index} className="flex h-9 items-center justify-center">
                   {day ? (
                     <button
                       type="button"
+                      disabled={isBeforeMin}
                       aria-label={new Date(year, month, day).toLocaleDateString("en-US", {
                         month: "long",
                         day: "numeric",
@@ -126,9 +230,11 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({ value, onChange, labe
                         setOpen(false);
                       }}
                       className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition ${
-                        isSelected
-                          ? "employee-primary-action"
-                          : "text-[#14226B] hover:bg-blue-50"
+                        isBeforeMin
+                          ? "cursor-not-allowed text-slate-300"
+                          : isSelected
+                            ? "employee-primary-action"
+                            : "text-[#14226B] hover:bg-blue-50"
                       }`}
                     >
                       {day}
@@ -138,8 +244,9 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({ value, onChange, labe
               );
             })}
           </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 };

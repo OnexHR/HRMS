@@ -1,130 +1,133 @@
-
-import React from "react";
-import UpcomingEvents from "./UpcomingEvents";
-import DashboardRecentActivities from "./DashboardRecentActivities";
-import DashboardQuickActions from "./DashboardQuickActions";
-import OrganizationOverview from "./OrganizationOverview";
-import Announcements from "./Announcements";
+import React from 'react'
+import UpcomingEvents from './UpcomingEvents'
+import DashboardRecentActivities from './DashboardRecentActivities'
+import DashboardQuickActions from './DashboardQuickActions'
+import OrganizationOverview from './OrganizationOverview'
+import Announcements from './Announcements'
+import { Users, CheckCircle2, CalendarClock, UserRoundPlus } from 'lucide-react'
+import AttendanceOverview from './AttendanceOverview'
+import LeaveSummary from './LeaveSummary'
+import AdminStatCard from '../AdminStatCard'
+import MyAttendance from './MyAttendance'
 import {
-  Search,
-  Bell,
-  Sun,
-  Building2,
-  Users,
-  CheckCircle2,
-  CalendarClock,
-  UserRoundPlus,
-} from "lucide-react";
-import AttendanceOverview from "./AttendanceOverview";
-import LeaveSummary from "./LeaveSummary";
+  getHrAdminAttendanceToday,
+  HR_ADMIN_ATTENDANCE_UPDATED_EVENT,
+} from '../../../lib/hrAdminAttendanceStore'
+
+type AttendancePresence = 'online' | 'offline' | 'unavailable'
+
+function readAttendancePresence(): AttendancePresence {
+  try {
+    const today = getHrAdminAttendanceToday()
+    return today.checkIn && !today.checkOut ? 'online' : 'offline'
+  } catch (error) {
+    console.error('Could not load HR Admin attendance presence.', error)
+    return 'unavailable'
+  }
+}
 
 const Dashboard: React.FC = () => {
+  const [attendancePresence, setAttendancePresence] = React.useState(readAttendancePresence)
+
+  React.useEffect(() => {
+    const refreshPresence = () => setAttendancePresence(readAttendancePresence())
+    window.addEventListener(HR_ADMIN_ATTENDANCE_UPDATED_EVENT, refreshPresence)
+    return () => window.removeEventListener(HR_ADMIN_ATTENDANCE_UPDATED_EVENT, refreshPresence)
+  }, [])
+
   const stats = [
     {
-      title: "Total Employees",
-      value: "248",
-      change: "+2%",
+      title: 'Total Employees',
+      value: '248',
+      change: '+2%',
       icon: Users,
-      color: "blue",
+      color: 'blue',
     },
     {
-      title: "Present Today",
-      value: "221",
-      change: "+1%",
+      title: 'Present Today',
+      value: '221',
+      change: '+1%',
       icon: CheckCircle2,
-      color: "green",
+      color: 'green',
     },
     {
-      title: "Pending Leave Requests",
-      value: "12",
-      change: "View",
+      title: 'Pending Leave Requests',
+      value: '12',
+      change: 'View',
       icon: CalendarClock,
-      color: "orange",
+      color: 'orange',
     },
     {
-      title: "New Joiners",
-      value: "08",
-      change: "+3%",
+      title: 'New Joiners',
+      value: '08',
+      change: '+3%',
       icon: UserRoundPlus,
-      color: "purple",
+      color: 'purple',
     },
-  ];
-
-  const colors: Record<string, string> = {
-    blue: "bg-blue-50 border-blue-100 text-blue-600",
-    green: "bg-emerald-50 border-emerald-100 text-emerald-600",
-    orange: "bg-orange-50 border-orange-100 text-orange-600",
-    purple: "bg-purple-50 border-purple-100 text-purple-600",
-  };
+  ] as const
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="relative min-w-[250px] flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={19} />
-          <input
-            type="text"
-            placeholder="Search anything... (Ctrl + K)"
-            className="w-full rounded-full border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm outline-none focus:border-blue-400"
-          />
+      <section className="relative flex min-h-[104px] flex-wrap items-center justify-between gap-4 overflow-hidden rounded-2xl border border-[#B8C9EF] bg-gradient-to-r from-[#DCE7FF] via-[#E7EEFF] to-[#D5E2FF] px-6 py-5 shadow-[0_12px_30px_rgba(37,70,170,0.14)]">
+        <div className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-blue-300/20" />
+        <div className="pointer-events-none absolute -bottom-28 right-32 h-64 w-64 rounded-full bg-blue-300/15" />
+        <div className="relative">
+          <h1 className="text-2xl font-extrabold text-[#14226B]">
+            Good morning, HR Administrator!
+          </h1>
+          <p className="mt-2 text-sm font-medium text-[#1D2A78]">
+            Here's your organization overview for this month.
+          </p>
         </div>
-
-        <div className="flex items-center gap-4">
-          <button className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100">
-            <Bell size={22} />
-            <span className="absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">
-              3
-            </span>
-          </button>
-
-          <button className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700">
-            <Building2 size={18} />
-            TechNova Pvt. Ltd.
-            <span>⌄</span>
-          </button>
-
-          <button className="rounded-full p-2 text-slate-600 hover:bg-slate-100">
-            <Sun size={22} />
-          </button>
+        <div className="relative flex shrink-0 flex-col items-center gap-2">
+          <span className="rounded-full border border-blue-300/70 bg-gradient-to-r from-[#3478FF] to-[#173DA8] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow-md ring-1 ring-white/70">
+            HR Administrator
+          </span>
+          <span
+            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ${
+              attendancePresence === 'online'
+                ? 'bg-green-100/80 text-green-700'
+                : attendancePresence === 'offline'
+                  ? 'bg-gray-100 text-gray-600'
+                  : 'bg-amber-50 text-amber-700'
+            }`}
+          >
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${
+                attendancePresence === 'online'
+                  ? 'bg-green-500'
+                  : attendancePresence === 'offline'
+                    ? 'bg-gray-400'
+                    : 'bg-amber-500'
+              }`}
+            />
+            {attendancePresence === 'unavailable' ? 'Attendance unavailable' : attendancePresence === 'online' ? 'Online' : 'Offline'}
+          </span>
         </div>
-      </header>
-
-      <section className="rounded-2xl bg-gradient-to-r from-blue-950 via-blue-800 to-blue-600 px-7 py-8 text-white">
-        <h1 className="text-2xl font-bold">
-          Good Morning, Aditya! 👋
-        </h1>
-        <p className="mt-2 text-sm text-blue-100">
-          Here's your organization overview for this month.
-        </p>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
+      <MyAttendance />
 
-          return (
-            <div
-              key={stat.title}
-              className={`rounded-xl border p-5 ${colors[stat.color]}`}
-            >
-              <div className="flex items-center justify-between">
-                <Icon size={30} />
-                <span className="text-sm font-semibold">{stat.change}</span>
-              </div>
+      <section className="rounded-2xl border border-white/80 bg-white/85 p-4 shadow-[0_8px_30px_rgba(37,70,170,0.08)] backdrop-blur">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {stats.map((stat) => {
+            const Icon = stat.icon
 
-              <h2 className="mt-4 text-3xl font-bold text-slate-900">
-                {stat.value}
-              </h2>
-
-              <p className="mt-1 text-sm text-slate-600">
-                {stat.title}
-              </p>
-            </div>
-          );
-        })}
+            return (
+              <AdminStatCard
+                key={stat.title}
+                title={stat.title}
+                value={stat.value}
+                icon={Icon}
+                tone={stat.color}
+                detail={stat.change}
+              />
+            )
+          })}
+        </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <section className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-2">
         <AttendanceOverview />
         <LeaveSummary />
       </section>
@@ -140,7 +143,7 @@ const Dashboard: React.FC = () => {
         <Announcements />
       </section>
     </div>
-  );
-};
+  )
+}
 
-export default Dashboard;
+export default Dashboard

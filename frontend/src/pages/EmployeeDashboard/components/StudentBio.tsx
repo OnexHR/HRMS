@@ -68,7 +68,7 @@ const StudentBio: React.FC<StudentBioProps> = ({
     <div className="w-full bg-white rounded-[32px] border-[1px] border-solid border-gray-200 shadow-[0_4px_18px_rgba(0,0,0,0.12)] p-3 sm:px-10 sm:py-8 min-w-0">
       {/* Heading */}
       <div className="text-center mb-6">
-        <h2 className="text-xl font-bold text-gray-900">
+        <h2 className="text-[20px] font-extrabold text-[#14226B]">
           Student Bio
         </h2>
 

@@ -60,7 +60,7 @@ const DateAndAssignedTasks: React.FC = () => {
       <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
         <div className="flex items-center gap-2">
           <CalendarDays size={20} className="text-[#10284A]" />
-          <h3 className="text-lg font-semibold text-[#10284A]">Date</h3>
+          <h3 className="text-[20px] font-extrabold text-[#14226B]">Date</h3>
         </div>
 
         <div className="mt-4 flex items-center gap-3">
@@ -113,7 +113,7 @@ const DateAndAssignedTasks: React.FC = () => {
       <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
         <div className="flex items-center gap-2">
           <Users2 size={20} className="text-[#10284A]" />
-          <h3 className="text-lg font-semibold text-[#10284A]">
+          <h3 className="text-[20px] font-extrabold text-[#14226B]">
             Manager assigned work
           </h3>
         </div>

@@ -1,9 +1,20 @@
 export type EmployeeRole = "employee" | "manager" | "admin";
 
-export type ProfileImage = { imageUrl?: string; bio?: string };
+export type ProfileImage = {
+  imageUrl?: string;
+  bio?: string;
+  dateOfBirth?: string;
+  address?: string;
+  skills?: string[];
+};
 
-export type EmployeeJob = { joinDate?: string; status?: string; isActive?: boolean };
-export type EmployeePersonal = { dateOfBirth?: string; gender?: string; address?: string; emergencyContact?: string };
+export type EmployeeJob = { joinDate?: string; endDate?: string; status?: string; isActive?: boolean };
+export type EmployeePersonal = {
+  dateOfBirth?: string;
+  gender?: string;
+  address?: string;
+  emergencyContact?: string;
+};
 
 export type EmployeeUser = {
   _id?: string;
@@ -19,8 +30,8 @@ export type EmployeeUser = {
   bio?: string;
   joinDate?: string;
   status?: string;
-  dateOfBirth?: string;
   gender?: string;
+  dateOfBirth?: string;
   address?: string;
   emergencyContact?: string;
   skills?: string[];

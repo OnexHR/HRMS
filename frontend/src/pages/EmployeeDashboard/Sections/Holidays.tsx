@@ -80,7 +80,7 @@ const DEMO_HOLIDAYS: Holiday[] = [
   },
 ];
 
-const Holidays: React.FC = () => {
+const Holidays: React.FC<{ managerMode?: boolean }> = ({ managerMode = false }) => {
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -113,11 +113,11 @@ const Holidays: React.FC = () => {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF] text-gray-800">
-      <Sidebar active="holidays" />
+    <div className={`flex ${managerMode ? "min-h-0" : "min-h-screen bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF]"} flex-col text-gray-800`}>
+      {!managerMode && <Sidebar active="holidays" />}
 
-      <main className="ml-60 flex flex-1 flex-col">
-        <Header hideBanner />
+      <main className={managerMode ? "flex min-w-0 flex-1 flex-col" : "ml-60 flex flex-1 flex-col"}>
+        {!managerMode && <Header hideBanner />}
 
         <div className="flex-1 space-y-6 p-6 pt-5">
           <section className="relative flex min-h-[104px] shrink-0 items-center overflow-hidden rounded-2xl border border-[#B8C9EF] bg-gradient-to-r from-[#DCE7FF] via-[#E7EEFF] to-[#D5E2FF] px-6 py-3 shadow-[0_12px_30px_rgba(37,70,170,0.14)]">
@@ -143,7 +143,7 @@ const Holidays: React.FC = () => {
           <AllHolidays holidays={holidays} loading={loading} />
         </div>
 
-        <Footer2 />
+        {!managerMode && <Footer2 />}
       </main>
     </div>
   );

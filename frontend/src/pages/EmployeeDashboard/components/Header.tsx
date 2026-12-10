@@ -1,8 +1,11 @@
 import React from "react";
-import { Bell, CalendarDays, Search, UserRound } from "lucide-react";
+import { Bell, CalendarDays, Search, ShieldCheck, UserRound } from "lucide-react";
 import { useEmployeeAuth } from "../../../contexts/EmployeeAuthContext";
 import { getProfileImageUrl } from "../../../utils/getImageUrl";
-import type { AttendanceToday } from "../../../types/Employee";
+import employeeApi from "../../../lib/employeeApi";
+import { profileDisplayName, profileId, readSessionIdentity } from "../../../lib/sessionIdentity";
+import type { AttendanceToday, EmployeeUser } from "../../../types/Employee";
+import useAttendanceNotifications from "../../../hooks/useAttendanceNotifications";
 
 // Resolves the R2 key to a signed URL whenever the signed-in employee changes,
 // so a picture uploaded on the profile screen appears here without a reload.
@@ -23,24 +26,6 @@ const useProfileImage = (imageUrl?: string) => {
   }, [imageUrl]);
 
   return imageUrl ? src : "";
-};
-
-const EMPLOYEE_ATTENDANCE_KEY = "employee_attendance_status";
-const EMPLOYEE_ATTENDANCE_EVENT = "employee-attendance-status-change";
-
-const getStoredAttendanceStatus = (): string => {
-  if (typeof window === "undefined") return "offline";
-  return localStorage.getItem(EMPLOYEE_ATTENDANCE_KEY) ?? "offline";
-};
-
-// The API answers with present/on_break/leave/absent, while the locally stored
-// hint uses online/offline. checkIn/checkOut is the reliable signal either way,
-// because the record keeps status "present" after a checkout, so the status
-// string on its own would still read as present.
-const labelFor = (status: string | null | undefined, checkedIn: boolean) => {
-  if (status === "on_break") return "On Break";
-  if (status === "leave") return "On Leave";
-  return checkedIn ? "Online" : "Offline";
 };
 
 // Pill + dot colours for the status chip on the greeting banner.
@@ -90,32 +75,61 @@ const Header: React.FC<{
   hideBanner = false,
 }) => {
   const { employee } = useEmployeeAuth();
-  const [liveStatus, setLiveStatus] = React.useState<string>(getStoredAttendanceStatus());
+  const [fetchedEmployee, setFetchedEmployee] = React.useState<EmployeeUser | null>(null);
+  const [notificationsOpen, setNotificationsOpen] = React.useState(false);
+  const notificationsRef = React.useRef<HTMLDivElement>(null);
+  const {
+    notifications,
+    unreadCount,
+    error: notificationError,
+    markAllRead,
+  } = useAttendanceNotifications();
 
-  // Check in/out broadcasts a change so a header rendered on a page with no
-  // attendance data of its own still updates straight away.
   React.useEffect(() => {
-    const syncStatus = () => {
-      setLiveStatus(getStoredAttendanceStatus());
-    };
-
-    window.addEventListener(EMPLOYEE_ATTENDANCE_EVENT, syncStatus);
-
+    let active = true;
+    employeeApi
+      .get<{ employee?: EmployeeUser }>("/me")
+      .then(({ data }) => {
+        if (!data?.employee) throw new Error("The signed-in profile response did not include a user.");
+        if (active) setFetchedEmployee(data.employee);
+      })
+      .catch((error: unknown) => {
+        console.error("Could not load the signed-in employee header profile.", error);
+      });
     return () => {
-      window.removeEventListener(EMPLOYEE_ATTENDANCE_EVENT, syncStatus);
+      active = false;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (notificationsOpen && unreadCount > 0) void markAllRead();
+  }, [notificationsOpen, unreadCount, markAllRead]);
+
+  React.useEffect(() => {
+    const handlePointerDown = (event: MouseEvent) => {
+      if (event.target instanceof Node && !notificationsRef.current?.contains(event.target)) {
+        setNotificationsOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setNotificationsOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
 
   const today = attendanceToday;
 
-  const employeeName =
-    employee && (employee.firstName || employee.lastName)
-      ? `${employee.firstName ?? ""} ${employee.lastName ?? ""}`.trim()
-      : employee?.email?.split("@")[0]?.replace(/[._-]/g, " ") || "Employee User";
-  const employeeId = employee?.employeeCode ?? employee?._id ?? "EMP";
-
-  const profileImage = useProfileImage(employee?.profile?.imageUrl);
-  const initials = `${employee?.firstName?.[0] ?? ""}${employee?.lastName?.[0] ?? ""}`.toUpperCase();
+  const sessionIdentity = readSessionIdentity();
+  const accountProfile = fetchedEmployee ?? employee;
+  const employeeName = profileDisplayName(accountProfile, sessionIdentity, "Employee");
+  const employeeId = profileId(accountProfile, sessionIdentity);
+  const profileImage = useProfileImage(accountProfile?.profile?.imageUrl);
+  const initials = `${accountProfile?.firstName?.[0] ?? ""}${accountProfile?.lastName?.[0] ?? ""}`.toUpperCase();
   const avatarNode = profileImage ? (
     <img src={profileImage} alt={employeeName} className="h-full w-full object-cover" />
   ) : (
@@ -134,11 +148,8 @@ const Header: React.FC<{
     year: "numeric",
   }).format(new Date());
 
-  // Freshly fetched attendance is authoritative; the stored hint is only a
-  // fallback for pages that mount the header without it.
-  const checkedIn = today ? Boolean(today.checkIn && !today.checkOut) : liveStatus === "online";
-
-  const attendanceLabel = labelFor(today?.status ?? liveStatus, checkedIn);
+  const checkedIn = Boolean(today?.checkIn && !today?.checkOut);
+  const attendanceLabel = checkedIn ? "Online" : "Offline";
   const chip = chipFor(attendanceLabel);
 
   return (
@@ -150,7 +161,7 @@ const Header: React.FC<{
             role="search"
             autoComplete="off"
             onSubmit={(event) => event.preventDefault()}
-            className="flex h-12 w-full max-w-[460px] flex-1 items-center gap-3 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.14)]"
+            className="flex h-12 w-full max-w-[460px] flex-1 items-center gap-3 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.14)] transition focus-within:border-[#1D5BFF] focus-within:ring-4 focus-within:ring-blue-100"
           >
             <Search size={20} className="shrink-0 text-[#1D4ED8]" />
             <input
@@ -163,26 +174,78 @@ const Header: React.FC<{
           </form>
 
           <div className="ml-auto flex shrink-0 flex-wrap items-center gap-3 whitespace-nowrap">
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-white text-[#1D4ED8] shadow-[0_8px_24px_rgba(37,70,170,0.14)] transition hover:bg-blue-50"
-            >
-              <Bell size={20} />
-            </button>
+            <div ref={notificationsRef} className="relative">
+              <button
+                type="button"
+                aria-label="Notifications"
+                aria-expanded={notificationsOpen}
+                onClick={() => setNotificationsOpen((open) => !open)}
+                className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-white text-[#1D4ED8] shadow-[0_8px_24px_rgba(37,70,170,0.14)] transition hover:bg-blue-50"
+              >
+                <Bell size={20} />
+                {unreadCount > 0 && (
+                  <span className="absolute right-1 top-1 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-white" />
+                )}
+              </button>
+              {notificationsOpen && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-[min(320px,90vw)] overflow-hidden rounded-xl border border-blue-100 bg-white shadow-xl">
+                  <div className="flex items-center justify-between border-b border-blue-50 px-4 py-3">
+                    <p className="text-sm font-bold text-[#14226B]">Attendance Notifications</p>
+                    {unreadCount > 0 && (
+                      <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">
+                        {unreadCount} new
+                      </span>
+                    )}
+                  </div>
+                  <div className="max-h-72 overflow-y-auto">
+                    {notificationError && (
+                      <p role="alert" className="px-4 py-3 text-xs text-rose-600">{notificationError}</p>
+                    )}
+                    {notifications.length === 0 ? (
+                      <p className="px-4 py-8 text-center text-xs text-gray-500">No attendance updates.</p>
+                    ) : (
+                      notifications.map((notification) => (
+                        <div
+                          key={notification.id}
+                          className="flex items-start gap-3 border-b border-blue-50 px-4 py-3 last:border-0"
+                        >
+                          <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${notification.unread ? "bg-rose-500" : "bg-slate-300"}`} />
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold capitalize text-[#14226B]">
+                              Your attendance was updated to {notification.status.replaceAll("_", " ")}.
+                            </p>
+                            <p className="mt-1 text-[11px] text-gray-500">
+                              {new Date(`${notification.date}T00:00:00`).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}
+                            </p>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
 
             <div className="flex h-11 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.14)]">
               <CalendarDays size={18} className="shrink-0 text-[#1D4ED8]" />
               <span className="text-sm font-semibold text-[#14226B]">{formattedDate}</span>
             </div>
 
-            <div className="flex h-12 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-2.5 shadow-[0_8px_24px_rgba(37,70,170,0.14)]">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF]">
+            <div className="flex h-14 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-2.5 shadow-[0_8px_24px_rgba(37,70,170,0.14)]">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF]">
                 {avatarNode}
               </div>
               <div className="max-w-36 min-w-0 leading-tight">
                 <p className="truncate text-sm font-bold text-[#14226B]">{employeeName}</p>
-                <p className="mt-0.5 truncate text-[11px] font-medium text-[#52658F]">ID: {employeeId}</p>
+                <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-[#52658F]">
+                  <ShieldCheck size={12} className="shrink-0 text-[#1D5BFF]" />
+                  <span className="truncate">ID: {employeeId}</span>
+                  <span className="sr-only">Verified</span>
+                </p>
               </div>
             </div>
           </div>

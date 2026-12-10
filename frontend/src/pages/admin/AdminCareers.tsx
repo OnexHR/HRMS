@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Loader2, Pencil, Plus, ToggleLeft, ToggleRight, Trash2, X } from "lucide-react";
+import { showGlobalToast } from "../../components/toastEvents";
 
 const API_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -132,11 +133,8 @@ export default function AdminCareers() {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [form, setForm] = useState<CareerFormState>({ ...EMPTY_FORM });
     const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-    const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
-
     const showToast = (msg: string, type: "success" | "error" = "success") => {
-        setToast({ msg, type });
-        setTimeout(() => setToast(null), 3000);
+        showGlobalToast(msg, type);
     };
 
     const authHeaders = () => ({
@@ -245,16 +243,6 @@ export default function AdminCareers() {
 
     return (
         <div className="p-6 max-w-6xl mx-auto font-sans">
-            {toast && (
-                <div
-                    className={`fixed top-5 right-5 z-50 px-5 py-3 rounded-xl text-white text-sm font-semibold shadow-lg transition ${
-                        toast.type === "success" ? "bg-green-600" : "bg-red-500"
-                    }`}
-                >
-                    {toast.msg}
-                </div>
-            )}
-
             <div className="flex items-center justify-between mb-6">
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Manage Careers</h1>

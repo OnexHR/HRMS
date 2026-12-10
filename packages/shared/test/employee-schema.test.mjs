@@ -14,6 +14,11 @@ const base = {
   password: 'Strong#1pass',
   firstName: 'Ada',
   lastName: 'Lovelace',
+  department: 'Engineering',
+  gender: 'Female',
+  designation: 'Engineer',
+  joinDate: '2026-01-02',
+  endDate: '2026-12-31',
 }
 
 test('create schema applies documented defaults and normalizes email', () => {
@@ -26,9 +31,20 @@ test('create schema applies documented defaults and normalizes email', () => {
     lastName: 'Lovelace',
     role: 'employee',
     phone: '',
-    department: '',
-    designation: '',
+    department: 'Engineering',
+    gender: 'Female',
+    designation: 'Engineer',
+    joinDate: '2026-01-02',
+    endDate: '2026-12-31',
   })
+})
+
+test('employee creation requires department, gender, designation and employment dates', () => {
+  for (const key of ['department', 'gender', 'designation', 'joinDate', 'endDate']) {
+    const incomplete = { ...base }
+    delete incomplete[key]
+    assert.equal(createEmployeeSchema.safeParse(incomplete).success, false, key)
+  }
 })
 
 test('C1: update schema does not leak create defaults into a PATCH', () => {
@@ -49,11 +65,38 @@ test('employee payloads are strict about unknown keys', () => {
     /Unrecognized key/,
   )
   assert.throws(() => createEmployeeSchema.parse({ ...base, isAdmin: true }), /Unrecognized key/)
-  assert.throws(() => updateProfileSchema.parse({ role: 'admin' }), /Unrecognized key/)
+  for (const key of [
+    'firstName',
+    'lastName',
+    'email',
+    'password',
+    'department',
+    'gender',
+    'designation',
+    'joinDate',
+    'endDate',
+    'role',
+  ]) {
+    assert.throws(() => updateProfileSchema.parse({ [key]: 'not employee-editable' }), /Unrecognized key/)
+  }
   assert.throws(
     () => updateEmployeeStatusSchema.parse({ isActive: true, role: 'admin' }),
     /Unrecognized key/,
   )
+})
+
+test('employees can update their own contact and personal profile fields', () => {
+  const parsed = updateProfileSchema.parse({
+    phone: '5550100',
+    emergencyContact: '5550199',
+    address: '1 Analytical Engine Way',
+    dateOfBirth: '1815-12-10',
+    bio: 'Software engineer',
+    skills: ['TypeScript'],
+  })
+
+  assert.equal(parsed.emergencyContact, '5550199')
+  assert.equal(parsed.dateOfBirth, '1815-12-10')
 })
 
 test('role ceiling is enforced by the create/update role enum', () => {

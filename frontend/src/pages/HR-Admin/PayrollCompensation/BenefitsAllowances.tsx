@@ -6,7 +6,6 @@ import {
   Car,
   Utensils,
   GraduationCap,
-  ArrowRight,
 } from "lucide-react";
 
 const benefits = [
@@ -54,15 +53,12 @@ const benefits = [
 
 const BenefitsAllowances: React.FC = () => {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-slate-900">
-          Benefits & Allowances
-        </h2>
-
-        <button className="flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-800">
-          View All <ArrowRight size={17} />
-        </button>
+    <div className="h-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <div className="mb-4">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900">Benefits &amp; Allowances</h2>
+          <p className="mt-0.5 text-xs text-slate-500">Monthly employee benefits</p>
+        </div>
       </div>
 
       <div className="space-y-3">
@@ -72,18 +68,18 @@ const BenefitsAllowances: React.FC = () => {
           return (
             <div
               key={benefit.name}
-              className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 p-3"
+              className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:border-blue-100 hover:bg-blue-50/30"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <div className={`rounded-lg p-2 ${benefit.bg}`}>
+                <div className={`shrink-0 rounded-lg p-2 ${benefit.bg}`}>
                   <Icon className={`h-5 w-5 ${benefit.color}`} />
                 </div>
 
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-800">
+                  <p className="truncate text-sm font-semibold text-slate-800">
                     {benefit.name}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="truncate text-xs text-slate-500">
                     {benefit.description}
                   </p>
                 </div>

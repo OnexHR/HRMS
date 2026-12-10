@@ -41,12 +41,13 @@ const actions = [
 
 const PayrollQuickActions: React.FC = () => {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="mb-4 text-lg font-bold text-slate-900">
-        Quick Actions
-      </h2>
+    <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+      <div className="mb-3">
+        <h2 className="text-lg font-bold text-slate-900">Quick Actions</h2>
+        <p className="mt-0.5 text-xs text-slate-500">Common payroll tasks</p>
+      </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {actions.map((action) => {
           const Icon = action.icon;
 
@@ -54,24 +55,24 @@ const PayrollQuickActions: React.FC = () => {
             <button
               key={action.title}
               type="button"
-              className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-4 text-left transition hover:border-blue-300 hover:bg-slate-50"
+              className="flex min-w-0 items-center justify-between gap-2.5 rounded-xl border border-slate-200 p-2.5 text-left transition hover:border-blue-200 hover:bg-blue-50/40"
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <div className={`rounded-lg p-2 ${action.bg}`}>
-                  <Icon className={`h-5 w-5 ${action.color}`} />
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className={`shrink-0 rounded-lg p-1.5 ${action.bg}`}>
+                  <Icon className={`h-4 w-4 ${action.color}`} />
                 </div>
 
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-800">
+                  <p className="text-[13px] font-semibold leading-4 text-slate-800">
                     {action.title}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
                     {action.description}
                   </p>
                 </div>
               </div>
 
-              <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
             </button>
           );
         })}

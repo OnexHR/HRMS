@@ -1,117 +1,209 @@
-
-import React from "react";
-import { BarChart3 } from "lucide-react";
+import React from 'react'
+import { BarChart3, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 const AttendanceOverview: React.FC = () => {
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const [selectedDate, setSelectedDate] = React.useState(() => new Date())
 
-  const present = [100, 118, 108, 92, 118, 128, 132];
-  const absent = [38, 42, 49, 43, 52, 50, 48];
+  const weekStart = new Date(selectedDate)
+  weekStart.setDate(selectedDate.getDate() - ((selectedDate.getDay() + 6) % 7))
+  weekStart.setHours(0, 0, 0, 0)
 
-  const points = (values: number[]) =>
-    values
-      .map((value, index) => `${48 + index * 48},${180 - value}`)
-      .join(" ");
+  const weekEnd = new Date(weekStart)
+  weekEnd.setDate(weekStart.getDate() + 6)
+
+  const weekSeed = Math.floor(
+    Date.UTC(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate()) /
+      (7 * 24 * 60 * 60 * 1000),
+  )
+  const present = [100, 118, 108, 92, 118, 128, 0].map((value, index) =>
+    index === 6 ? value : value + ((weekSeed + index * 3) % 7) - 3,
+  )
+  const absent = [38, 42, 49, 43, 52, 50, 0].map((value, index) =>
+    index === 6 ? value : value + ((weekSeed + index * 2) % 5) - 2,
+  )
+  const leave = [11, 9, 14, 10, 8, 7, 0].map((value, index) =>
+    index === 6 ? value : value + ((weekSeed + index) % 3) - 1,
+  )
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(weekStart)
+    day.setDate(weekStart.getDate() + index)
+    return new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(day)
+  })
+  // Sunday is treated as a holiday; any present count is shown as overtime.
+  const sundayOvertime = present[6] ?? 0
+  const regularPresent = present.map((value, index) => (index === 6 ? 0 : value))
+  const regularAbsent = absent.map((value, index) => (index === 6 ? 0 : value))
+  const regularLeave = leave.map((value, index) => (index === 6 ? 0 : value))
+  const overtime = days.map((_, index) => (index === 6 ? sundayOvertime : 0))
+
+  const ordinal = (value: number) => {
+    const suffix =
+      value % 100 >= 11 && value % 100 <= 13
+        ? 'th'
+        : (({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[value % 10] ?? 'th')
+    return `${value}${suffix}`
+  }
+
+  const monthLabel = new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+  }).format(selectedDate)
+  const weekNumber = Math.ceil(selectedDate.getDate() / 7)
+  const formatRangeDate = (date: Date) =>
+    new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(date)
+  const weekRange = `${formatRangeDate(weekStart)} – ${formatRangeDate(weekEnd)}`
+
+  const changeWeek = (amount: number) => {
+    setSelectedDate((current) => {
+      const next = new Date(current)
+      next.setDate(current.getDate() + amount * 7)
+      return next
+    })
+  }
+
+  const changeMonth = (amount: number) => {
+    setSelectedDate((current) => {
+      const next = new Date(current.getFullYear(), current.getMonth() + amount, 1)
+      const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()
+      next.setDate(Math.min(current.getDate(), lastDay))
+      return next
+    })
+  }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <BarChart3 className="text-blue-600" size={23} />
           <h2 className="font-bold text-blue-950">Attendance Overview</h2>
         </div>
 
-        <button className="text-sm font-semibold text-blue-600">
+        <Link to="/admin/attendance" className="text-sm font-semibold text-blue-600">
           View Details →
-        </button>
+        </Link>
       </div>
 
-      <div className="mb-4 flex justify-end gap-5 text-xs text-slate-600">
-        <span className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
-          Present
-        </span>
-        <span className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-violet-400" />
-          Absent
-        </span>
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-[#EEF3FF] px-3 py-2">
+          <button
+            type="button"
+            aria-label="Previous month"
+            onClick={() => changeMonth(-1)}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-100 bg-white text-blue-700 transition hover:bg-blue-50"
+          >
+            <ChevronLeft size={17} />
+          </button>
+          <span className="min-w-0 flex-1 text-center text-sm font-bold text-blue-950">
+            {monthLabel}
+          </span>
+          <button
+            type="button"
+            aria-label="Next month"
+            onClick={() => changeMonth(1)}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-100 bg-white text-blue-700 transition hover:bg-blue-50"
+          >
+            <ChevronRight size={17} />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-[#EEF3FF] px-3 py-2">
+          <button
+            type="button"
+            aria-label="Previous week"
+            onClick={() => changeWeek(-1)}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-100 bg-white text-blue-700 transition hover:bg-blue-50"
+          >
+            <ChevronLeft size={17} />
+          </button>
+          <div className="min-w-0 flex-1 text-center">
+            <p className="text-sm font-bold text-blue-950">{ordinal(weekNumber)} week</p>
+            <p className="text-[11px] font-medium text-slate-500">{weekRange}</p>
+          </div>
+          <button
+            type="button"
+            aria-label="Next week"
+            onClick={() => changeWeek(1)}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-blue-100 bg-white text-blue-700 transition hover:bg-blue-50"
+          >
+            <ChevronRight size={17} />
+          </button>
+        </div>
       </div>
 
-      <div className="w-full overflow-hidden">
+      <div className="w-full flex-1 overflow-hidden">
         <svg
-          viewBox="0 0 400 230"
-          className="w-full"
+          viewBox="0 0 560 230"
+          className="h-56 w-full"
+          preserveAspectRatio="none"
           role="img"
-          aria-label="Weekly attendance chart"
+          aria-label={`Weekly attendance chart for ${weekRange}`}
         >
           {[0, 50, 100, 150].map((value) => {
-            const y = 180 - value;
+            const y = 180 - value
 
             return (
               <g key={value}>
-                <line
-                  x1="42"
-                  y1={y}
-                  x2="390"
-                  y2={y}
-                  stroke="#e2e8f0"
-                  strokeDasharray="4 4"
-                />
-                <text
-                  x="30"
-                  y={y + 4}
-                  fontSize="11"
-                  textAnchor="end"
-                  fill="#64748b"
-                >
+                <line x1="50" y1={y} x2="545" y2={y} stroke="#e2e8f0" strokeDasharray="4 4" />
+                <text x="38" y={y + 4} fontSize="11" textAnchor="end" fill="#64748b">
                   {value}
                 </text>
               </g>
-            );
+            )
           })}
 
-          <polyline
-            points={points(present)}
-            fill="none"
-            stroke="#3b82f6"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          <polyline
-            points={points(absent)}
-            fill="none"
-            stroke="#a78bfa"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {present.map((value, index) => (
-            <circle
+          {regularPresent.map((value, index) => (
+            <rect
               key={`present-${index}`}
-              cx={48 + index * 48}
-              cy={180 - value}
-              r="4.5"
+              x={71 + index * 70}
+              y={180 - value}
+              width="8"
+              height={value}
+              rx="3"
               fill="#3b82f6"
             />
           ))}
 
-          {absent.map((value, index) => (
-            <circle
+          {regularAbsent.map((value, index) => (
+            <rect
               key={`absent-${index}`}
-              cx={48 + index * 48}
-              cy={180 - value}
-              r="4.5"
+              x={81 + index * 70}
+              y={180 - value}
+              width="8"
+              height={value}
+              rx="3"
               fill="#a78bfa"
+            />
+          ))}
+
+          {regularLeave.map((value, index) => (
+            <rect
+              key={`leave-${index}`}
+              x={91 + index * 70}
+              y={180 - value}
+              width="8"
+              height={value}
+              rx="3"
+              fill="#22c55e"
+            />
+          ))}
+
+          {overtime.map((value, index) => (
+            <rect
+              key={`overtime-${index}`}
+              x={101 + index * 70}
+              y={180 - value}
+              width="8"
+              height={value}
+              rx="3"
+              fill="#f59e0b"
             />
           ))}
 
           {days.map((day, index) => (
             <text
               key={day}
-              x={48 + index * 48}
+              x={90 + index * 70}
               y="205"
               fontSize="11"
               textAnchor="middle"
@@ -122,8 +214,27 @@ const AttendanceOverview: React.FC = () => {
           ))}
         </svg>
       </div>
-    </div>
-  );
-};
 
-export default AttendanceOverview;
+      <div className="mt-auto flex flex-wrap justify-center gap-x-4 gap-y-2 pt-3 text-xs text-slate-600">
+        <span className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
+          Present
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-violet-400" />
+          Absent
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+          Leave
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+          Overtime
+        </span>
+      </div>
+    </div>
+  )
+}
+
+export default AttendanceOverview

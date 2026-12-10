@@ -28,8 +28,8 @@ const events = [
 
 const UpcomingEvents: React.FC = () => {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-5 flex items-center justify-between">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <CalendarDays size={23} className="text-blue-600" />
           <h2 className="font-bold text-blue-950">Upcoming Events</h2>
@@ -40,14 +40,14 @@ const UpcomingEvents: React.FC = () => {
         </button>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-2">
         {events.map((event) => (
           <div
             key={event.title}
-            className="flex gap-4 rounded-lg border border-slate-100 p-4"
+            className="flex gap-2.5 rounded-xl border border-blue-100 p-2.5"
           >
-            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg ${event.color}`}>
-              <CalendarDays size={22} />
+            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${event.color}`}>
+              <CalendarDays size={17} />
             </div>
 
             <div className="min-w-0 flex-1">
@@ -55,18 +55,18 @@ const UpcomingEvents: React.FC = () => {
                 {event.title}
               </h3>
 
-              <p className="mt-2 flex items-center gap-2 text-xs text-slate-500">
-                <CalendarDays size={14} />
+              <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                <CalendarDays size={12} />
                 {event.date}
               </p>
 
               <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
-                <Clock size={14} />
+                <Clock size={12} />
                 {event.time}
               </p>
 
               <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
-                <MapPin size={14} />
+                <MapPin size={12} />
                 {event.location}
               </p>
             </div>

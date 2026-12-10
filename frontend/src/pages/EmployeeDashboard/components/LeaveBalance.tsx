@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { CalendarDays, CirclePlus, Star, Ban, Scale } from "lucide-react";
 import employeeApi from "../../../lib/employeeApi";
+import UnifiedStatCard from "../../../components/UnifiedStatCard";
 
 type LeaveType = {
   key: keyof typeof balanceMap;
@@ -99,7 +100,7 @@ const LeaveBalance: React.FC = () => {
       <div className="flex items-center gap-3">
         <Scale size={26} className="text-[#1D4ED8]" />
         <div>
-          <h3 className="text-[22px] font-extrabold leading-tight text-[#14226B]">Leave Balance</h3>
+          <h3 className="text-[20px] font-extrabold leading-tight text-[#14226B]">Leave Balance</h3>
           <p className="text-[13px] text-gray-500">Your current leave summary</p>
         </div>
       </div>
@@ -109,22 +110,18 @@ const LeaveBalance: React.FC = () => {
           const pct = leave.total ? Math.min(100, (leave.used / leave.total) * 100) : 0;
 
           return (
-            <div key={leave.key} className={`rounded-2xl px-4 pb-4 pt-4 ${leave.tile}`}>
-              <div className="flex items-center gap-3">
-                <leave.icon size={26} strokeWidth={1.9} className={`shrink-0 ${leave.iconColor}`} />
-                <p className="whitespace-nowrap text-[14px] font-medium text-[#14226B]">{leave.label}</p>
-              </div>
-
-              <p className="mt-3 whitespace-nowrap text-[22px] font-extrabold leading-tight text-[#14226B]">
-                {loading ? "--" : leave.total ? `${leave.used} of ${leave.total} days` : `${leave.used} taken`}
-              </p>
-
-              {leave.total ? (
+            <UnifiedStatCard
+              key={leave.key}
+              label={leave.label}
+              value={loading ? "--" : leave.total ? `${leave.used} of ${leave.total} days` : `${leave.used} taken`}
+              icon={<leave.icon size={22} strokeWidth={1.9} className={leave.iconColor} />}
+              tone={`${leave.tile} border-transparent`}
+              footer={leave.total ? (
                 <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/80">
                   <div className={`h-full rounded-full ${leave.barColor}`} style={{ width: `${pct}%` }} />
                 </div>
               ) : null}
-            </div>
+            />
           );
         })}
       </div>

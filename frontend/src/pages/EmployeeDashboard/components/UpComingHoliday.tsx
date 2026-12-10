@@ -27,7 +27,7 @@ const UpcomingHoliday: React.FC<{ holidays: Holiday[]; loading?: boolean }> = ({
       <div className="flex items-center justify-between border-b border-blue-100 px-6 py-4">
         <div className="flex items-center gap-3">
           <CalendarDays size={26} className="text-[#1D4ED8]" />
-          <h3 className="text-[22px] font-extrabold text-[#14226B]">Upcoming Holiday</h3>
+          <h3 className="text-[20px] font-extrabold text-[#14226B]">Upcoming Holiday</h3>
         </div>
 
         <span className="rounded-full bg-[#DCE8FF] px-4 py-1 text-sm font-bold text-[#1D4ED8]">
@@ -51,7 +51,7 @@ const UpcomingHoliday: React.FC<{ holidays: Holiday[]; loading?: boolean }> = ({
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-3">
-                  <h4 className="text-[22px] font-extrabold leading-tight text-[#14226B]">{holiday.name}</h4>
+                  <h4 className="text-[20px] font-extrabold leading-tight text-[#14226B]">{holiday.name}</h4>
                   {holiday.added && (
                     <span className="flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-0.5 text-xs font-bold text-green-700">
                       <Star size={12} className="fill-green-600 text-green-600" />

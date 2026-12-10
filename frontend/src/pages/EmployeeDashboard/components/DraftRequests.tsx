@@ -4,6 +4,7 @@ import {
   EMPLOYEE_LEAVE_REQUESTS_EVENT,
   editEmployeeLeaveDraft,
   getEmployeeLeaveRequests,
+  type LeaveRequesterRole,
   type EmployeeLeaveRequest,
 } from "../../../lib/employeeLeaveStore";
 
@@ -19,10 +20,10 @@ const formatDate = (value?: string) =>
     ? new Date(value).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
     : "-";
 
-function getInitialDrafts() {
+function getInitialDrafts(requestScope: LeaveRequesterRole) {
   try {
     return {
-      drafts: getEmployeeLeaveRequests().filter((request) => request.status === "draft"),
+      drafts: getEmployeeLeaveRequests(requestScope).filter((request) => request.status === "draft"),
       error: null as string | null,
     };
   } catch (error) {
@@ -33,8 +34,10 @@ function getInitialDrafts() {
   }
 }
 
-const DraftRequests: React.FC = () => {
-  const [initialDrafts] = useState(getInitialDrafts);
+const DraftRequests: React.FC<{ requestScope?: LeaveRequesterRole }> = ({
+  requestScope = "employee",
+}) => {
+  const [initialDrafts] = useState(() => getInitialDrafts(requestScope));
   const [drafts, setDrafts] = useState(initialDrafts.drafts);
   const loading = false;
   const [error, setError] = useState<string | null>(initialDrafts.error);
@@ -42,14 +45,14 @@ const DraftRequests: React.FC = () => {
   const loadDrafts = useCallback(() => {
     setError(null);
     try {
-      const requests = getEmployeeLeaveRequests();
+      const requests = getEmployeeLeaveRequests(requestScope);
       setDrafts(requests.filter((request) => request.status === "draft"));
     } catch (loadError) {
       setError(
         loadError instanceof Error ? loadError.message : "Could not load draft requests.",
       );
     }
-  }, []);
+  }, [requestScope]);
 
   useEffect(() => {
     window.addEventListener(EMPLOYEE_LEAVE_REQUESTS_EVENT, loadDrafts);
@@ -61,7 +64,7 @@ const DraftRequests: React.FC = () => {
       <div className="flex items-center gap-3">
         <FileClock size={25} className="text-[#1D4ED8]" />
         <div>
-          <h3 className="text-[22px] font-extrabold leading-tight text-[#14226B]">Draft Requests</h3>
+          <h3 className="text-[20px] font-extrabold leading-tight text-[#14226B]">Draft Requests</h3>
           <p className="text-[13px] text-gray-500">Leave requests saved to finish later</p>
         </div>
       </div>
@@ -102,7 +105,7 @@ const DraftRequests: React.FC = () => {
                   <td className="border-b border-blue-100 px-2 py-3 text-center">
                     <button
                       type="button"
-                      onClick={() => editEmployeeLeaveDraft(draft.id)}
+                      onClick={() => editEmployeeLeaveDraft(draft.id, requestScope)}
                       className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-semibold text-[#1D4ED8] transition hover:bg-blue-50"
                     >
                       View

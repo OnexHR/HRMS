@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Pin,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const announcements = [
   {
@@ -36,25 +37,28 @@ const announcements = [
 
 const Announcements: React.FC = () => {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="mb-5 flex items-center justify-between">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Megaphone size={23} className="text-blue-600" />
           <h2 className="font-bold text-blue-950">Announcements</h2>
         </div>
 
-        <button className="text-sm font-semibold text-blue-600">
+        <Link
+          to="/admin/announcements"
+          className="text-sm font-semibold text-blue-600 hover:text-blue-800"
+        >
           View All →
-        </button>
+        </Link>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         {announcements.map((announcement, index) => (
           <div
             key={announcement.title}
-            className="rounded-lg border border-slate-100 p-4 transition hover:bg-slate-50"
+            className="rounded-lg border border-slate-100 p-3 transition hover:bg-slate-50"
           >
-            <div className="mb-3 flex items-start justify-between gap-3">
+            <div className="mb-2 flex items-start justify-between gap-3">
               <div className="flex items-center gap-2">
                 {index === 0 && (
                   <Pin size={15} className="text-blue-600" />
@@ -70,11 +74,11 @@ const Announcements: React.FC = () => {
               />
             </div>
 
-            <p className="text-xs leading-5 text-slate-500">
+            <p className="text-xs leading-4 text-slate-500">
               {announcement.description}
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <span className={`rounded-full px-3 py-1 text-xs font-medium ${announcement.color}`}>
                 {announcement.category}
               </span>

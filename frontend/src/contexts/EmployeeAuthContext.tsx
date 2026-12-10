@@ -36,6 +36,8 @@ export function EmployeeAuthProvider({ children }: { children: ReactNode }) {
       setEmployee(null);
       localStorage.removeItem("employee");
       localStorage.removeItem("employeeToken");
+      sessionStorage.removeItem("hrms.demo.accessToken");
+      sessionStorage.removeItem("hrms.demo.user");
     },
     refreshEmployee: async () => {},
   }), [employee]);

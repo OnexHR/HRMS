@@ -9,7 +9,7 @@ import ClearanceChecklist from "./ClearanceChecklist";
 const OnboardingOffboarding: React.FC = () => {
   return (
     <div className="space-y-6">
-      <div>
+      <div className="admin-page-banner">
         <h1 className="text-2xl font-bold text-slate-800">
           Onboarding & Offboarding
         </h1>

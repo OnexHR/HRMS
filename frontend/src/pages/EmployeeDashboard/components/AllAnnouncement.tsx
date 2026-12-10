@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   BadgeCheck,
   BarChart3,
   CalendarDays,
-  ChevronLeft,
   ChevronRight,
   Clock3,
   FileText,
@@ -17,6 +17,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
+import AnnouncementReactions from "../../../components/AnnouncementReactions";
 
 // Shape used by the Announcements page. The fields are normalised from the API
 // in Announcements.tsx, so changing the backend field names only touches that file.
@@ -27,6 +28,7 @@ export type Announcement = {
   publishedAt?: string | null;
   expiresAt?: string | null;
   expired: boolean;
+  sharedPost?: boolean;
 };
 
 const CARD =
@@ -128,7 +130,6 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
 }) => {
   const [search, setSearch] = useState("");
   const [selectedAnnouncement, setSelectedAnnouncement] = useState<Announcement | null>(null);
-  const [page, setPage] = useState(1);
 
   const { active, expired } = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -147,15 +148,6 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
 
   const nothing = active.length === 0 && expired.length === 0;
 
-  // Each page shows up to 4 announcements from each status group.
-  const perGroup = 4;
-  const totalPages = Math.max(1, Math.ceil(Math.max(active.length, expired.length) / perGroup));
-  const currentPage = Math.min(page, totalPages);
-  const from = (currentPage - 1) * perGroup;
-  const pageActive = active.slice(from, from + perGroup);
-  const pageExpired = expired.slice(from, from + perGroup);
-
-  // Back to page 1 whenever the search or filter changes.
   useEffect(() => {
     if (!selectedAnnouncement) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -165,18 +157,6 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [selectedAnnouncement]);
 
-  const goTo = (n: number) => {
-    setPage(n);
-    setSelectedAnnouncement(null);
-  };
-
-  const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
-    (n) => n === 1 || n === totalPages || Math.abs(n - currentPage) <= 1,
-  );
-
-  const pageBtn =
-    "flex h-9 min-w-[38px] items-center justify-center rounded-lg border px-2 text-sm font-semibold transition";
-
   return (
     <>
     <section className={`${CARD} p-5`}>
@@ -184,7 +164,7 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
       <div className="flex flex-col gap-3 rounded-xl bg-white/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <List size={26} className="text-[#1D4ED8]" />
-          <h3 className="text-[22px] font-extrabold text-[#14226B]">All Announcements</h3>
+          <h3 className="text-[20px] font-extrabold text-[#14226B]">All Announcements</h3>
         </div>
 
         <div className="flex w-full min-w-0 items-center justify-end sm:flex-1">
@@ -195,7 +175,6 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
-                setPage(1);
                 setSelectedAnnouncement(null);
               }}
               placeholder="Search announcements..."
@@ -215,28 +194,28 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
           </p>
         ) : (
           <>
-            {pageActive.length > 0 && (
+            {active.length > 0 && (
               <div>
-                <h4 className="mb-3 flex items-center gap-3 text-[22px] font-extrabold text-[#14226B]">
+                <h4 className="mb-3 flex items-center gap-3 text-[20px] font-extrabold text-[#14226B]">
                   <BadgeCheck size={23} className="shrink-0 fill-[#1D5BFF] text-white" strokeWidth={2.2} />
                   Active Announcements
                 </h4>
                 <div className="space-y-3">
-                  {pageActive.map((item) => (
+                  {active.map((item) => (
                     <Row key={item.id} item={item} onOpen={() => setSelectedAnnouncement(item)} />
                   ))}
                 </div>
               </div>
             )}
 
-            {pageExpired.length > 0 && (
+            {expired.length > 0 && (
               <div>
-                <h4 className="mb-3 flex items-center gap-3 text-[22px] font-extrabold text-gray-500">
+                <h4 className="mb-3 flex items-center gap-3 text-[20px] font-extrabold text-gray-500">
                   <Clock3 size={21} className="rounded-full bg-gray-500 p-0.5 text-white" />
                   Expired Announcements
                 </h4>
                 <div className="space-y-3">
-                  {pageExpired.map((item) => (
+                  {expired.map((item) => (
                     <Row key={item.id} item={item} onOpen={() => setSelectedAnnouncement(item)} />
                   ))}
                 </div>
@@ -246,125 +225,89 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
         )}
       </div>
 
-      {/* Page numbers */}
-      {!loading && !nothing && totalPages > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-2">
-          <button
-            type="button"
-            aria-label="Previous page"
-            disabled={currentPage === 1}
-            onClick={() => goTo(currentPage - 1)}
-            className={`${pageBtn} border-blue-100 bg-white text-[#14226B] hover:bg-blue-50 disabled:opacity-40`}
+    </section>
+    {selectedAnnouncement &&
+      createPortal(
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setSelectedAnnouncement(null);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="announcement-modal-title"
+            className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/80 bg-white shadow-[0_28px_90px_-24px_rgba(15,23,42,0.6)]"
           >
-            <ChevronLeft size={16} />
-          </button>
-
-          {pageNumbers.map((n, i) => (
-            <React.Fragment key={n}>
-              {i > 0 && n - pageNumbers[i - 1] > 1 && <span className="px-1 text-gray-400">…</span>}
+            <header className="flex shrink-0 items-start justify-between gap-4 bg-gradient-to-r from-[#0B1F4D] via-[#123A85] to-[#1D5BFF] px-5 py-5 text-white sm:px-7">
+              <div className="flex min-w-0 items-center gap-4">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10">
+                  {iconFor(selectedAnnouncement.title, 22)}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">
+                    Announcement details
+                  </p>
+                  <h2
+                    id="announcement-modal-title"
+                    className="mt-1 break-words text-xl font-extrabold tracking-tight sm:text-2xl"
+                  >
+                    {selectedAnnouncement.title}
+                  </h2>
+                  <p className="mt-1 text-sm font-medium text-blue-100">
+                    {selectedAnnouncement.expired ? "Expired" : "Active"} announcement
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
-                onClick={() => goTo(n)}
-                className={`${pageBtn} ${
-                  n === currentPage
-                    ? "employee-primary-action border-transparent"
-                    : "border-blue-100 bg-white text-[#14226B] hover:bg-blue-50"
-                }`}
+                onClick={() => setSelectedAnnouncement(null)}
+                aria-label="Close announcement details"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10 transition hover:bg-white/20"
               >
-                {n}
+                <X size={18} />
               </button>
-            </React.Fragment>
-          ))}
+            </header>
 
-          <button
-            type="button"
-            aria-label="Next page"
-            disabled={currentPage === totalPages}
-            onClick={() => goTo(currentPage + 1)}
-            className={`${pageBtn} border-blue-100 bg-white text-[#14226B] hover:bg-blue-50 disabled:opacity-40`}
-          >
-            <ChevronRight size={16} />
-          </button>
-        </div>
+            <div className="min-h-0 space-y-4 overflow-y-auto bg-[#F5F7FF] p-4 sm:p-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                  ["Published", formatDate(selectedAnnouncement.publishedAt)],
+                  ["Expires", formatDate(selectedAnnouncement.expiresAt)],
+                  ["Status", selectedAnnouncement.expired ? "Expired" : "Active"],
+                  ["Announcement ID", selectedAnnouncement.id],
+                ].map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="rounded-xl border border-blue-100 bg-white p-3.5 shadow-sm"
+                  >
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      {label}
+                    </p>
+                    <p className="mt-1.5 break-words text-sm font-bold text-[#14226B]">
+                      {value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-5">
+                <h3 className="text-sm font-bold text-[#14226B]">Message</h3>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+                  {selectedAnnouncement.message || "No additional details provided."}
+                </p>
+              </div>
+              <AnnouncementReactions
+                announcement={selectedAnnouncement}
+                mode="employee"
+              />
+            </div>
+          </section>
+        </div>,
+        document.body,
       )}
-    </section>
-    {selectedAnnouncement && (
-      <div
-        className="fixed inset-0 z-[70] flex items-center justify-center bg-[#08173A]/55 p-4 backdrop-blur-sm"
-        onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setSelectedAnnouncement(null);
-        }}
-      >
-        <section
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="announcement-modal-title"
-          className="w-full max-w-xl overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-[0_24px_70px_rgba(8,23,58,0.3)]"
-        >
-          <div className="flex items-start justify-between gap-4 border-b border-blue-100 bg-gradient-to-r from-[#EAF0FF] to-[#DCE7FF] px-6 py-5">
-            <div className="flex min-w-0 items-center gap-4">
-              <span
-                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
-                  selectedAnnouncement.expired
-                    ? "bg-gray-200 text-gray-500"
-                    : "bg-[#E4ECFF] text-[#1D4ED8]"
-                }`}
-              >
-                {iconFor(selectedAnnouncement.title, 24)}
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#52658F]">
-                  Announcement details
-                </p>
-                <h2 id="announcement-modal-title" className="mt-1 text-xl font-extrabold text-[#14226B]">
-                  {selectedAnnouncement.title}
-                </h2>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedAnnouncement(null)}
-              aria-label="Close announcement details"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/80 text-[#14226B] transition hover:bg-white hover:text-[#1D5BFF]"
-            >
-              <X size={20} />
-            </button>
-          </div>
-
-          <div className="space-y-5 px-6 py-5">
-            <span
-              className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${
-                selectedAnnouncement.expired
-                  ? "bg-gray-200 text-gray-600"
-                  : "bg-[#DCE8FF] text-[#1761E9]"
-              }`}
-            >
-              {selectedAnnouncement.expired ? "Expired" : "Active"}
-            </span>
-            <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[#1E2A63]">
-              {selectedAnnouncement.message || "No additional details provided."}
-            </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-blue-100 bg-[#F5F8FF] p-4">
-                <p className="text-xs font-semibold text-slate-500">Published</p>
-                <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-[#14226B]">
-                  <CalendarDays size={16} />
-                  {formatDate(selectedAnnouncement.publishedAt)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-blue-100 bg-[#F5F8FF] p-4">
-                <p className="text-xs font-semibold text-slate-500">Expires</p>
-                <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-[#14226B]">
-                  <Clock3 size={16} />
-                  {formatDate(selectedAnnouncement.expiresAt)}
-                </p>
-              </div>
-            </div>
-            <p className="text-xs text-slate-500">Announcement ID: {selectedAnnouncement.id}</p>
-          </div>
-        </section>
-      </div>
-    )}
     </>
   );
 };

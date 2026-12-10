@@ -47,22 +47,36 @@ type StatCardProps = {
 
 function StatCard({ label, value, sub, icon: Icon, tone }: StatCardProps) {
   const tones = {
-    blue: { icon: "bg-[#E1ECFF] text-[#2F6BEA]", blob: "from-transparent to-[#DCE8FF]" },
-    green: { icon: "bg-[#DDF5E8] text-[#19A463]", blob: "from-transparent to-[#D6F3E4]" },
-    orange: { icon: "bg-[#FFE8D4] text-[#F28C38]", blob: "from-transparent to-[#FFE3CB]" },
-    purple: { icon: "bg-[#E8E3FF] text-[#6B4EE0]", blob: "from-transparent to-[#E4DEFF]" },
+    blue: "bg-[#E4ECFF] border-blue-200 text-blue-600",
+    green: "bg-[#DDF6E6] border-emerald-200 text-emerald-600",
+    orange: "bg-[#FFE9D6] border-orange-200 text-orange-600",
+    purple: "bg-[#F0E4FF] border-purple-200 text-purple-600",
   }[tone];
   return (
-    <section className="relative flex min-h-[100px] items-center gap-4 overflow-hidden rounded-xl border border-[#E6ECF6] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
-      <div className={`pointer-events-none absolute -bottom-8 -right-8 h-24 w-24 rounded-full bg-gradient-to-br ${tones.blob}`} />
-      <div className={`relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${tones.icon}`}>
-        <Icon size={26} strokeWidth={2.2} />
+    <section
+      className={`admin-stat-card min-w-0 rounded-2xl border p-3.5 ${tones}`}
+      style={{ containerType: "inline-size" }}
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
+          <Icon size={18} />
+        </div>
+        <p
+          className="min-w-0 flex-1 break-words font-medium leading-tight text-[#14226B]"
+          style={{ fontSize: "clamp(10px, 5.2cqw, 13px)" }}
+        >
+          {label}
+        </p>
       </div>
-      <div className="relative min-w-0">
-        <p className="truncate text-[13px] font-bold text-[#10284A]">{label}</p>
-        <p className="mt-0.5 text-[30px] font-extrabold leading-none text-[#10284A]">{value}</p>
-        <p className="mt-1.5 truncate text-[11px] font-medium text-[#6B7C99]">{sub}</p>
+      <div className="mt-4 flex min-w-0 items-baseline justify-center gap-1.5">
+        <h2
+          className="whitespace-nowrap text-center font-extrabold leading-tight text-[#14226B]"
+          style={{ fontSize: "clamp(20px, 10.5cqw, 28px)" }}
+        >
+          {value}
+        </h2>
       </div>
+      <p className="mt-1 truncate text-center text-[11px] font-medium text-[#52658F]">{sub}</p>
     </section>
   );
 }
@@ -296,7 +310,7 @@ const MyTeam: React.FC = () => {
       <section className="relative overflow-hidden rounded-xl border border-[#D6E3FA] bg-gradient-to-r from-[#DCE9FF] via-[#E9F1FF] to-[#D3E3FF] px-6 py-6 sm:px-8">
         <div className="pointer-events-none absolute -left-6 -bottom-8 hidden text-[#2F6BEA]/25 sm:block"><Users size={150} strokeWidth={1.4} /></div>
         <div className="relative sm:pl-48">
-          <h2 className="text-[22px] font-extrabold text-[#0F2A5C]">Build a stronger team together</h2>
+          <h2 className="text-[20px] font-extrabold text-[#0F2A5C]">Build a stronger team together</h2>
           <p className="mt-1.5 text-[14px] font-medium text-[#1D3A6E]">Empower your team to achieve more.</p>
         </div>
       </section>
@@ -353,7 +367,7 @@ const MyTeam: React.FC = () => {
       <section className="rounded-xl border border-[#E6ECF6] bg-white p-5 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
         <div className="flex items-center gap-2.5">
           <Users size={20} className="text-[#2459A6]" />
-          <h2 className="text-[16px] font-extrabold text-[#10284A]">Team Members</h2>
+          <h2 className="text-[20px] font-extrabold text-[#14226B]">Team Members</h2>
         </div>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[860px] text-left text-[13px]">
@@ -405,7 +419,7 @@ const MyTeam: React.FC = () => {
         <section className="rounded-xl border border-[#E6ECF6] bg-white p-5 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
           <div className="flex items-center gap-2.5">
             <BarChart3 size={20} className="text-[#2459A6]" />
-            <h2 className="text-[16px] font-extrabold text-[#10284A]">Team Analytics</h2>
+            <h2 className="text-[20px] font-extrabold text-[#14226B]">Team Analytics</h2>
           </div>
           <div className="mt-3 flex gap-6 border-b border-[#E6ECF6] text-[13px]">
             {(["Attendance", "Performance", "Leave Trends"] as const).map((tab) => (
@@ -435,7 +449,7 @@ const MyTeam: React.FC = () => {
         <section className="rounded-xl border border-[#E6ECF6] bg-white p-5 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
           <div className="flex items-center gap-2.5">
             <Zap size={20} className="text-[#2459A6]" />
-            <h2 className="text-[16px] font-extrabold text-[#10284A]">Quick Actions</h2>
+            <h2 className="text-[20px] font-extrabold text-[#14226B]">Quick Actions</h2>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3">
             {([

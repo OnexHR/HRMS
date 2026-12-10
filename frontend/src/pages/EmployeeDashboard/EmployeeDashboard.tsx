@@ -8,27 +8,43 @@ import TodayAttendance from "./components/TodayAttendance";
 import ApplyLeave from "./Sections/ApplyForLeave";
 import WorkSummary from "./components/WorkSummary";
 import AttendanceDetails from "./components/AttendanceDetails";
-import RecentActivity from "./components/RecentActivity";
-import MeetingSummary from "./components/MeetingSummary";
+import DashboardOverviewCards from "./components/DashboardOverviewCards";
 import { getDemoDashboard } from "../../lib/employeeDashboardDemo";
+import {
+  EMPLOYEE_ATTENDANCE_UPDATED_EVENT,
+  getEmployeeAttendanceMonth,
+} from "../../lib/employeeAttendanceStore";
 import type { EmployeeDashboardData } from "../../types/Employee";
+import useMyAttendance from "../../hooks/useMyAttendance";
 
 const EmployeeDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [activePage, setActivePage] = React.useState("dashboard");
   const [dashboard, setDashboard] = React.useState<EmployeeDashboardData | null>(null);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+  const [dashboardLoading, setDashboardLoading] = React.useState(true);
+  const [dashboardError, setDashboardError] = React.useState<string | null>(null);
+  const {
+    attendanceToday,
+    loading: attendanceLoading,
+    error: attendanceError,
+    refresh: refreshAttendance,
+    applyAction: applyAttendanceAction,
+  } = useMyAttendance({ localOnly: true });
+  const loadAttendanceMonth = React.useCallback(
+    (date: Date) => getEmployeeAttendanceMonth(date),
+    [],
+  );
+  const loading = dashboardLoading || attendanceLoading;
 
   const fetchDashboard = React.useCallback(async () => {
     try {
-      setError(null);
+      setDashboardError(null);
       setDashboard(getDemoDashboard());
     } catch (demoError) {
       setDashboard(null);
-      setError(demoError instanceof Error ? demoError.message : "Could not load demo dashboard data.");
+      setDashboardError(demoError instanceof Error ? demoError.message : "Could not load demo dashboard data.");
     } finally {
-      setLoading(false);
+      setDashboardLoading(false);
     }
   }, []);
 
@@ -43,24 +59,30 @@ const EmployeeDashboard: React.FC = () => {
       <main className="ml-60">
         <Header
           variant="dashboard"
-          attendanceToday={dashboard?.attendanceToday}
+          attendanceToday={attendanceToday}
           loading={loading}
-          onRefresh={fetchDashboard}
+          onRefresh={refreshAttendance}
         />
 
         <div className="space-y-6 p-6">
-          {error && (
+          {dashboardError && (
             <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
-              {error}
+              {dashboardError}
+            </div>
+          )}
+          {attendanceError && (
+            <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
+              {attendanceError}
             </div>
           )}
 
           {activePage === "dashboard" && (
             <>
               <TodayAttendance
-                attendanceToday={dashboard?.attendanceToday}
+                attendanceToday={attendanceToday}
                 loading={loading}
-                onRefresh={fetchDashboard}
+                onRefresh={refreshAttendance}
+                onAttendanceAction={applyAttendanceAction}
                 onLeaveRequest={() => {
                   setActivePage("applyLeave");
                   navigate("/employee/apply-leave");
@@ -69,15 +91,20 @@ const EmployeeDashboard: React.FC = () => {
               <WorkSummary
                 summary={dashboard?.summary}
                 taskSummary={dashboard?.taskSummary}
-                attendanceToday={dashboard?.attendanceToday}
+                attendanceToday={attendanceToday}
                 loading={loading}
               />
-              <AttendanceDetails />
+              <AttendanceDetails
+                loadMonth={loadAttendanceMonth}
+                refreshEvent={EMPLOYEE_ATTENDANCE_UPDATED_EVENT}
+              />
 
-              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-                <RecentActivity activities={dashboard?.recentActivity} loading={loading} />
-                <MeetingSummary meetings={dashboard?.meetings} loading={loading} />
-              </div>
+              <DashboardOverviewCards
+                activities={dashboard?.recentActivity}
+                meetings={dashboard?.meetings}
+                loading={loading}
+                announcementsPath="/employee/announcements"
+              />
             </>
           )}
 

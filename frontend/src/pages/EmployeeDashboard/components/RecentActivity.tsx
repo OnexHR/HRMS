@@ -1,7 +1,7 @@
 import React from "react";
 import { Clock } from "lucide-react";
 
-type ActivityEntry = { type: string; at: string; meta?: any };
+type ActivityEntry = { type: string; at: string; meta?: Record<string, unknown> };
 
 type Category = { label: string; pill: string };
 
@@ -38,6 +38,46 @@ const ACTIVITY_LABELS: Record<string, { text: string; category: Category; status
 // and any other event that carries a title.
 function detailFor(type: string, meta: any): string {
   if (!meta) return "";
+  if (type === "leave_approved" || type === "leave_rejected") {
+    const reviewer =
+      meta.reviewer ?? meta.reviewedBy ?? meta.approver ?? meta.approvedBy ?? meta.actor;
+    const reviewerRecord =
+      typeof reviewer === "object" && reviewer !== null && !Array.isArray(reviewer)
+        ? (reviewer as Record<string, unknown>)
+        : null;
+    const reviewerName =
+      typeof reviewer === "string"
+        ? reviewer
+        : typeof reviewerRecord?.name === "string"
+          ? reviewerRecord.name
+          : typeof reviewerRecord?.fullName === "string"
+            ? reviewerRecord.fullName
+            : [
+                reviewerRecord?.firstName,
+                reviewerRecord?.lastName,
+              ]
+                .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
+                .join(" ");
+    const rawRole =
+      meta.reviewerRole ??
+      meta.approverRole ??
+      reviewerRecord?.role ??
+      reviewerRecord?.designation;
+    const roleValue = typeof rawRole === "string" ? rawRole.trim() : "";
+    const normalizedRole = roleValue.toLowerCase().replace(/[^a-z]/g, "");
+    const role =
+      normalizedRole === "admin" || normalizedRole === "hradmin"
+        ? "HR Admin"
+        : normalizedRole === "manager" || normalizedRole === "hrmanager"
+          ? "Manager"
+          : normalizedRole === "founder"
+            ? "Founder"
+            : normalizedRole.includes("cofounder")
+              ? "Co-founder"
+              : roleValue;
+    if (!reviewerName.trim()) return "";
+    return `by ${reviewerName.trim()}${role ? ` (${role})` : ""}`;
+  }
   const title = meta.title ?? meta.taskTitle ?? meta.detail ?? "";
   const by = meta.assignedBy;
   const byName =
@@ -103,11 +143,11 @@ const RecentActivity: React.FC<{ activities?: ActivityEntry[]; loading?: boolean
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 
   return (
-    <section className={`${CARD} flex h-[520px] flex-col px-5 pb-6 pt-5`}>
+    <section className={`${CARD} flex h-[396px] flex-col px-5 pb-6 pt-5`}>
       {/* Header */}
       <div className="flex items-center gap-3">
         <Clock size={24} className="text-[#1D4ED8]" />
-        <h3 className="text-[22px] font-extrabold text-[#14226B]">Recent activity</h3>
+        <h3 className="text-[20px] font-extrabold text-[#14226B]">Recent activity</h3>
       </div>
 
       <div className="mt-4 min-h-0 flex-1 overflow-y-auto pr-3 [scrollbar-gutter:stable]">

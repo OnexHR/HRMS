@@ -1,7 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BarChart3, MessageSquareText, Paperclip, SearchCheck, Send, UploadCloud, X } from "lucide-react";
 import employeeApi from "../../../lib/employeeApi";
-import { DEMO_EMPLOYEE_TASKS, formatWorkId } from "../../../lib/employeeTaskDemo";
+import {
+  DEMO_EMPLOYEE_TASKS,
+  formatWorkId,
+  type DemoEmployeeTask,
+} from "../../../lib/employeeTaskDemo";
 import {
   notifyEmployeeQueriesChanged,
   saveDemoEmployeeQuery,
@@ -31,6 +35,13 @@ const statusStyles: Record<string, string> = {
 const CARD =
   "rounded-2xl border border-white/80 bg-white/85 shadow-[0_8px_30px_rgba(37,70,170,0.08)] backdrop-blur";
 
+type EmployeeQueryProps = {
+  audience?: "employee" | "hr-admin" | "manager";
+  ownerId?: string;
+  sampleTasks?: DemoEmployeeTask[];
+  api?: typeof employeeApi;
+};
+
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -43,9 +54,14 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-const EmployeeQuery: React.FC = () => {
+const EmployeeQuery: React.FC<EmployeeQueryProps> = ({
+  audience = "employee",
+  ownerId,
+  sampleTasks = DEMO_EMPLOYEE_TASKS,
+  api = employeeApi,
+}) => {
   const { employee } = useEmployeeAuth();
-  const employeeId = employee?._id ?? employee?.employeeCode ?? "anonymous";
+  const employeeId = ownerId ?? employee?._id ?? employee?.employeeCode ?? "anonymous";
   const [tasks, setTasks] = useState<Task[]>([]);
   const [tasksLoading, setTasksLoading] = useState(true);
   const [demoTasks, setDemoTasks] = useState(false);
@@ -59,22 +75,22 @@ const EmployeeQuery: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Only the tasks the manager assigned to this employee are queryable.
+  // Only assigned work items are queryable.
   const loadTasks = useCallback(async () => {
     try {
-      const res = await employeeApi.get<{ tasks: Task[] }>("/tasks");
+      const res = await api.get<{ tasks: Task[] }>("/tasks");
       const loadedTasks = res.data?.tasks ?? [];
       const hasTasks = loadedTasks.length > 0;
-      setTasks(hasTasks ? loadedTasks : DEMO_EMPLOYEE_TASKS);
+      setTasks(hasTasks ? loadedTasks : sampleTasks);
       setDemoTasks(!hasTasks);
     } catch (loadError) {
       console.error("Could not load tasks for the query form; showing sample tasks.", loadError);
-      setTasks(DEMO_EMPLOYEE_TASKS);
+      setTasks(sampleTasks);
       setDemoTasks(true);
     } finally {
       setTasksLoading(false);
     }
-  }, []);
+  }, [api, sampleTasks]);
 
   useEffect(() => {
     loadTasks();
@@ -95,7 +111,7 @@ const EmployeeQuery: React.FC = () => {
     setUploadingAttachment(true);
 
     try {
-      const { data } = await employeeApi.post<{ uploadUrl?: string; key?: string }>("/upload/get-upload-url", {
+      const { data } = await api.post<{ uploadUrl?: string; key?: string }>("/upload/get-upload-url", {
         fileName: file.name,
         fileType: file.type || "application/octet-stream",
         folderMain: "queries",
@@ -185,7 +201,7 @@ const EmployeeQuery: React.FC = () => {
     setSubmitting(true);
 
     try {
-      await employeeApi.post("/queries", {
+      await api.post("/queries", {
         task: selectedTask,
         message: message.trim(),
         attachments: attachment?.key ? [attachment.key] : [],
@@ -195,7 +211,13 @@ const EmployeeQuery: React.FC = () => {
       setSelectedTask("");
       setAttachment(null);
       setAttachmentIsLocal(false);
-      setSuccess("Query raised successfully. Your manager has been notified.");
+      setSuccess(
+        audience === "hr-admin"
+          ? "Query sent to your Organization Admin."
+          : audience === "manager"
+            ? "Query sent to your HR Admin."
+            : "Query raised successfully. Your manager has been notified.",
+      );
     } catch (submitError) {
       console.error("Could not submit query to the API; saving it on this device.", submitError);
       saveLocally(
@@ -212,7 +234,13 @@ const EmployeeQuery: React.FC = () => {
     <section className={`${CARD} p-4`}>
       <div className="flex items-center gap-3">
         <MessageSquareText size={24} className="text-[#1D4ED8]" />
-        <h3 className="text-[22px] font-extrabold text-[#14226B]">Employee Query</h3>
+        <h3 className="text-[20px] font-extrabold text-[#14226B]">
+          {audience === "hr-admin"
+            ? "HR Admin Query"
+            : audience === "manager"
+              ? "Manager Query"
+              : "Employee Query"}
+        </h3>
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -250,7 +278,11 @@ const EmployeeQuery: React.FC = () => {
 
           {!tasksLoading && tasks.length === 0 && (
             <p className="mt-2 text-xs text-gray-400">
-              No work assigned to you yet. You can raise a query once your manager assigns work.
+              {audience === "hr-admin"
+                ? "No work has been assigned by the Organization Admin yet."
+                : audience === "manager"
+                  ? "No work has been assigned by the HR Admin yet."
+                  : "No work assigned to you yet. You can raise a query once your manager assigns work."}
             </p>
           )}
 
@@ -281,7 +313,11 @@ const EmployeeQuery: React.FC = () => {
         <div className="flex flex-col rounded-2xl border border-blue-200 bg-white/70 p-4">
           <div className="flex items-center gap-2 text-[15px] font-bold text-[#14226B]">
             <MessageSquareText size={18} className="text-[#1D4ED8]" />
-            Employee query / problem / remarks
+            {audience === "hr-admin"
+              ? "HR Admin query / problem / remarks"
+              : audience === "manager"
+                ? "Manager query / problem / remarks"
+                : "Employee query / problem / remarks"}
           </div>
 
           <textarea

@@ -1,20 +1,17 @@
 
-import React from "react";
-import {
-  UserPlus,
-  Users,
-  Search,
-} from "lucide-react";
+import React, { useState } from "react";
+import { UserPlus } from "lucide-react";
 import ManagerStats from "./ManagerStats";
 import ManagerDirectory from "./ManagerDirectory";
-import ManagerProfile from "./ManagerProfile";
-import TeamOverview from "./TeamOverview";
-import ManagerQuickActions from "./ManagerQuickActions";
+import ManagerTeams from "./ManagerTeams";
+import AddEmployeeModal from "../EmployeeManagement/AddEmployeeModal";
 
 const ManagerManagement: React.FC = () => {
+  const [isAddManagerOpen, setIsAddManagerOpen] = useState(false);
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="admin-page-banner flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="mb-2 text-sm text-slate-500">
             Dashboard / Manager Management
@@ -31,6 +28,7 @@ const ManagerManagement: React.FC = () => {
 
         <button
           type="button"
+          onClick={() => setIsAddManagerOpen(true)}
           className="flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800"
         >
           <UserPlus size={18} />
@@ -42,25 +40,20 @@ const ManagerManagement: React.FC = () => {
         <ManagerStats />
       </section>
 
-      <section className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Users className="text-blue-600" size={22} />
-          <h2 className="text-lg font-bold text-blue-950">
-            Manager Directory
-          </h2>
-        </div>
-
+      <section>
         <ManagerDirectory />
       </section>
 
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <ManagerProfile />
-        <TeamOverview />
+      <section>
+        <ManagerTeams />
       </section>
 
-      <section>
-        <ManagerQuickActions />
-      </section>
+      {isAddManagerOpen && (
+        <AddEmployeeModal
+          role="manager"
+          onClose={() => setIsAddManagerOpen(false)}
+        />
+      )}
     </div>
   );
 };

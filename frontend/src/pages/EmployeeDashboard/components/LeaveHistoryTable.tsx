@@ -3,6 +3,7 @@ import { ArrowRight, History, Search } from "lucide-react";
 import {
   EMPLOYEE_LEAVE_REQUESTS_EVENT,
   getEmployeeLeaveRequests,
+  type LeaveRequesterRole,
   type EmployeeLeaveRequest,
 } from "../../../lib/employeeLeaveStore";
 import StyledSelect from "./StyledSelect";
@@ -36,9 +37,9 @@ const TH =
   "sticky top-0 z-10 border-b border-r border-blue-100 bg-[#F3F7FF] px-4 py-3 text-center text-[13px] font-semibold text-[#14226B] last:border-r-0";
 const TD = "border-b border-r border-blue-100 px-4 py-3 text-center text-sm last:border-r-0";
 
-function getInitialLeaveHistory() {
+function getInitialLeaveHistory(requestScope: LeaveRequesterRole) {
   try {
-    return { records: getEmployeeLeaveRequests(), error: null as string | null };
+    return { records: getEmployeeLeaveRequests(requestScope), error: null as string | null };
   } catch (error) {
     return {
       records: [] as LeaveRecord[],
@@ -47,12 +48,14 @@ function getInitialLeaveHistory() {
   }
 }
 
-const LeaveHistoryTable: React.FC = () => {
+const LeaveHistoryTable: React.FC<{ requestScope?: LeaveRequesterRole }> = ({
+  requestScope = "employee",
+}) => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
   const [yearFilter, setYearFilter] = useState("all");
-  const [initialHistory] = useState(getInitialLeaveHistory);
+  const [initialHistory] = useState(() => getInitialLeaveHistory(requestScope));
   const [records, setRecords] = useState<LeaveRecord[]>(initialHistory.records);
   const [loadError, setLoadError] = useState<string | null>(initialHistory.error);
 
@@ -60,14 +63,14 @@ const LeaveHistoryTable: React.FC = () => {
     const loadRecords = () => {
       try {
         setLoadError(null);
-        setRecords(getEmployeeLeaveRequests());
+        setRecords(getEmployeeLeaveRequests(requestScope));
       } catch (error) {
         setLoadError(error instanceof Error ? error.message : "Could not load leave history.");
       }
     };
     window.addEventListener(EMPLOYEE_LEAVE_REQUESTS_EVENT, loadRecords);
     return () => window.removeEventListener(EMPLOYEE_LEAVE_REQUESTS_EVENT, loadRecords);
-  }, []);
+  }, [requestScope]);
 
   const filteredRecords = useMemo(() => {
     const q = search.toLowerCase();
@@ -93,12 +96,12 @@ const LeaveHistoryTable: React.FC = () => {
         <div className="flex items-center gap-3">
           <History size={26} className="text-[#1D4ED8]" />
           <div>
-            <h3 className="text-[22px] font-extrabold leading-tight text-[#14226B]">Leave History</h3>
+            <h3 className="text-[20px] font-extrabold leading-tight text-[#14226B]">Leave History</h3>
             <p className="text-[13px] text-gray-500">Track your previous leave requests</p>
           </div>
         </div>
 
-        <div className="flex w-full items-center gap-2 rounded-xl border border-blue-100 bg-white px-4 py-2.5 sm:w-auto">
+        <div className="flex w-full items-center gap-2 rounded-xl border border-blue-100 bg-white px-4 py-2.5 transition focus-within:border-[#1D5BFF] focus-within:ring-4 focus-within:ring-blue-100 sm:w-auto">
           <Search size={16} className="shrink-0 text-[#14226B]" />
           <input
             type="text"

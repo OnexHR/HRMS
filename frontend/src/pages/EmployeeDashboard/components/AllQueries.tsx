@@ -113,9 +113,24 @@ const CounterTile: React.FC<{
   </div>
 );
 
-const AllQueries: React.FC = () => {
+type AllQueriesProps = {
+  audience?: "employee" | "hr-admin" | "manager";
+  ownerId?: string;
+  api?: typeof employeeApi;
+};
+
+const AllQueries: React.FC<AllQueriesProps> = ({
+  audience = "employee",
+  ownerId,
+  api = employeeApi,
+}) => {
   const { employee } = useEmployeeAuth();
-  const employeeId = employee?._id ?? employee?.employeeCode ?? "anonymous";
+  const employeeId = ownerId ?? employee?._id ?? employee?.employeeCode ?? "anonymous";
+  const reviewOwner = audience === "hr-admin"
+    ? "Organization Admin"
+    : audience === "manager"
+      ? "HR Admin"
+      : "Manager";
   const [queries, setQueries] = React.useState<MyQuery[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -131,7 +146,7 @@ const AllQueries: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await employeeApi.get<{ queries: MyQuery[] }>("/queries");
+      const res = await api.get<{ queries: MyQuery[] }>("/queries");
       setQueries(res.data?.queries ?? []);
       setDemoMode(false);
     } catch (loadError) {
@@ -146,7 +161,7 @@ const AllQueries: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [employeeId]);
+  }, [api, employeeId]);
 
   React.useEffect(() => {
     loadQueries();
@@ -192,7 +207,7 @@ const AllQueries: React.FC = () => {
     }
 
     setAttachmentLoading(true);
-    employeeApi
+    api
       .post<{ signedUrl?: string }>("/upload/get-download-url", { fileKey: activeAttachment.key })
       .then((response) => {
         if (!response.data?.signedUrl) throw new Error("The download service returned an invalid response.");
@@ -209,7 +224,7 @@ const AllQueries: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [activeAttachment?.dataUrl, activeAttachment?.key]);
+  }, [activeAttachment?.dataUrl, activeAttachment?.key, api]);
 
   const counts = STATUS_ORDER.reduce<Record<string, number>>((acc, status) => {
     acc[status] = queries.filter((query) => query.status === status).length;
@@ -222,7 +237,7 @@ const AllQueries: React.FC = () => {
     <section className={`${CARD} p-4`}>
       <div className="flex items-center gap-3">
         <MessageSquareText size={24} className="text-[#1D4ED8]" />
-        <h3 className="text-[22px] font-extrabold text-[#14226B]">All Queries</h3>
+        <h3 className="text-[20px] font-extrabold text-[#14226B]">All Queries</h3>
         {demoMode && (
           <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
             Saved on this device
@@ -255,7 +270,7 @@ const AllQueries: React.FC = () => {
 
       {/* Search */}
       <div className="mt-4 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
-        <div className="flex items-center gap-3 rounded-full border border-blue-200 bg-white px-5 py-3 shadow-sm">
+        <div className="flex items-center gap-3 rounded-full border border-blue-200 bg-white px-5 py-3 shadow-sm transition focus-within:border-[#1D5BFF] focus-within:ring-4 focus-within:ring-blue-100">
           <Search size={17} className="shrink-0 text-gray-400" />
           <input
             type="text"
@@ -411,7 +426,9 @@ const AllQueries: React.FC = () => {
                 ) : (
                   <Hourglass size={18} className="text-gray-400" />
                 )}
-                <p className="text-[16px] font-bold text-[#14226B]">Manager review</p>
+                <p className="text-[16px] font-bold text-[#14226B]">
+                  {reviewOwner} review
+                </p>
               </div>
 
               {active.review?.trim() ? (
@@ -425,7 +442,11 @@ const AllQueries: React.FC = () => {
                 </>
               ) : (
                 <p className="mt-3 text-sm text-gray-500">
-                  Your manager has not reviewed this query yet. You will see their response here.
+                  {audience === "hr-admin"
+                    ? "The Organization Admin has not reviewed this query yet. Their response will appear here."
+                    : audience === "manager"
+                      ? "Your HR Admin has not reviewed this query yet. You will see their response here."
+                      : "Your manager has not reviewed this query yet. You will see their response here."}
                 </p>
               )}
             </div>
@@ -435,7 +456,7 @@ const AllQueries: React.FC = () => {
 
       {awaiting > 0 && !loading && (
         <p className="mt-3 text-xs text-gray-400">
-          {awaiting} {awaiting === 1 ? "query is" : "queries are"} still waiting for a manager review.
+          {awaiting} {awaiting === 1 ? "query is" : "queries are"} still waiting for review by the {reviewOwner}.
         </p>
       )}
     </section>

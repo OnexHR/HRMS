@@ -108,11 +108,11 @@ const MeetingSummary: React.FC<{ meetings?: MeetingEntry[]; loading?: boolean }>
   const items = meetings ?? [];
 
   return (
-    <section className={`${CARD} flex h-[520px] flex-col px-5 pb-6 pt-5`}>
+    <section className={`${CARD} flex h-[396px] flex-col px-5 pb-6 pt-5`}>
       {/* Header */}
       <div className="flex shrink-0 items-center gap-3">
         <Video size={24} className="text-[#1D4ED8]" />
-        <h3 className="text-[22px] font-extrabold text-[#14226B]">Meeting Summary</h3>
+        <h3 className="text-[20px] font-extrabold text-[#14226B]">Meeting Summary</h3>
       </div>
 
       {/* Meetings: flex-1 + min-h-0 so the list scrolls inside the card */}

@@ -64,23 +64,38 @@ export function Pill({ text, tone }: { text: string; tone?: Tone }) {
 
 /* ---------- cards ---------- */
 const statTones = {
-  blue: { icon: "bg-[#E1ECFF] text-[#2F6BEA]", blob: "to-[#DCE8FF]" },
-  green: { icon: "bg-[#DDF5E8] text-[#19A463]", blob: "to-[#D6F3E4]" },
-  orange: { icon: "bg-[#FFE8D4] text-[#F28C38]", blob: "to-[#FFE3CB]" },
-  purple: { icon: "bg-[#E8E3FF] text-[#6B4EE0]", blob: "to-[#E4DEFF]" },
-  red: { icon: "bg-[#FFE1E3] text-[#E5484D]", blob: "to-[#FFE0E2]" },
+  blue: "bg-[#E4ECFF] border-blue-200 text-blue-600",
+  green: "bg-[#DDF6E6] border-emerald-200 text-emerald-600",
+  orange: "bg-[#FFE9D6] border-orange-200 text-orange-600",
+  purple: "bg-[#F0E4FF] border-purple-200 text-purple-600",
+  red: "bg-[#FFE1E3] border-rose-200 text-rose-600",
 };
 export function StatCard({ label, value, sub, icon: Icon, tone }: { label: string; value: React.ReactNode; sub: string; icon: React.ElementType; tone: keyof typeof statTones }) {
-  const style = statTones[tone];
   return (
-    <section className="relative flex min-h-[100px] items-center gap-4 overflow-hidden rounded-xl border border-[#E6ECF6] bg-white px-5 py-4 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
-      <div className={`pointer-events-none absolute -bottom-8 -right-8 h-24 w-24 rounded-full bg-gradient-to-br from-transparent ${style.blob}`} />
-      <div className={`relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${style.icon}`}><Icon size={26} strokeWidth={2.2} /></div>
-      <div className="relative min-w-0">
-        <p className="truncate text-[28px] font-extrabold leading-none text-[#10284A]">{value}</p>
-        <p className="mt-1 truncate text-[13px] font-bold text-[#10284A]">{label}</p>
-        <p className="mt-0.5 truncate text-[11px] font-medium text-[#6B7C99]">{sub}</p>
+    <section
+      className={`admin-stat-card min-w-0 rounded-2xl border p-3.5 ${statTones[tone]}`}
+      style={{ containerType: "inline-size" }}
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
+          <Icon size={18} />
+        </div>
+        <p
+          className="min-w-0 flex-1 break-words font-medium leading-tight text-[#14226B]"
+          style={{ fontSize: "clamp(10px, 5.2cqw, 13px)" }}
+        >
+          {label}
+        </p>
       </div>
+      <div className="mt-4 flex min-w-0 items-baseline justify-center gap-1.5">
+        <h2
+          className="whitespace-nowrap text-center font-extrabold leading-tight text-[#14226B]"
+          style={{ fontSize: "clamp(20px, 10.5cqw, 28px)" }}
+        >
+          {value}
+        </h2>
+      </div>
+      <p className="mt-1 truncate text-center text-[11px] font-medium text-[#52658F]">{sub}</p>
     </section>
   );
 }
@@ -88,9 +103,9 @@ export function StatCard({ label, value, sub, icon: Icon, tone }: { label: strin
 export const Card: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = "", children }) => (
   <section className={`rounded-xl border border-[#E6ECF6] bg-white p-5 shadow-[0_2px_10px_rgba(30,64,120,.05)] ${className}`}>{children}</section>
 );
-export const CardTitle: React.FC<{ icon: React.ElementType; title: string; action?: React.ReactNode }> = ({ icon: Icon, title, action }) => (
+export const CardTitle: React.FC<{ icon: React.ElementType; title: string; action?: React.ReactNode; size?: "default" | "large" }> = ({ icon: Icon, title, action }) => (
   <div className="flex items-center justify-between gap-3">
-    <div className="flex items-center gap-2.5"><Icon size={20} className="text-[#2459A6]" /><h2 className="text-[16px] font-extrabold text-[#10284A]">{title}</h2></div>
+    <div className="flex items-center gap-2.5"><Icon size={24} className="text-[#2459A6]" /><h2 className="text-[20px] font-extrabold text-[#14226B]">{title}</h2></div>
     {action}
   </div>
 );
@@ -134,8 +149,8 @@ export function SelectBox({ value, onChange, allLabel, options }: { value: strin
     </select>
   );
 }
-export const PrimaryButton: React.FC<{ onClick: () => void; children: React.ReactNode; outline?: boolean }> = ({ onClick, children, outline }) => (
-  <button type="button" onClick={onClick} className={`flex h-10 items-center gap-2 rounded-lg px-4 text-[13px] font-bold transition ${outline ? "border border-[#1F63E8] bg-white text-[#1F63E8] hover:bg-[#EEF4FF]" : "bg-[#1F63E8] text-white shadow-[0_4px_12px_rgba(31,99,232,.3)] hover:bg-[#1850C0]"}`}>{children}</button>
+export const PrimaryButton: React.FC<{ onClick: () => void; children: React.ReactNode; outline?: boolean; gradient?: boolean }> = ({ onClick, children, outline, gradient }) => (
+  <button type="button" onClick={onClick} className={`flex h-10 items-center gap-2 rounded-lg px-4 text-[13px] font-bold transition ${gradient ? (outline ? "border border-[#C7D8FF] bg-gradient-to-r from-[#F8FBFF] to-[#E6EEFF] text-[#2459A6] hover:brightness-105" : "bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] text-white shadow-sm hover:brightness-110") : outline ? "border border-[#1F63E8] bg-white text-[#1F63E8] hover:bg-[#EEF4FF]" : "bg-[#1F63E8] text-white shadow-[0_4px_12px_rgba(31,99,232,.3)] hover:bg-[#1850C0]"}`}>{children}</button>
 );
 
 /* ---------- modal ---------- */
@@ -182,18 +197,65 @@ export function Donut({ segments, max, size = 150, thickness = 22, children }: {
 
 /* ---------- line chart (SVG) ---------- */
 export type Series = { name: string; color: string; values: Array<number | null>; fill?: boolean };
-export function LineChart({ labels, series, yMax, yMin = 0, ticks = 4, suffix = "", showValues = true, emptyMessage, dashed }: {
-  labels: string[]; series: Series[]; yMax: number; yMin?: number; ticks?: number; suffix?: string; showValues?: boolean; emptyMessage?: string; dashed?: number;
+export function LineChart({ labels, series, yMax, yMin = 0, ticks = 4, suffix = "", showValues = true, emptyMessage, dashed, chartHeight = 230, showTooltip = false, tooltipLabels }: {
+  labels: string[]; series: Series[]; yMax: number; yMin?: number; ticks?: number; suffix?: string; showValues?: boolean; emptyMessage?: string; dashed?: number; chartHeight?: number; showTooltip?: boolean; tooltipLabels?: string[];
 }) {
   const gid = React.useId().replace(/:/g, "");
-  const W = 640, H = 230, L = 46, R = 14, T = 20, B = 36;
+  const [activePoint, setActivePoint] = React.useState<{ x: number; y: number; label: string; value: number; seriesName: string } | null>(null);
+  const W = 640, H = chartHeight, L = 46, R = 14, T = 20, B = 36;
   const iw = W - L - R, ih = H - T - B;
   const x = (i: number) => L + 22 + ((iw - 44) * i) / Math.max(1, labels.length - 1);
   const y = (v: number) => T + ih - ((v - yMin) / (yMax - yMin || 1)) * ih;
   const tickValues = Array.from({ length: ticks + 1 }, (_, i) => yMin + ((yMax - yMin) * i) / ticks);
+  const tooltipX = activePoint ? Math.max(130, Math.min(W - 130, activePoint.x)) : 0;
+  const tooltipY = activePoint ? Math.max(T + 42, activePoint.y - 6) : 0;
+  const handleChartPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (!bounds.width || !bounds.height || !labels.length) {
+      setActivePoint(null);
+      return;
+    }
+    const pointerX = ((event.clientX - bounds.left) / bounds.width) * W;
+    const pointerY = ((event.clientY - bounds.top) / bounds.height) * H;
+    const nearestIndex = labels.reduce((nearest, _, index) =>
+      Math.abs(x(index) - pointerX) < Math.abs(x(nearest) - pointerX) ? index : nearest, 0);
+    let nearestSeries: { name: string; value: number; pointY: number } | null = null;
+    for (const item of series) {
+      const value = item.values[nearestIndex];
+      if (value === null || value === undefined) continue;
+      const pointY = y(value);
+      if (!nearestSeries || Math.abs(pointY - pointerY) < Math.abs(nearestSeries.pointY - pointerY)) {
+        nearestSeries = { name: item.name, value, pointY };
+      }
+    }
+
+    if (!nearestSeries) {
+      setActivePoint(null);
+      return;
+    }
+    setActivePoint({
+      x: x(nearestIndex),
+      y: nearestSeries.pointY,
+      label: tooltipLabels?.[nearestIndex] ?? labels[nearestIndex] ?? "",
+      value: nearestSeries.value,
+      seriesName: nearestSeries.name,
+    });
+  };
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img">
-      <defs>{series.map((s, i) => <linearGradient key={i} id={`${gid}${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={s.color} stopOpacity=".22" /><stop offset="100%" stopColor={s.color} stopOpacity=".02" /></linearGradient>)}</defs>
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      className="h-auto w-full"
+      role="img"
+      data-tooltip-chart={showTooltip ? "true" : undefined}
+      onPointerMove={showTooltip ? handleChartPointerMove : undefined}
+      onPointerLeave={showTooltip ? () => setActivePoint(null) : undefined}
+    >
+      <defs>
+        {series.map((s, i) => <linearGradient key={i} id={`${gid}${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={s.color} stopOpacity=".22" /><stop offset="100%" stopColor={s.color} stopOpacity=".02" /></linearGradient>)}
+        <filter id={`${gid}-tooltip-shadow`} x="-20%" y="-20%" width="140%" height="150%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#14226B" floodOpacity=".18" />
+        </filter>
+      </defs>
       {tickValues.map((t) => (
         <g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#EDF1F7" /><text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#7C8CA6">{Math.round(t * 10) / 10}{suffix}</text></g>
       ))}
@@ -206,18 +268,47 @@ export function LineChart({ labels, series, yMax, yMin = 0, ticks = 4, suffix = 
       {emptyMessage ? (
         <text x={W / 2} y={T + ih / 2} textAnchor="middle" fontSize="13" fill="#8795AA">{emptyMessage}</text>
       ) : series.map((s, si) => {
-        const pts = s.values.map((v, i) => (v === null ? null : { x: x(i), y: y(v), v }));
-        const valid = pts.filter((p): p is { x: number; y: number; v: number } => p !== null);
+        const pts = s.values.map((v, i) => (v === null ? null : { x: x(i), y: y(v), v, index: i }));
+        const valid = pts.filter((p): p is { x: number; y: number; v: number; index: number } => p !== null);
         if (!valid.length) return null;
         const path = valid.map((p, i) => `${i ? "L" : "M"} ${p.x} ${p.y}`).join(" ");
         return (
           <g key={s.name}>
             {s.fill && <path d={`${path} L ${valid[valid.length - 1].x} ${y(yMin)} L ${valid[0].x} ${y(yMin)} Z`} fill={`url(#${gid}${si})`} />}
             <path d={path} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-            {valid.map((p, i) => <g key={i}><circle cx={p.x} cy={p.y} r="4" fill={s.color} />{showValues && <text x={p.x} y={p.y - 10} textAnchor="middle" fontSize="11" fontWeight="700" fill="#10284A">{p.v}{suffix}</text>}</g>)}
+            {valid.map((p) => {
+              const label = labels[p.index] ?? "";
+              const tooltipLabel = tooltipLabels?.[p.index] ?? label;
+              const setPoint = () => setActivePoint({ x: p.x, y: p.y, label: tooltipLabel, value: p.v, seriesName: s.name });
+              return (
+                <g
+                  key={p.index}
+                  tabIndex={showTooltip ? 0 : undefined}
+                  aria-label={showTooltip ? `${s.name}, ${tooltipLabel}: ${p.v}${suffix}` : undefined}
+                  data-chart-point={showTooltip ? `${label}-${p.index}` : undefined}
+                  onFocus={showTooltip ? setPoint : undefined}
+                  onBlur={showTooltip ? () => setActivePoint(null) : undefined}
+                  className={showTooltip ? "focus:outline-none" : undefined}
+                >
+                  {showTooltip && <circle cx={p.x} cy={p.y} r="12" fill="transparent" />}
+                  <circle cx={p.x} cy={p.y} r="4" fill={s.color} />
+                  {showValues && <text x={p.x} y={p.y - 10} textAnchor="middle" fontSize="11" fontWeight="700" fill="#10284A">{p.v}{suffix}</text>}
+                </g>
+              );
+            })}
           </g>
         );
       })}
+      {showTooltip && activePoint && (
+        <g pointerEvents="none">
+          <rect x={tooltipX - 130} y={tooltipY - 54} width="260" height="42" rx="10" fill="#fff" stroke="#C9D8F7" filter={`url(#${gid}-tooltip-shadow)`} />
+          <path d={`M ${tooltipX - 6} ${tooltipY - 13} L ${tooltipX} ${tooltipY - 4} L ${tooltipX + 6} ${tooltipY - 13}`} fill="#fff" stroke="#C9D8F7" />
+          <text x={tooltipX} y={tooltipY - 35} textAnchor="middle" fontSize="12" fontWeight="700" fill="#14226B">
+            {activePoint.label}: {activePoint.value}{suffix}
+          </text>
+          <text x={tooltipX} y={tooltipY - 19} textAnchor="middle" fontSize="10" fill="#617492">{activePoint.seriesName}</text>
+        </g>
+      )}
     </svg>
   );
 }
@@ -245,17 +336,7 @@ export function PageShell({ crumb, title, subtitle, icon: Icon, actions, childre
           {actions && <div className="relative z-[1] flex flex-wrap items-center gap-3">{actions}</div>}
         </div>
       </section>
-      <div className="space-y-5 px-4 py-5 lg:px-6">
-        {children}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECF6] pb-2 pt-4 text-[12px] text-[#4B5F7D]">
-          <p><strong className="mr-2 text-[#1F63E8]">OnexHR</strong>© {new Date().getFullYear()} OnexHR. All rights reserved.</p>
-          <div className="flex items-center gap-3">
-            <span className="cursor-pointer hover:underline">Privacy Policy</span><span className="text-[#C5CEDC]">|</span>
-            <span className="cursor-pointer hover:underline">Terms of Service</span><span className="text-[#C5CEDC]">|</span>
-            <button type="button" onClick={() => navigate("/manager/help-support")} className="hover:underline">Help</button>
-          </div>
-        </footer>
-      </div>
+<div className="space-y-6 p-6">{children}</div>
     </div>
   );
 }
