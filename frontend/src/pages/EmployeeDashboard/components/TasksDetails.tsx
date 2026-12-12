@@ -117,7 +117,7 @@ type TaskDetailsProps = {
   onTasksLoaded?: (tasks: ReadonlyArray<Pick<DemoEmployeeTask, "status">>) => void;
   demoTasks?: DemoEmployeeTask[];
   additionalDemoTasks?: DemoEmployeeTask[];
-  audience?: "employee" | "hr-admin";
+  audience?: "employee" | "hr-admin" | "manager";
   api?: typeof employeeApi;
 };
 
@@ -245,13 +245,11 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
           <h3 className="text-[20px] font-extrabold text-[#14226B]">
             {audience === "hr-admin"
               ? "Organization Admin assigned work"
-              : audience === "manager"
-                ? "HR Admin assigned work"
-                : "Work details"}
+              : "Work details"}
           </h3>
-          {(audience === "hr-admin" || audience === "manager") && (
+          {audience === "hr-admin" && (
             <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
-              {audience === "manager" ? "Assigned by HR Admin" : "Assigned by Organization Admin"}
+              Assigned by Organization Admin
             </span>
           )}
           {demoMode && (

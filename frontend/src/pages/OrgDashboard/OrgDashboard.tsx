@@ -27,7 +27,7 @@ const PAGES: Record<string, React.LazyExoticComponent<React.FC>> = {
   announcements: lazy(() => import("./Announcements")),
   reports: lazy(() => import("./Reports")),
   roles: lazy(() => import("./Roles")),
-  profile: lazy(() => import("./Profile")),
+  profile: lazy(() => import("./OrgProfile")),
   settings: lazy(() => import("./Settings")),
 };
 

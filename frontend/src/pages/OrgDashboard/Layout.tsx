@@ -4,19 +4,23 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, CalendarDays, Check, ChevronDown, ClipboardCheck, LogOut, Search, ShieldCheck, UserRound, X } from "lucide-react";
+import { Bell, CalendarDays, Check, ClipboardCheck, Eye, LogOut, Search, ShieldCheck, UserRound, X } from "lucide-react";
 import logo from "../../assets/OnexHRLogo.png";
 import { Avatar, Donut, Pager } from "../ManagerDashboard/ui";
 import LeaveDatePicker from "../EmployeeDashboard/components/LeaveDatePicker";
 import { NAV, ORG_ROOT, SHORTCUTS, orgPath } from "./data";
 import { resolveActionActor, useOrg } from "./store";
 import UnifiedStatCard from "../../components/UnifiedStatCard";
+import StyledSelect from "../EmployeeDashboard/components/StyledSelect";
+import { useSidebarScroll } from "../../hooks/useSidebarScroll";
 
 /* ---------- navigation ---------- */
 export function Sidebar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const section = pathname.replace(/^\/org\/?/, "").split("/")[0];
+  const navRef = React.useRef<HTMLElement | null>(null);
+  useSidebarScroll("org", navRef);
 
   return (
     <aside className="admin-sidebar fixed left-0 top-0 z-30 flex h-screen w-16 flex-col overflow-hidden overscroll-none rounded-r-xl border-r border-blue-950/20 bg-gradient-to-b from-[#0B1F4D] via-[#123A85] to-[#1D4ED8] text-white shadow-lg md:w-60">
@@ -28,7 +32,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      <nav aria-label="Organization dashboard" className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-3 md:mt-10 md:px-4">
+      <nav ref={navRef} aria-label="Organization dashboard" className="mt-4 min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-3 md:mt-10 md:px-4">
         {NAV.map((item) => {
           const isActive = item.path === section;
           const Icon = item.icon;
@@ -85,7 +89,6 @@ export function Header() {
     day: "numeric",
     year: "numeric",
   }).format(new Date());
-
   const results = React.useMemo(() => {
     const text = query.trim().toLowerCase();
     const pages = [
@@ -255,12 +258,17 @@ export function Header() {
 }
 
 /* ---------- page shell ---------- */
-export function PageShell({ title, subtitle, actions, children }: { crumb?: string; title: string; subtitle: string; icon: React.ElementType; actions?: React.ReactNode; children: React.ReactNode }) {
+export function PageShell({ title, subtitle, icon: Icon, actions, children }: { crumb?: string; title: string; subtitle: string; icon: React.ElementType; actions?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="space-y-6">
       <section className="admin-page-banner flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-blue-950">{title}</h1>
+          <h1 className="flex items-center gap-3 text-2xl font-bold text-blue-950">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/80 text-[#1D4ED8] shadow-sm">
+              <Icon size={25} strokeWidth={2} />
+            </span>
+            {title}
+          </h1>
           <p className="mt-1 text-sm text-gray-500">{subtitle}</p>
         </div>
         {actions && <div className="relative z-[1] flex flex-wrap items-center gap-3">{actions}</div>}
@@ -351,7 +359,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, right, showBorde
   );
 }
 
-/** Pill tab bar (ManagerDashboard/ProfileSettings.tsx). */
+/** Pill tab bar (ManagerDashboard/Profile.tsx). */
 export function PillTabs<T extends string>({ tabs, value, onChange }: { tabs: ReadonlyArray<readonly [T, string, React.ElementType]>; value: T; onChange: (value: T) => void }) {
   return (
     <nav aria-label="Sections" className="flex gap-1 overflow-x-auto overflow-y-hidden rounded-xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border border-[#E6ECF6] bg-white p-1.5 shadow-[0_2px_10px_rgba(30,64,120,.05)]">
@@ -479,10 +487,71 @@ export function PersonCell({ name, sub, align = "center", centerText = false, wr
       </div>
     );
   }
+
   return (
     <div className={`flex min-w-0 items-center gap-2 ${align === "left" ? "justify-start" : "justify-center"}`}>
       <Avatar name={name} />
       <div className="min-w-0"><p className="truncate font-semibold text-[#10284A]">{name}</p>{sub && <p className={`${wrapSub ? "whitespace-normal break-all" : "truncate"} text-[11px] text-[#8795AA]`}>{sub}</p>}</div>
+    </div>
+  );
+}
+
+export function LeaveRequestActions({
+  pending,
+  onView,
+  onApprove,
+  onReject,
+  viewTitle,
+  viewAriaLabel,
+  approveTitle,
+  rejectTitle,
+  disabled = false,
+}: {
+  pending: boolean;
+  onView: () => void;
+  onApprove: () => void;
+  onReject: () => void;
+  viewTitle: string;
+  viewAriaLabel: string;
+  approveTitle: string;
+  rejectTitle: string;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="flex items-center justify-center gap-2">
+      <button
+        type="button"
+        onClick={onView}
+        title={viewTitle}
+        aria-label={viewAriaLabel}
+        className="org-leave-action grid h-8 w-8 place-items-center rounded-lg border border-blue-300 text-blue-600 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200"
+      >
+        <Eye size={16} />
+      </button>
+      {pending && (
+        <>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onApprove}
+            title={approveTitle}
+            aria-label={approveTitle}
+            className="org-leave-action grid h-8 w-8 place-items-center rounded-lg border border-green-300 text-green-600 transition hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-200"
+          >
+            <Check size={16} />
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onReject}
+            title={rejectTitle}
+            aria-label={rejectTitle}
+            className="org-leave-action grid h-8 w-8 place-items-center rounded-lg border border-red-300 text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200"
+          >
+            <X size={16} />
+          </button>
+        </>
+      )}
     </div>
   );
 }
@@ -586,7 +655,7 @@ export function TextAreaField({ label, value, onChange, error, placeholder, clas
   return <FieldShell label={label} error={error} className={className}><textarea rows={4} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} className={`${inputCls(error)} h-auto resize-none py-2.5`} /></FieldShell>;
 }
 
-/** Switch row (ManagerDashboard/ProfileSettings.tsx NotificationToggle). */
+/** Switch row (ManagerDashboard/Profile.tsx NotificationToggle). */
 export function ToggleRow({ label, detail, checked, onChange, icon: Icon, disabled, plain, spacious, gradientSwitch }: { label: string; detail: string; checked: boolean; onChange: () => void; icon: React.ElementType; disabled?: boolean; plain?: boolean; spacious?: boolean; gradientSwitch?: boolean }) {
   return (
     <div className={`flex min-w-0 items-center py-3 ${plain ? (spacious ? "gap-4" : "gap-3.5") : "gap-3"}`}>
@@ -663,128 +732,16 @@ const optLabel = (o: Option) => (typeof o === "string" ? o : o.label);
 export function Select({ value, onChange, options, placeholder = "Select…", ariaLabel, variant = "filter", invalid, className = "" }: {
   value: string; onChange: (value: string) => void; options: Option[]; placeholder?: string; ariaLabel?: string; variant?: "filter" | "field"; invalid?: boolean; className?: string;
 }) {
-  const id = React.useId();
-  const buttonRef = React.useRef<HTMLButtonElement>(null);
-  const listRef = React.useRef<HTMLUListElement>(null);
-  const [open, setOpen] = React.useState(false);
-  const [active, setActive] = React.useState(0);
-  const [pos, setPos] = React.useState<{ left: number; top: number; width: number; maxHeight: number } | null>(null);
-  const selectedIndex = options.findIndex((o) => optValue(o) === value);
-  const current = selectedIndex >= 0 ? optLabel(options[selectedIndex]) : "";
-
-  const place = React.useCallback(() => {
-    const r = buttonRef.current?.getBoundingClientRect();
-    if (!r) return;
-    const wanted = Math.min(5 * 38 + 14, options.length * 38 + 14);
-    const below = window.innerHeight - r.bottom - 12;
-    const above = r.top - 12;
-    const up = below < wanted && above > below;
-    const maxHeight = Math.max(120, Math.min(wanted, up ? above : below));
-    setPos({ left: r.left, width: Math.max(r.width, 180), top: up ? r.top - 6 - Math.min(wanted, maxHeight) : r.bottom + 6, maxHeight });
-  }, [options.length]);
-
-  const show = () => { place(); setActive(Math.max(0, selectedIndex)); setOpen(true); };
-  const choose = (i: number) => {
-    const o = options[i];
-    if (o !== undefined) onChange(optValue(o));
-    setOpen(false);
-    buttonRef.current?.focus();
-  };
-
-  React.useEffect(() => {
-    if (!open) return;
-    const outside = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (!buttonRef.current?.contains(t) && !listRef.current?.contains(t)) setOpen(false);
-    };
-    const onScroll = (e: Event) => { if (!listRef.current?.contains(e.target as Node)) place(); };
-    const onResize = () => setOpen(false);
-    document.addEventListener("mousedown", outside);
-    window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", onResize);
-    return () => {
-      document.removeEventListener("mousedown", outside);
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", onResize);
-    };
-  }, [open, place]);
-
-  React.useEffect(() => {
-    if (open) document.getElementById(`${id}-opt-${active}`)?.scrollIntoView({ block: "nearest" });
-  }, [open, active, id]);
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (!open) {
-      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); show(); }
-      return;
-    }
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setOpen(false); }
-    else if (e.key === "Tab") setOpen(false);
-    else if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(options.length - 1, a + 1)); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
-    else if (e.key === "Home") { e.preventDefault(); setActive(0); }
-    else if (e.key === "End") { e.preventDefault(); setActive(options.length - 1); }
-    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(active); }
-    else if (e.key.length === 1) {
-      const i = options.findIndex((o) => optLabel(o).toLowerCase().startsWith(e.key.toLowerCase()));
-      if (i >= 0) setActive(i);
-    }
-  };
-
-  const trigger = variant === "field"
-    ? `mt-1.5 h-10 w-full ${invalid ? "border-[#EF5B67]" : "border-[#DCE6F7]"} font-medium`
-    : "h-10 min-w-[150px] border-[#DCE6F7] font-semibold";
-
   return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        role="combobox"
-        aria-label={ariaLabel}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={`${id}-list`}
-        aria-activedescendant={open ? `${id}-opt-${active}` : undefined}
-        aria-invalid={invalid || undefined}
-        onClick={() => (open ? setOpen(false) : show())}
-        onKeyDown={onKeyDown}
-        className={`flex items-center justify-between gap-2 rounded-lg border bg-white px-3 text-left text-[13px] text-[#10284A] outline-none transition hover:border-[#B9CDEE] focus-visible:border-[#1F63E8] focus-visible:ring-2 focus-visible:ring-[#1F63E8]/20 ${open ? "border-[#1F63E8] ring-2 ring-[#1F63E8]/15" : ""} ${trigger} ${className}`}
-      >
-        <span className={`truncate ${current ? "" : "text-[#7C8CA6]"}`}>{current || placeholder}</span>
-        <ChevronDown size={15} className={`shrink-0 text-[#617492] transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && pos && createPortal(
-        <ul
-          ref={listRef}
-          id={`${id}-list`}
-          role="listbox"
-          aria-label={ariaLabel}
-          style={{ left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight }}
-          className="fixed z-[80] overflow-y-auto rounded-xl [scrollbar-color:#C9D8F0_transparent] [scrollbar-width:thin] border border-[#E6ECF6] bg-white p-1.5 shadow-[0_12px_32px_rgba(16,40,74,.16)]"
-        >
-          {options.map((o, i) => {
-            const selected = optValue(o) === value;
-            return (
-              <li
-                key={optValue(o) || `empty-${i}`}
-                id={`${id}-opt-${i}`}
-                role="option"
-                aria-selected={selected}
-                onMouseEnter={() => setActive(i)}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => choose(i)}
-                className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[13px] ${i === active ? "bg-[#F3F8FF]" : ""} ${selected ? "font-bold text-[#1F63E8]" : "font-medium text-[#10284A]"}`}
-              >
-                <span className="truncate">{optLabel(o)}</span>
-                {selected && <Check size={15} className="shrink-0" />}
-              </li>
-            );
-          })}
-        </ul>,
-        document.body,
-      )}
-    </>
+    <StyledSelect
+      value={value}
+      onChange={onChange}
+      options={options.map((option) => ({ value: optValue(option), label: optLabel(option) }))}
+      placeholder={placeholder}
+      ariaLabel={ariaLabel ?? placeholder}
+      invalid={invalid}
+      triggerClassName={`${variant === "field" ? "mt-1.5" : ""} ${className}`}
+    />
   );
 }
 

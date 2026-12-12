@@ -1,32 +1,331 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
-import { BarChart3, CalendarCheck2, CalendarDays, CheckCircle2, Clock3, Download, Lightbulb, Radio, Search, UserX, Users, Zap } from "lucide-react";
+import {
+  BarChart3,
+  CalendarCheck2,
+  CalendarDays,
+  CircleCheck,
+  Clock3,
+  Radio,
+  UserX,
+  Users,
+} from "lucide-react";
 import employeeApi from "../../lib/employeeApi";
 import type { TeamAttendanceRow, TeamAttendanceStats } from "../../types/Employee";
-import { Avatar, Card, CardTitle, DetailModal, Donut, Legend, LineChart, PageShell, Pager, Pill, PrimaryButton, QuickActions, SelectBox, StatCard, Th, downloadCsv, field } from "./ui";
+import type {
+  AttendanceDirectoryPerson,
+  AttendanceRecord,
+  AttendanceStatus,
+} from "../../lib/attendanceApi";
+import { Card, CardTitle, Legend, LineChart, Pill, downloadCsv } from "./ui";
+import {
+  DonutPanel,
+  MiniFacts,
+  OrgStatCard,
+  PageShell,
+} from "../OrgDashboard/Layout";
+import StatCardPanel from "../../components/StatCardPanel";
+import {
+  TODAY,
+  WEEK_LABELS,
+  WEEK_PRESENT,
+  fmtDate,
+} from "../OrgDashboard/data";
+import QuickActions from "../HR-Admin/Attendance/QuickActions";
+import AttendanceInsights from "../HR-Admin/Attendance/AttendanceInsights";
+import ManagerAttendanceOverview from "../HR-Admin/Attendance/ManagerAttendanceOverview";
+import AttendanceRecords from "../HR-Admin/Attendance/AttendanceRecords";
+import LateArrivals from "../HR-Admin/Attendance/LateArrivals";
 
-type Row = TeamAttendanceRow & { employeeCode: string };
+type ManagerAttendanceRow = TeamAttendanceRow & {
+  employeeCode: string;
+  name: string;
+  department: string;
+  designation: string;
+};
 
-function formatHours(minutes?: number) {
-  if (!minutes) return "—";
-  return `${Math.floor(minutes / 60)}h ${(minutes % 60).toString().padStart(2, "0")}m`;
+const DEMO_ROWS: ManagerAttendanceRow[] = [
+  {
+    _id: "EMP001",
+    employeeCode: "EMP001",
+    name: "Ayesha Khan",
+    department: "Engineering",
+    designation: "Software Engineer",
+    attendance: "Present",
+    checkIn: "09:02 AM",
+    checkOut: "06:04 PM",
+    workingMinutes: 540,
+  },
+  {
+    _id: "EMP002",
+    employeeCode: "EMP002",
+    name: "Rahul Verma",
+    department: "Product",
+    designation: "Product Executive",
+    attendance: "Present",
+    checkIn: "09:10 AM",
+    checkOut: "06:15 PM",
+    workingMinutes: 545,
+  },
+  {
+    _id: "EMP003",
+    employeeCode: "EMP003",
+    name: "Priya Sharma",
+    department: "Design",
+    designation: "UI/UX Designer",
+    attendance: "On Leave",
+    checkIn: "—",
+    checkOut: "—",
+    workingMinutes: 0,
+  },
+  {
+    _id: "EMP004",
+    employeeCode: "EMP004",
+    name: "Daniel Lee",
+    department: "Engineering",
+    designation: "QA Engineer",
+    attendance: "Late",
+    checkIn: "09:42 AM",
+    checkOut: "06:20 PM",
+    workingMinutes: 518,
+  },
+  {
+    _id: "EMP005",
+    employeeCode: "EMP005",
+    name: "Arjun Singh",
+    department: "Product",
+    designation: "Product Manager",
+    attendance: "Present",
+    checkIn: "08:48 AM",
+    checkOut: "06:12 PM",
+    workingMinutes: 564,
+  },
+  {
+    _id: "EMP006",
+    employeeCode: "EMP006",
+    name: "Tanya Kapoor",
+    department: "HR",
+    designation: "HR Executive",
+    attendance: "Present",
+    checkIn: "09:00 AM",
+    checkOut: "06:00 PM",
+    workingMinutes: 540,
+  },
+  {
+    _id: "EMP007",
+    employeeCode: "EMP007",
+    name: "Meera Nair",
+    department: "Design",
+    designation: "Product Designer",
+    attendance: "Absent",
+    checkIn: "—",
+    checkOut: "—",
+    workingMinutes: 0,
+  },
+  {
+    _id: "EMP008",
+    employeeCode: "EMP008",
+    name: "Kabir Rao",
+    department: "Engineering",
+    designation: "QA Engineer",
+    attendance: "Present",
+    checkIn: "08:56 AM",
+    checkOut: "06:10 PM",
+    workingMinutes: 554,
+  },
+  {
+    _id: "EMP009",
+    employeeCode: "EMP009",
+    name: "Ishita Verma",
+    department: "Engineering",
+    designation: "Data Analyst",
+    attendance: "Present",
+    checkIn: "08:50 AM",
+    checkOut: "06:05 PM",
+    workingMinutes: 555,
+  },
+  {
+    _id: "EMP010",
+    employeeCode: "EMP010",
+    name: "Dev Patel",
+    department: "HR",
+    designation: "HR Specialist",
+    attendance: "Present",
+    checkIn: "09:05 AM",
+    checkOut: "06:02 PM",
+    workingMinutes: 537,
+  },
+  {
+    _id: "EMP011",
+    employeeCode: "EMP011",
+    name: "Aisha Khan",
+    department: "HR",
+    designation: "HR Coordinator",
+    attendance: "Late",
+    checkIn: "09:26 AM",
+    checkOut: "06:18 PM",
+    workingMinutes: 532,
+  },
+  {
+    _id: "EMP012",
+    employeeCode: "EMP012",
+    name: "Rahul Sen",
+    department: "Product",
+    designation: "Product Analyst",
+    attendance: "Present",
+    checkIn: "08:55 AM",
+    checkOut: "06:08 PM",
+    workingMinutes: 553,
+  },
+  {
+    _id: "EMP013",
+    employeeCode: "EMP013",
+    name: "Meera Nair",
+    department: "Design",
+    designation: "Product Designer",
+    attendance: "Present",
+    checkIn: "08:58 AM",
+    checkOut: "06:07 PM",
+    workingMinutes: 549,
+  },
+  {
+    _id: "EMP014",
+    employeeCode: "EMP014",
+    name: "Pooja Menon",
+    department: "Operations",
+    designation: "Operations Analyst",
+    attendance: "Present",
+    checkIn: "09:01 AM",
+    checkOut: "06:03 PM",
+    workingMinutes: 542,
+  },
+  {
+    _id: "EMP015",
+    employeeCode: "EMP015",
+    name: "Farhan Ali",
+    department: "Finance",
+    designation: "Finance Analyst",
+    attendance: "Late",
+    checkIn: "09:24 AM",
+    checkOut: "06:11 PM",
+    workingMinutes: 527,
+  },
+  {
+    _id: "EMP016",
+    employeeCode: "EMP016",
+    name: "Kavya Pillai",
+    department: "Customer Success",
+    designation: "Customer Success Associate",
+    attendance: "Present",
+    checkIn: "08:53 AM",
+    checkOut: "06:09 PM",
+    workingMinutes: 556,
+  },
+];
+
+const DEMO_STATS: TeamAttendanceStats = {
+  total: 24,
+  present: 18,
+  late: 2,
+  absent: 2,
+  onLeave: 2,
+};
+
+function stringField(value: unknown, key: string) {
+  if (typeof value !== "object" || value === null || !(key in value)) return "";
+  const field = value[key as keyof typeof value];
+  return typeof field === "string" ? field : "";
 }
-const label = (attendance?: string) => (attendance === "Leave" ? "On Leave" : attendance && attendance !== "—" ? attendance : "—");
+
+function rowName(row: TeamAttendanceRow, index: number) {
+  return (
+    row.name ||
+    [row.firstName, row.lastName].filter(Boolean).join(" ") ||
+    `Employee ${index + 1}`
+  );
+}
+
+function rowStatus(value?: string): AttendanceStatus {
+  const status = (value ?? "").toLowerCase();
+  if (status === "late") return "late";
+  if (status === "absent") return "absent";
+  if (status === "leave" || status === "on leave") return "leave";
+  if (status === "half day" || status === "half_day") return "half_day";
+  return "present";
+}
+
+function toTimestamp(date: string, value: string) {
+  const match = /^(\d{1,2}):(\d{2})\s?(AM|PM)$/i.exec(value.trim());
+  if (!match) return null;
+  let hour = Number(match[1]) % 12;
+  if (match[3].toUpperCase() === "PM") hour += 12;
+  return new Date(
+    `${date}T${String(hour).padStart(2, "0")}:${match[2]}:00+05:30`,
+  ).toISOString();
+}
+
+function seedAttendanceRecords(rows: ManagerAttendanceRow[]): AttendanceRecord[] {
+  return rows.map((row, index) => {
+    const status = rowStatus(row.attendance);
+    const checkIn =
+      row.checkIn && row.checkIn !== "—"
+        ? row.checkIn
+        : status === "present"
+          ? "08:52 AM"
+          : status === "late"
+            ? "09:28 AM"
+            : "";
+    return {
+      _id: `manager-employee-${row.employeeCode}-${TODAY}`,
+      employeeCode: row.employeeCode,
+      personRole: "employee",
+      date: TODAY,
+      status,
+      checkIn: toTimestamp(TODAY, checkIn),
+      checkOut: null,
+      breakMinutes: 0,
+      workingMinutes: row.workingMinutes ?? 0,
+      overtimeMinutes: index > 0 && index % 4 === 0 ? 45 : 0,
+      manualOverride: false,
+      manualOvertime: index > 0 && index % 4 === 0,
+    };
+  });
+}
+
+function managerAttendanceFacts(rows: ManagerAttendanceRow[]) {
+  const working = rows.filter((row) => row.attendance !== "Inactive");
+  const inside = working.filter(
+    (row) => rowStatus(row.attendance) === "present" || rowStatus(row.attendance) === "late",
+  );
+  const late = working.filter((row) => rowStatus(row.attendance) === "late").length;
+  const times = inside
+    .map((row) => {
+      const match = /^(\d{1,2}):(\d{2})\s?(AM|PM)$/i.exec(row.checkIn ?? "");
+      if (!match) return null;
+      let hour = Number(match[1]) % 12;
+      if (match[3].toUpperCase() === "PM") hour += 12;
+      return hour * 60 + Number(match[2]);
+    })
+    .filter((value): value is number => value !== null);
+  const average = times.length
+    ? Math.round(times.reduce((sum, value) => sum + value, 0) / times.length)
+    : null;
+  const clock = average === null
+    ? "—"
+    : `${String(Math.floor(average / 60) % 12 || 12).padStart(2, "0")}:${String(average % 60).padStart(2, "0")} ${average >= 720 ? "PM" : "AM"}`;
+
+  return [
+    { label: "Late arrivals", value: late, hint: "After 09:15 AM", color: late ? "#E57F1F" : undefined },
+    { label: "Avg. check-in", value: clock, hint: `${times.length} checked in` },
+    { label: "On time", value: inside.length ? `${Math.round(((inside.length - late) / inside.length) * 100)}%` : "—", hint: "Of those present", color: "#169A5F" },
+    { label: "Corrections pending", value: 0, hint: "Regularization requests" },
+  ];
+}
 
 const TeamAttendance: React.FC = () => {
-  const navigate = useNavigate();
-  const [rows, setRows] = React.useState<Row[]>([]);
-  const [stats, setStats] = React.useState<TeamAttendanceStats | null>(null);
+  const [rows, setRows] = React.useState<ManagerAttendanceRow[]>(DEMO_ROWS);
+  const [stats, setStats] = React.useState<TeamAttendanceStats | null>(DEMO_STATS);
   const [loading, setLoading] = React.useState(true);
-  const [dataLoaded, setDataLoaded] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [detail, setDetail] = React.useState<Row | null>(null);
-  const [tab, setTab] = React.useState<"today" | "department" | "monthly">("today");
-  const [search, setSearch] = React.useState("");
-  const [department, setDepartment] = React.useState("");
-  const [designation, setDesignation] = React.useState("");
-  const [status, setStatus] = React.useState("");
-  const [page, setPage] = React.useState(1);
 
   React.useEffect(() => {
     let active = true;
@@ -36,206 +335,203 @@ const TeamAttendance: React.FC = () => {
         employeeApi.get<{ rows: TeamAttendanceRow[] }>("/team/attendance/rows"),
       ]);
       if (!active) return;
-      setDataLoaded(statsResult.status === "fulfilled" || rowsResult.status === "fulfilled");
-      if (statsResult.status === "fulfilled") setStats(statsResult.value.data?.stats ?? null);
-      if (rowsResult.status === "fulfilled") {
-        setRows((rowsResult.value.data?.rows ?? []).map((row, index) => ({
-          ...row,
-          _id: row._id || `${typeof row.employeeCode === "string" ? row.employeeCode : "member"}-${index}`,
-          name: row.name || [row.firstName, row.lastName].filter(Boolean).join(" ") || "Team Member",
-          employeeCode: typeof row.employeeCode === "string" ? row.employeeCode : "—",
-          attendance: row.attendance?.toLowerCase() === "late" ? "Late" :
-            row.attendance?.toLowerCase() === "absent" ? "Absent" :
-              row.attendance?.toLowerCase() === "leave" || row.attendance?.toLowerCase() === "on leave" ? "Leave" :
-                row.attendance?.toLowerCase() === "present" ? "Present" : "—",
-        })));
+
+      if (statsResult.status === "fulfilled" && statsResult.value.data?.stats) {
+        setStats(statsResult.value.data.stats);
       }
-      if (statsResult.status === "rejected" || rowsResult.status === "rejected") setError("Could not load all team attendance data.");
+      if (rowsResult.status === "fulfilled" && rowsResult.value.data?.rows?.length) {
+        setRows(
+          rowsResult.value.data.rows.map((row, index) => ({
+            ...row,
+            _id: row._id || `employee-${index + 1}`,
+            employeeCode:
+              typeof row.employeeCode === "string"
+                ? row.employeeCode
+                : `EMP${String(index + 1).padStart(3, "0")}`,
+            name: rowName(row, index),
+            department: row.department || "General",
+            designation: stringField(row, "designation") || "Employee",
+          })),
+        );
+      }
+      if (statsResult.status === "rejected" || rowsResult.status === "rejected") {
+        setError("Live attendance data is unavailable. Sample employee data is shown.");
+      }
       setLoading(false);
     };
-    load();
-    return () => { active = false; };
+    void load();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const departments = Array.from(new Set(rows.map((r) => r.department || "—")));
-  const designations = Array.from(new Set(rows.map((r) => field(r, "designation")).filter(Boolean)));
-  const filtered = rows.filter((row) => {
-    const q = search.trim().toLowerCase();
-    return (!q || row.name?.toLowerCase().includes(q) || row.employeeCode.toLowerCase().includes(q)) &&
-      (!department || (row.department || "—") === department) &&
-      (!designation || field(row, "designation") === designation) &&
-      (!status || label(row.attendance) === status);
-  });
-  const pageSize = 5;
-  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const current = Math.min(page, pages);
-  const visible = filtered.slice((current - 1) * pageSize, current * pageSize);
-
   const total = stats?.total ?? rows.length;
-  const present = stats?.present ?? rows.filter((r) => r.attendance === "Present").length;
-  const late = stats?.late ?? rows.filter((r) => r.attendance === "Late").length;
-  const absent = stats?.absent ?? rows.filter((r) => r.attendance === "Absent").length;
-  const onLeave = stats?.onLeave ?? rows.filter((r) => r.attendance === "Leave").length;
-  const pct = (n: number) => (total ? Math.round((n / total) * 1000) / 10 : 0);
-  const blank = loading || !dataLoaded;
-  const worked = rows.map((r) => r.workingMinutes ?? 0).filter((m) => m > 0);
-  const avgMinutes = worked.length ? Math.round(worked.reduce((a, b) => a + b, 0) / worked.length) : 0;
-  const onTrack = pct(present) >= 85;
+  const present =
+    stats?.present ??
+    rows.filter((row) => rowStatus(row.attendance) === "present").length;
+  const late =
+    stats?.late ??
+    rows.filter((row) => rowStatus(row.attendance) === "late").length;
+  const absent =
+    stats?.absent ??
+    rows.filter((row) => rowStatus(row.attendance) === "absent").length;
+  const onLeave =
+    stats?.onLeave ??
+    rows.filter((row) => rowStatus(row.attendance) === "leave").length;
+  const presentAndLate = present + late;
+  const percentage = (value: number) => (total ? Math.round((value / total) * 100) : 0);
 
-  const byDepartment = departments.map((name) => {
-    const group = rows.filter((r) => (r.department || "—") === name);
-    const count = (s: string) => group.filter((r) => r.attendance === s).length;
-    return { name, total: group.length, present: count("Present"), late: count("Late"), absent: count("Absent"), leave: count("Leave") };
-  });
+  const attendancePeople: AttendanceDirectoryPerson[] = rows.map((row) => ({
+    employeeCode: row.employeeCode,
+    name: row.name,
+    department: row.department,
+    role: "employee",
+  }));
+  const manualAttendancePeople = attendancePeople.slice(0, 10);
+  const initialRecords = React.useMemo(() => seedAttendanceRecords(rows), [rows]);
 
-  const exportReport = () =>
-    downloadCsv("team-attendance.csv", [
-      ["Employee", "Employee ID", "Department", "Check In", "Check Out", "Total Hours", "Status"],
-      ...filtered.map((r) => [r.name || "", r.employeeCode, r.department || "", r.checkIn || "—", r.checkOut || "—", formatHours(r.workingMinutes), label(r.attendance)]),
+  const downloadAttendanceReport = () => {
+    const names = new Map(attendancePeople.map((person) => [person.employeeCode, person]));
+    downloadCsv(`attendance-${TODAY}.csv`, [
+      ["Date", "ID", "Name", "Role", "Department", "Check In", "Check Out", "Status", "Overtime (minutes)"],
+      ...initialRecords.map((record) => {
+        const person = names.get(record.employeeCode);
+        return [
+          record.date,
+          record.employeeCode,
+          person?.name ?? record.employeeCode,
+          "Employee",
+          person?.department ?? "—",
+          record.checkIn
+            ? new Date(record.checkIn).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "—",
+          record.checkOut ?? "—",
+          record.status,
+          record.overtimeMinutes,
+        ];
+      }),
     ]);
-
-  const todayLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit", year: "numeric" }).format(new Date());
-  const reset = () => setPage(1);
+  };
 
   return (
-    <PageShell
-      crumb="Attendance"
-      title="Attendance Management"
-      subtitle="Track and manage team attendance efficiently."
-      icon={CalendarCheck2}
-      actions={<div className="flex h-10 items-center gap-2 rounded-lg border border-[#DCE6F7] bg-white px-3 text-[13px] font-semibold text-[#10284A]"><CalendarDays size={16} className="text-[#2459A6]" />{todayLabel}</div>}
-    >
-      {error && <p role="alert" className="rounded-lg bg-rose-50 px-4 py-2 text-[12px] font-semibold text-rose-600">{error}</p>}
+    <div className="p-4 pt-5 sm:p-6">
+      <PageShell
+        crumb="Attendance"
+        title="Attendance Management"
+        subtitle="Track attendance across your team and fix missed punches."
+        icon={CalendarCheck2}
+        actions={
+          <span className="flex h-10 items-center gap-2 rounded-lg border border-[#DCE6F7] bg-white px-3 text-[13px] font-semibold text-[#10284A]">
+            <CalendarDays size={15} className="text-[#2459A6]" />
+            {fmtDate(TODAY)}
+          </span>
+        }
+      >
+      {error && (
+        <p role="alert" className="rounded-lg bg-rose-50 px-4 py-2 text-[12px] font-semibold text-rose-600">
+          {error}
+        </p>
+      )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total Employees" value={blank ? "—" : total} sub="Current team size" icon={Users} tone="blue" />
-        <StatCard label="Present Today" value={blank ? "—" : present} sub={blank ? "Today" : `${pct(present)}% of team`} icon={CheckCircle2} tone="green" />
-        <StatCard label="Absent Today" value={blank ? "—" : absent} sub={blank ? "Today" : `${pct(absent)}% of team`} icon={UserX} tone="red" />
-        <StatCard label="Late Today" value={blank ? "—" : late} sub={blank ? "Today" : `${pct(late)}% of team`} icon={Clock3} tone="orange" />
-      </div>
+      <StatCardPanel className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <OrgStatCard label="Total Employees" value={loading ? "—" : total} sub="Expected today" icon={Users} tone="blue" />
+        <OrgStatCard label="Present Today" value={loading ? "—" : presentAndLate} sub={`${percentage(presentAndLate)}% of team`} icon={CircleCheck} tone="green" />
+        <OrgStatCard label="Absent Today" value={loading ? "—" : absent} sub={`${percentage(absent)}% · no leave applied`} icon={UserX} tone="red" />
+        <OrgStatCard label="Late Today" value={loading ? "—" : late} sub="Checked in after 09:15 AM" icon={Clock3} tone="orange" />
+      </StatCardPanel>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.7fr_1fr]">
         <Card>
           <CardTitle icon={BarChart3} title="Attendance Trends" />
-          <div className="mt-2"><Legend items={[["Present", "#2F6BEA"], ["Absent", "#9CC3F5"]]} /></div>
-          <LineChart labels={["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]} yMax={Math.max(25, total)} ticks={5} series={[]} emptyMessage="Historical attendance data is not available from the current API." />
-        </Card>
-
-        <Card>
-          <CardTitle icon={Radio} title="Live Attendance" action={<Pill text="Live" tone="green" />} />
-          <div className="mt-4 flex flex-wrap items-center justify-around gap-5">
-            <Donut size={150} thickness={16} max={total} segments={[{ value: present, color: "#19A463" }, { value: onLeave, color: "#F59E42" }, { value: absent, color: "#EF4444" }]}>
-              <div><p className="text-[24px] font-extrabold leading-none">{blank || !total ? "—" : `${pct(present)}%`}</p><p className="mt-1 text-[12px] font-medium">Present</p></div>
-            </Donut>
-            <div className="space-y-3 text-[13px]">
-              {([["Present", present, "#19A463"], ["On Leave", onLeave, "#F59E42"], ["Absent", absent, "#EF4444"]] as const).map(([name, value, color]) => (
-                <div key={name} className="grid grid-cols-[10px_72px_28px] items-center gap-2"><i className="h-2.5 w-2.5 rounded-full" style={{ background: color }} /><span>{name}</span><b className="text-right">{blank ? "—" : value}</b></div>
-              ))}
-            </div>
+          <div className="mt-3">
+            <Legend items={[["Present (%)", "#2F6BEA"]]} />
           </div>
-          <p className="mt-3 text-center text-[13px] font-bold">{blank ? "—" : `${present} / ${total}`} <span className="font-medium text-[#6B7C99]">employees present</span></p>
-          {!blank && total > 0 && (
-            <p className={`mt-3 flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-[12px] font-bold ${onTrack ? "bg-[#E7F7EE] text-[#169A5F]" : "bg-[#FFF1E3] text-[#E57F1F]"}`}>
-              <CheckCircle2 size={15} />{onTrack ? "Attendance is on track!" : "Attendance needs attention"}
-            </p>
-          )}
-        </Card>
-      </div>
-
-      <Card>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6ECF6] pb-0">
-          <div className="flex gap-6 text-[13px]">
-            {([["today", "Today's Attendance"], ["department", "Department View"], ["monthly", "Monthly Report"]] as const).map(([key, name]) => (
-              <button key={key} type="button" onClick={() => setTab(key)} className={`-mb-px border-b-2 pb-2.5 font-semibold transition ${tab === key ? "border-[#1F63E8] text-[#1F63E8]" : "border-transparent text-[#4B5F7D] hover:text-[#10284A]"}`}>{name}</button>
-            ))}
+          <div className="mt-2">
+            <LineChart
+              labels={WEEK_LABELS}
+              series={[{ name: "Present", color: "#2F6BEA", values: WEEK_PRESENT, fill: true }]}
+              yMin={60}
+              yMax={100}
+              suffix="%"
+              dashed={90}
+            />
           </div>
-          <div className="pb-2"><PrimaryButton onClick={exportReport} outline><Download size={16} /> Export Report</PrimaryButton></div>
-        </div>
-
-        {tab === "today" && (
-          <>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <SelectBox value={department} onChange={(v) => { setDepartment(v); reset(); }} allLabel="All Departments" options={departments} />
-              <SelectBox value={designation} onChange={(v) => { setDesignation(v); reset(); }} allLabel="All Designations" options={designations} />
-              <SelectBox value={status} onChange={(v) => { setStatus(v); reset(); }} allLabel="All Status" options={["Present", "Late", "Absent", "On Leave"]} />
-              <label className="ml-auto flex h-10 min-w-[200px] items-center gap-2 rounded-lg border border-[#DCE6F7] px-3 text-[#2459A6]">
-                <Search size={15} /><input value={search} onChange={(e) => { setSearch(e.target.value); reset(); }} placeholder="Search employee..." className="min-w-0 flex-1 bg-transparent text-[13px] text-[#10284A] outline-none placeholder:text-[#7C8CA6]" />
-              </label>
-            </div>
-            <div className="mt-3 overflow-x-auto">
-              <table id="team-attendance-records" className="w-full min-w-[820px] text-left text-[13px]">
-                <thead><tr className="bg-[#F3F6FC] text-[12px] font-bold text-[#10284A]"><Th first>Employee</Th><Th>Department</Th><Th>Designation</Th><Th>Check In</Th><Th>Check Out</Th><Th>Status</Th><Th last>Action</Th></tr></thead>
-                <tbody>
-                  {visible.map((row) => (
-                    <tr key={row._id} className="border-b border-[#F0F3F8] last:border-0">
-                      <td className="py-3 pl-3"><div className="flex items-center gap-2.5"><Avatar name={row.name || "Team Member"} /><span className="font-semibold">{row.name}</span></div></td>
-                      <td>{row.department || "—"}</td>
-                      <td>{field(row, "designation") || "—"}</td>
-                      <td>{row.checkIn || "—"}</td>
-                      <td>{row.checkOut || "—"}</td>
-                      <td><Pill text={label(row.attendance)} /></td>
-                      <td className="pr-3"><button type="button" onClick={() => setDetail(row)} className="rounded-md border border-[#CFE0FB] px-4 py-1 text-[12px] font-bold text-[#1F63E8] hover:bg-[#EEF4FF]">View</button></td>
-                    </tr>
-                  ))}
-                  {visible.length === 0 && <tr><td colSpan={7} className="h-24 text-center text-[12px] text-[#8795AA]">{loading ? "Loading attendance…" : "No attendance records match these filters."}</td></tr>}
-                </tbody>
-              </table>
-            </div>
-            <Pager page={current} pages={pages} setPage={setPage} label={`Showing ${filtered.length ? (current - 1) * pageSize + 1 : 0}–${Math.min(current * pageSize, filtered.length)} of ${filtered.length} employees`} />
-          </>
-        )}
-
-        {tab === "department" && (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-[13px]">
-              <thead><tr className="bg-[#F3F6FC] text-[12px] font-bold text-[#10284A]"><Th first>Department</Th><Th>Total</Th><Th>Present</Th><Th>Late</Th><Th>Absent</Th><Th last>On Leave</Th></tr></thead>
-              <tbody>
-                {byDepartment.map((d) => <tr key={d.name} className="border-b border-[#F0F3F8] last:border-0"><td className="py-3 pl-3 font-semibold">{d.name}</td><td>{d.total}</td><td>{d.present}</td><td>{d.late}</td><td>{d.absent}</td><td className="pr-3">{d.leave}</td></tr>)}
-                {byDepartment.length === 0 && <tr><td colSpan={6} className="h-24 text-center text-[12px] text-[#8795AA]">No department data available.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {tab === "monthly" && <p className="mt-4 rounded-lg bg-[#F5F8FE] p-6 text-center text-[13px] text-[#617492]">Monthly attendance reports are not available from the current API.</p>}
-      </Card>
-
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.3fr_1fr]">
-        <Card>
-          <CardTitle icon={Lightbulb} title="Attendance Insights" />
-          <div className="mt-4 grid grid-cols-1 items-center gap-5 sm:grid-cols-3">
-            <div className="flex flex-col items-center">
-              <Donut size={104} thickness={10} max={100} segments={[{ value: blank ? 0 : pct(present + late), color: "#1F63E8" }]}>
-                <p className="text-[18px] font-extrabold">{blank || !total ? "—" : `${pct(present + late)}%`}</p>
-              </Donut>
-              <p className="mt-2 text-[12px] font-bold">Overall Attendance</p>
-            </div>
-            <div className="text-center"><p className="text-[26px] font-extrabold text-[#E57F1F]">{blank ? "—" : late}</p><p className="mt-1 text-[12px] text-[#4B5F7D]">Late arrivals today</p></div>
-            <div className="text-center"><p className="text-[26px] font-extrabold text-[#10284A]">{blank || !avgMinutes ? "—" : formatHours(avgMinutes)}</p><p className="mt-1 text-[12px] text-[#4B5F7D]">Avg. working hours</p></div>
-          </div>
-        </Card>
-        <Card>
-          <CardTitle icon={Zap} title="Quick Actions" />
-          <QuickActions
+          <p className="mt-1 text-[11px] text-[#8795AA]">
+            This week, % of employees present. Dashed line: 90% target.
+          </p>
+          <MiniFacts
+            columns={4}
             items={[
-              ["Mark Attendance", CheckCircle2, () => navigate("/manager/mark-attendance")],
-              ["View Calendar", CalendarDays, () => navigate("/manager/attendance-calendar")],
-              ["Download Report", Download, exportReport],
-              ["Manage Shifts", CalendarCheck2, () => navigate("/manager/manage-shifts")],
+              { label: "Best day", value: "92%", hint: "Monday", color: "#169A5F" },
+              { label: "Lowest day", value: "79%", hint: "Saturday", color: "#E57F1F" },
+              { label: "On target", value: "3/6", hint: "Days at 90% or more" },
+              { label: "Late arrivals", value: late, hint: "After 09:15 AM", color: late ? "#E57F1F" : undefined },
             ]}
           />
         </Card>
+
+        <Card className="flex flex-col">
+          <CardTitle icon={Radio} title="Live Attendance" action={<Pill text="Live" tone="green" />} />
+          <DonutPanel
+            max={total}
+            segments={[
+              { value: presentAndLate, color: "#22B573" },
+              { value: onLeave, color: "#F59E42" },
+              { value: absent, color: "#EF5B67" },
+            ]}
+            center={
+              <div>
+                <p className="text-[24px] font-extrabold leading-none">{percentage(presentAndLate)}%</p>
+                <p className="mt-1 text-[12px] font-bold">Present</p>
+              </div>
+            }
+            legend={[
+              { label: "Present", value: presentAndLate, color: "#22B573" },
+              { label: "On Leave", value: onLeave, color: "#F59E42" },
+              { label: "Absent", value: absent, color: "#EF5B67" },
+              { label: "Checked in", value: `${presentAndLate}/${total}`, color: "#2F6BEA" },
+            ]}
+          />
+          <MiniFacts items={managerAttendanceFacts(rows)} />
+        </Card>
       </div>
 
-      {detail && (
-        <DetailModal
-          title={detail.name || "Team Member"}
-          subtitle={`${field(detail, "designation") || "—"} · ${detail.department || "—"}`}
-          onClose={() => setDetail(null)}
-          rows={[["Employee ID", detail.employeeCode], ["Status", label(detail.attendance)], ["Check In", detail.checkIn || "—"], ["Check Out", detail.checkOut || "—"], ["Total Hours", formatHours(detail.workingMinutes)], ["Department", detail.department || "—"]]}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <QuickActions onDownload={downloadAttendanceReport} />
+        <AttendanceInsights />
+      </div>
+
+      <div id="attendance-calendar-select-person" className="scroll-mt-6">
+        <ManagerAttendanceOverview
+          employees={attendancePeople}
+          managers={[]}
+          hrAdmins={[]}
+          initialDate={TODAY}
+          employeeOnly
         />
-      )}
-    </PageShell>
+      </div>
+
+      <div id="manual-attendance" className="scroll-mt-6">
+        <AttendanceRecords
+          people={manualAttendancePeople}
+          initialRecords={initialRecords}
+          initialDate={TODAY}
+          localOnly
+          employeeOnly
+        />
+      </div>
+
+      <LateArrivals
+        people={attendancePeople}
+        initialRecords={initialRecords}
+        initialDate={TODAY}
+        localOnly
+      />
+      </PageShell>
+    </div>
   );
 };
 

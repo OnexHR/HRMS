@@ -13,10 +13,6 @@ const ManagerManagement: React.FC = () => {
     <div className="space-y-6">
       <div className="admin-page-banner flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="mb-2 text-sm text-slate-500">
-            Dashboard / Manager Management
-          </p>
-
           <h1 className="text-2xl font-bold text-blue-950">
             Manager Management
           </h1>

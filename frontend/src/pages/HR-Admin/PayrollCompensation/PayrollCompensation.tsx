@@ -15,9 +15,6 @@ const PayrollCompensation: React.FC = () => {
     <div className="space-y-5">
       <div className="admin-page-banner flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="mb-2 text-sm font-medium text-slate-600">
-            Dashboard / Payroll &amp; Compensation
-          </p>
           <h1 className="text-2xl font-bold text-slate-900">
             Payroll &amp; Compensation
           </h1>

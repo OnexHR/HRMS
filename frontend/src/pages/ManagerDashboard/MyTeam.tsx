@@ -4,7 +4,6 @@ import {
   BarChart3,
   CalendarCheck2,
   CalendarDays,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Building2,
@@ -13,7 +12,6 @@ import {
   Home,
   Plane,
   Plus,
-  Search,
   Settings,
   UserCheck,
   Users,
@@ -23,6 +21,7 @@ import {
 } from "lucide-react";
 import employeeApi from "../../lib/employeeApi";
 import type { TeamAttendanceRow, TeamAttendanceStats } from "../../types/Employee";
+import { SearchField, SelectBox, StatCard } from "./ui";
 
 type TeamMember = {
   _id: string;
@@ -37,65 +36,8 @@ type TeamMember = {
   joinedAt?: string;
 };
 
-type StatCardProps = {
-  label: string;
-  value: number | string;
-  sub: string;
-  icon: React.ElementType;
-  tone: "blue" | "green" | "orange" | "purple";
-};
-
-function StatCard({ label, value, sub, icon: Icon, tone }: StatCardProps) {
-  const tones = {
-    blue: "bg-[#E4ECFF] border-blue-200 text-blue-600",
-    green: "bg-[#DDF6E6] border-emerald-200 text-emerald-600",
-    orange: "bg-[#FFE9D6] border-orange-200 text-orange-600",
-    purple: "bg-[#F0E4FF] border-purple-200 text-purple-600",
-  }[tone];
-  return (
-    <section
-      className={`admin-stat-card min-w-0 rounded-2xl border p-3.5 ${tones}`}
-      style={{ containerType: "inline-size" }}
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
-          <Icon size={18} />
-        </div>
-        <p
-          className="min-w-0 flex-1 break-words font-medium leading-tight text-[#14226B]"
-          style={{ fontSize: "clamp(10px, 5.2cqw, 13px)" }}
-        >
-          {label}
-        </p>
-      </div>
-      <div className="mt-4 flex min-w-0 items-baseline justify-center gap-1.5">
-        <h2
-          className="whitespace-nowrap text-center font-extrabold leading-tight text-[#14226B]"
-          style={{ fontSize: "clamp(20px, 10.5cqw, 28px)" }}
-        >
-          {value}
-        </h2>
-      </div>
-      <p className="mt-1 truncate text-center text-[11px] font-medium text-[#52658F]">{sub}</p>
-    </section>
-  );
-}
-
 function FilterSelect({ value, onChange, allLabel, options }: { value: string; onChange: (value: string) => void; allLabel: string; options: string[] }) {
-  return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-label={allLabel}
-        className="h-11 w-full appearance-none rounded-lg border border-[#DCE6F7] bg-white pl-4 pr-9 text-[13px] font-semibold text-[#10284A] outline-none focus:border-[#1F63E8]"
-      >
-        <option value="">{allLabel}</option>
-        {options.map((item) => <option key={item} value={item}>{item}</option>)}
-      </select>
-      <ChevronDown size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#10284A]" />
-    </div>
-  );
+  return <SelectBox value={value} onChange={onChange} allLabel={allLabel} options={options} />;
 }
 
 // "On Leave" wins over the employment status, like the design shows.
@@ -291,7 +233,12 @@ const MyTeam: React.FC = () => {
             <ChevronRight size={12} />
             <span>My Team</span>
           </nav>
-          <h1 className="mt-2 text-[28px] font-extrabold leading-none tracking-tight text-[#10284A]">My Team</h1>
+          <h1 className="mt-2 flex items-center gap-3 text-[28px] font-extrabold leading-none tracking-tight text-[#10284A]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/80 text-[#1D4ED8] shadow-sm">
+              <Users size={22} />
+            </span>
+            My Team
+          </h1>
           <p className="mt-1.5 text-[13px] text-[#4B5F7D]">Manage and oversee your team members</p>
         </div>
         <div className="flex items-center gap-3">
@@ -316,7 +263,7 @@ const MyTeam: React.FC = () => {
       </section>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="manager-stat-card-panel grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total Team" value={blank ? "—" : totalMembers} sub="Current team size" icon={Users} tone="blue" />
         <StatCard label="Active Employees" value={blank || !activeStatusKnown ? "—" : activeMembers} sub={blank || !activeStatusKnown ? "Active status only" : `${pct(activeMembers)}% of team`} icon={UserCheck} tone="green" />
         <StatCard label="On Leave" value={blank ? "—" : onLeave} sub={blank ? "Today's attendance" : `${pct(onLeave)}% of team`} icon={Plane} tone="orange" />
@@ -325,16 +272,13 @@ const MyTeam: React.FC = () => {
 
       {/* Filters */}
       <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E6ECF6] bg-white p-3 shadow-[0_2px_10px_rgba(30,64,120,.05)] sm:grid-cols-3 lg:grid-cols-[minmax(240px,1.6fr)_1fr_1fr_1fr]">
-        <label className="flex h-11 items-center gap-2.5 rounded-lg border border-[#DCE6F7] bg-[#F5F8FE] px-3.5 text-[#2459A6] sm:col-span-3 lg:col-span-1">
-          <Search size={17} />
-          <input
-            value={search}
-            onChange={(event) => { setSearch(event.target.value); resetPage(); }}
-            placeholder="Search members by name, department..."
-            className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-[#10284A] outline-none placeholder:text-[#7C8CA6]"
-          />
-          {search && <button type="button" onClick={() => setSearch("")} aria-label="Clear search"><X size={14} /></button>}
-        </label>
+        <SearchField
+          value={search}
+          onChange={(value) => { setSearch(value); resetPage(); }}
+          placeholder="Search members by name, department..."
+          ariaLabel="Search team members"
+          className="w-full sm:col-span-3 lg:col-span-1"
+        />
         <FilterSelect value={department} onChange={(value) => { setDepartment(value); resetPage(); }} allLabel="All Departments" options={departments} />
         <FilterSelect value={role} onChange={(value) => { setRole(value); resetPage(); }} allLabel="All Designations" options={roles} />
         <FilterSelect value={status} onChange={(value) => { setStatus(value); resetPage(); }} allLabel="All Status" options={statusOptions} />
@@ -479,8 +423,6 @@ const MyTeam: React.FC = () => {
           <span className="cursor-pointer hover:underline">Privacy Policy</span>
           <span className="text-[#C5CEDC]">|</span>
           <span className="cursor-pointer hover:underline">Terms of Service</span>
-          <span className="text-[#C5CEDC]">|</span>
-          <button type="button" onClick={() => navigate("/manager/help-support")} className="hover:underline">Help</button>
         </div>
       </footer>
 

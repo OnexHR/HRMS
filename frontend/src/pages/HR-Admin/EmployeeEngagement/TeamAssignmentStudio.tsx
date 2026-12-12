@@ -20,6 +20,7 @@ import {
   TEAM_ASSIGNMENTS_STORAGE_KEY as STORAGE_KEY,
   type TeamAssignment,
 } from "../../../lib/engagementStore";
+import { formatProfileId } from "../../../lib/sessionIdentity";
 import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 import { showGlobalToast } from "../../../components/toastEvents";
 
@@ -474,7 +475,7 @@ const TeamAssignmentStudio: React.FC<{
                         {manager.name}
                       </span>
                       <span className="mt-0.5 block truncate text-[10px] text-slate-500">
-                        {manager.employeeCode} · {manager.department}
+                        {formatProfileId(manager.employeeCode, "manager")} · {manager.department}
                       </span>
                       {!isActive && (
                         <span className="text-[10px] font-medium text-amber-700">On leave</span>
@@ -536,7 +537,7 @@ const TeamAssignmentStudio: React.FC<{
                     {selectedManager.name}
                   </p>
                   <p className="mt-0.5 truncate text-xs text-slate-500">
-                    Team manager · {selectedManager.employeeCode}
+                    Team manager · {formatProfileId(selectedManager.employeeCode, "manager")}
                   </p>
                 </div>
                 <button

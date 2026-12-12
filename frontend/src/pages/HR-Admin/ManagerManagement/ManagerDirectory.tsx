@@ -9,6 +9,7 @@ import ProfileDetailsModal from "../EmployeeManagement/ProfileDetailsModal";
 import StyledSelect, { type SelectOption } from "../../EmployeeDashboard/components/StyledSelect";
 import { INITIAL_MANAGERS, type Manager } from "../directoryData";
 import { newId } from "../../OrgDashboard/data";
+import { formatProfileId } from "../../../lib/sessionIdentity";
 
 type ManagerDirectoryProps = {
   addingManager?: boolean;
@@ -53,7 +54,8 @@ const ManagerDirectory: React.FC<ManagerDirectoryProps> = ({
     const matchesSearch =
       manager.name.toLowerCase().includes(query) ||
       manager.email.toLowerCase().includes(query) ||
-      manager.employeeCode.toLowerCase().includes(query);
+      manager.employeeCode.toLowerCase().includes(query) ||
+      formatProfileId(manager.employeeCode, "manager").toLowerCase().includes(query);
     const matchesDepartment =
       department === "All Departments" || manager.department === department;
     const matchesDesignation =
@@ -267,7 +269,7 @@ const ManagerDirectory: React.FC<ManagerDirectoryProps> = ({
                     </div>
                   </div>
                 </td>
-                <td className="break-words px-2 py-2 text-sm text-slate-600">{manager.employeeCode}</td>
+                <td className="break-words px-2 py-2 text-sm text-slate-600">{formatProfileId(manager.employeeCode, "manager")}</td>
                 <td className="break-words px-2 py-2 text-sm text-slate-600">{manager.department}</td>
                 <td className="break-all px-2 py-2 text-sm text-slate-600">{manager.email}</td>
                 <td className="px-2 py-2">

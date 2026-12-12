@@ -8,6 +8,7 @@ import {
   Users,
   CheckCircle2,
 } from "lucide-react";
+import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 
 const rolePermissions: Record<string, string[]> = {
   "Super Admin": [
@@ -96,17 +97,12 @@ const RoleDetails: React.FC = () => {
               Select Role
             </label>
 
-            <select
+            <StyledSelect
               value={selectedRole}
-              onChange={(event) => setSelectedRole(event.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
-            >
-              {Object.keys(rolePermissions).map((role) => (
-                <option key={role} value={role}>
-                  {role}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedRole}
+              options={Object.keys(rolePermissions).map((role) => ({ value: role, label: role }))}
+              ariaLabel="Select Role"
+            />
           </div>
 
           <p className="text-sm text-slate-600">

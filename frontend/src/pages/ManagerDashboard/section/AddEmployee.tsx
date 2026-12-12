@@ -3,7 +3,13 @@ import { UserPlus } from "lucide-react";
 import { Card, CardTitle, InfoModal, PageShell } from "../ui";
 
 const AddEmployee: React.FC = () => {
-  const [form, setForm] = React.useState({ firstName: "", lastName: "", email: "", department: "", designation: "" });
+  const [form, setForm] = React.useState({
+    firstName: "Ayesha",
+    lastName: "Khan",
+    email: "ayesha.khan@onexhr.com",
+    department: "Engineering",
+    designation: "Software Engineer",
+  });
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const update = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) =>

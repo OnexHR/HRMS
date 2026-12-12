@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CalendarDays, Check, Eye, History, Paperclip, RotateCcw, Search, X } from 'lucide-react'
 import StyledSelect from '../../EmployeeDashboard/components/StyledSelect'
@@ -271,8 +271,11 @@ const formatLeavePeriod = (entry: LeaveHistoryEntry) =>
     ? formatDate(entry.fromDate)
     : `${formatDate(entry.fromDate)} – ${formatDate(entry.toDate)}`
 
-const getDecidedByLabel = (entry: LeaveHistoryEntry) =>
-  entry.role === 'Employee' ? entry.decidedBy : entry.approverRole
+const getDecidedByLabel = (entry: LeaveHistoryEntry, _employeeOnly = false) => {
+  const value = entry.decidedBy.trim()
+  const separatorIndex = value.indexOf(':')
+  return separatorIndex >= 0 ? value.slice(separatorIndex + 1).trim() : value
+}
 
 const decisionClass = (decision: LeaveDecision) =>
   decision === 'Approved' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
@@ -280,7 +283,8 @@ const decisionClass = (decision: LeaveDecision) =>
 const LeaveHistoryDetails: React.FC<{
   entry: LeaveHistoryEntry
   onClose: () => void
-}> = ({ entry, onClose }) => {
+  employeeOnly?: boolean
+}> = ({ entry, onClose, employeeOnly = false }) => {
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -305,7 +309,7 @@ const LeaveHistoryDetails: React.FC<{
     { label: 'Reporting Manager', value: entry.reportingManager },
     { label: 'Contact While on Leave', value: entry.contactWhileOnLeave },
     { label: 'Decision', value: entry.decision },
-    { label: 'Decided By', value: getDecidedByLabel(entry) },
+    { label: 'Decided By', value: getDecidedByLabel(entry, employeeOnly) },
   ]
 
   return createPortal(
@@ -429,13 +433,15 @@ const LeaveHistoryDetails: React.FC<{
 type LeaveHistoryProps = {
   entries?: LeaveHistoryEntry[]
   onStatusChange?: (entry: LeaveHistoryEntry, status: 'Pending' | LeaveDecision) => void
+  employeeOnly?: boolean
 }
 
-const LeaveHistory: React.FC<LeaveHistoryProps> = ({ entries, onStatusChange }) => {
+const LeaveHistory: React.FC<LeaveHistoryProps> = ({ entries, onStatusChange, employeeOnly = false }) => {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
   const [roleFilter, setRoleFilter] = useState('All')
   const [selectedEntry, setSelectedEntry] = useState<LeaveHistoryEntry | null>(null)
+  const historyScrollRef = useRef<HTMLDivElement>(null)
 
   const historyRows = entries ?? history
   const filteredHistory = historyRows.filter((entry) => {
@@ -447,6 +453,12 @@ const LeaveHistory: React.FC<LeaveHistoryProps> = ({ entries, onStatusChange }) 
     const matchesRole = roleFilter === 'All' || entry.role === roleFilter
     return matchesSearch && matchesDecision && matchesRole
   })
+
+  useEffect(() => {
+    if (historyScrollRef.current) {
+      historyScrollRef.current.scrollTop = 0
+    }
+  }, [search, filter, roleFilter, entries])
 
   return (
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -485,24 +497,33 @@ const LeaveHistory: React.FC<LeaveHistoryProps> = ({ entries, onStatusChange }) 
         </div>
       </div>
 
-      <div className="flex flex-col overflow-hidden" style={{ height: 460 }}>
-        <div className="shrink-0 bg-blue-50">
-          <table className="w-[calc(100%-8px)] table-fixed text-center text-sm">
+      <div className="mb-5 flex flex-col overflow-hidden" style={{ height: 460 }}>
+        <div className="shrink-0 bg-blue-50 pr-[10px]">
+          <table className="w-full table-fixed text-center text-sm">
             <thead className="bg-blue-50 text-slate-700">
             <tr>
               <th className="px-3 py-3 text-center">ID</th>
               <th className="px-3 py-3 text-center">Name</th>
               <th className="px-3 py-3 text-center">Leave Type</th>
               <th className="px-3 py-3 text-center">Dates</th>
-              <th className="px-3 py-3 text-center">Days</th>
-              <th className="px-3 py-3 text-center">Decision</th>
+              <th className="px-3 py-3 text-center align-middle">
+                <span className="inline-block -translate-x-2">Days</span>
+              </th>
+              <th className="px-3 py-3 text-center align-middle">
+                <span className="inline-block -translate-x-4">Decision</span>
+              </th>
               <th className="px-3 py-3 text-center">Decided By</th>
-              <th className="px-3 py-3 text-center">{onStatusChange ? 'Actions' : 'View'}</th>
+              <th className="px-3 py-3 text-center align-middle">
+                <span className="inline-block -translate-x-2">{onStatusChange ? 'Actions' : 'View'}</span>
+              </th>
             </tr>
           </thead>
           </table>
         </div>
-        <div className="leave-requests-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]">
+        <div
+          ref={historyScrollRef}
+          className="leave-requests-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable]"
+        >
           <table className="w-full table-fixed text-center text-sm">
           <tbody className="divide-y divide-slate-100">
             {filteredHistory.map((entry) => (
@@ -517,15 +538,17 @@ const LeaveHistory: React.FC<LeaveHistoryProps> = ({ entries, onStatusChange }) 
                 <td className="px-3 py-3 text-center align-middle">{entry.leaveType}</td>
                 <td className="px-3 py-3 text-center align-middle">{formatLeavePeriod(entry)}</td>
                 <td className="px-3 py-3 text-center align-middle">{entry.days}</td>
-                <td className="px-3 py-3 text-center align-middle">
+                <td className="px-3 py-3 text-center align-middle -translate-x-4">
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${decisionClass(entry.decision)}`}
                   >
                     {entry.decision}
                   </span>
                 </td>
-                <td className="px-3 py-3 text-center align-middle">{getDecidedByLabel(entry)}</td>
                 <td className="px-3 py-3 text-center align-middle">
+                  {getDecidedByLabel(entry, employeeOnly)}
+                </td>
+                <td className="py-3 pl-0 pr-4 text-center align-middle">
                   <div className="flex items-center justify-center gap-2">
                     <button
                       type="button"
@@ -587,7 +610,11 @@ const LeaveHistory: React.FC<LeaveHistoryProps> = ({ entries, onStatusChange }) 
       </div>
 
       {selectedEntry && (
-        <LeaveHistoryDetails entry={selectedEntry} onClose={() => setSelectedEntry(null)} />
+        <LeaveHistoryDetails
+          entry={selectedEntry}
+          employeeOnly={employeeOnly}
+          onClose={() => setSelectedEntry(null)}
+        />
       )}
     </div>
   )

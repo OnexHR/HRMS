@@ -3,21 +3,24 @@ import { Bell, CalendarDays, Search, ShieldCheck, UserRound } from 'lucide-react
 import { useEmployeeAuth } from '../../contexts/EmployeeAuthContext'
 import employeeApi from '../../lib/employeeApi'
 import { profileDisplayName, profileId, readSessionIdentity } from '../../lib/sessionIdentity'
+import { readHrAdminProfileName } from './Profile/hrAdminProfileStorage'
 import type { EmployeeUser } from '../../types/Employee'
 
 const AdminHeader: React.FC = () => {
   const { employee } = useEmployeeAuth()
   const [fetchedAdmin, setFetchedAdmin] = React.useState<EmployeeUser | null>(null)
+  const sessionIdentity = readSessionIdentity()
+  const adminProfile = fetchedAdmin ?? employee
+  const adminName =
+    readHrAdminProfileName(adminProfile) ||
+    profileDisplayName(adminProfile, sessionIdentity, 'HR Admin')
+  const adminId = profileId(adminProfile, sessionIdentity, 'admin')
   const formattedDate = new Intl.DateTimeFormat('en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   }).format(new Date())
-  const sessionIdentity = readSessionIdentity()
-  const adminProfile = fetchedAdmin ?? employee
-  const adminName = profileDisplayName(adminProfile, sessionIdentity, 'HR Admin')
-  const adminId = profileId(adminProfile, sessionIdentity)
 
   React.useEffect(() => {
     let active = true

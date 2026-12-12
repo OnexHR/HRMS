@@ -40,6 +40,7 @@ type EmployeeQueryProps = {
   ownerId?: string;
   sampleTasks?: DemoEmployeeTask[];
   api?: typeof employeeApi;
+  demoDefaults?: boolean;
 };
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -59,14 +60,15 @@ const EmployeeQuery: React.FC<EmployeeQueryProps> = ({
   ownerId,
   sampleTasks = DEMO_EMPLOYEE_TASKS,
   api = employeeApi,
+  demoDefaults = false,
 }) => {
   const { employee } = useEmployeeAuth();
   const employeeId = ownerId ?? employee?._id ?? employee?.employeeCode ?? "anonymous";
   const [tasks, setTasks] = useState<Task[]>([]);
   const [tasksLoading, setTasksLoading] = useState(true);
   const [demoTasks, setDemoTasks] = useState(false);
-  const [selectedTask, setSelectedTask] = useState("");
-  const [message, setMessage] = useState("");
+  const [selectedTask, setSelectedTask] = useState(demoDefaults ? sampleTasks[0]?._id ?? "" : "");
+  const [message, setMessage] = useState(demoDefaults ? "Please review the current work status and share guidance for the next steps." : "");
   const [submitting, setSubmitting] = useState(false);
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const [attachment, setAttachment] = useState<DemoEmployeeQueryAttachment | null>(null);

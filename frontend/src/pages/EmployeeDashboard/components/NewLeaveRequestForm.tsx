@@ -20,6 +20,7 @@ import {
 } from "../../../lib/employeeLeaveStore";
 import StyledSelect from "./StyledSelect";
 import LeaveDatePicker from "./LeaveDatePicker";
+import { INITIAL_MANAGERS } from "../../HR-Admin/directoryData";
 
 const leaveTypes = [
   { value: "casual", label: "Casual Leave" },
@@ -32,6 +33,9 @@ const dayTypes = [
   { value: "first_half", label: "First Half" },
   { value: "second_half", label: "Second Half" },
 ];
+const reportingHrOptions = INITIAL_MANAGERS
+  .filter((manager) => manager.department === "HR")
+  .map((manager) => ({ value: manager.name, label: manager.name }));
 
 const DEFAULT_FROM = "2026-09-22";
 const DEFAULT_TO = "2026-09-23";
@@ -47,24 +51,33 @@ const CARD =
 type NewLeaveRequestFormProps = {
   requestScope?: LeaveRequesterRole;
   approvingAuthority?: string;
+  demoDefaults?: boolean;
 };
 
 const NewLeaveRequestForm: React.FC<NewLeaveRequestFormProps> = ({
   requestScope = "employee",
   approvingAuthority,
+  demoDefaults = false,
 }) => {
   const [leaveType, setLeaveType] = useState("casual");
   const [reportingManager, setReportingManager] = useState(
-    requestScope === "hrAdmin" ? approvingAuthority ?? "Organization Admin" : "Reporting Manager",
+    requestScope === "hrAdmin"
+      ? approvingAuthority ?? "Organization Admin"
+      : requestScope === "manager"
+        ? ""
+        : "Reporting Manager",
   );
-  const approvalAuthority = requestScope === "hrAdmin"
-    ? approvingAuthority ?? "Organization Admin"
-    : reportingManager;
+  const approvalAuthority =
+    requestScope === "hrAdmin"
+      ? approvingAuthority ?? "Organization Admin"
+      : requestScope === "manager"
+        ? reportingManager
+        : reportingManager;
   const [fromDate, setFromDate] = useState(DEFAULT_FROM);
   const [toDate, setToDate] = useState(DEFAULT_TO);
   const [dayType, setDayType] = useState("full_day");
-  const [contact, setContact] = useState("");
-  const [reason, setReason] = useState("");
+  const [contact, setContact] = useState(demoDefaults ? "9876543210" : "");
+  const [reason, setReason] = useState(demoDefaults ? "Family commitment and planned personal time." : "");
   const [fileName, setFileName] = useState("");
   const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -112,6 +125,13 @@ const NewLeaveRequestForm: React.FC<NewLeaveRequestFormProps> = ({
         setContact(draft.contactWhileOnLeave);
         setReason(draft.reason);
         setFileName(draft.attachments[0] ?? "");
+        setReportingManager(
+          requestScope === "manager"
+            ? draft.approver ?? ""
+            : requestScope === "hrAdmin"
+              ? approvingAuthority ?? "Organization Admin"
+              : reportingManager,
+        );
         setEditingDraftId(draft.id);
         setSubmitError(null);
         setSuccessText(null);
@@ -166,6 +186,7 @@ const NewLeaveRequestForm: React.FC<NewLeaveRequestFormProps> = ({
 
   const handleReset = () => {
     setLeaveType("casual");
+    setReportingManager(requestScope === "manager" ? "" : requestScope === "hrAdmin" ? approvingAuthority ?? "Organization Admin" : "Reporting Manager");
     setFromDate(DEFAULT_FROM);
     setToDate(DEFAULT_TO);
     setDayType("full_day");
@@ -179,6 +200,11 @@ const NewLeaveRequestForm: React.FC<NewLeaveRequestFormProps> = ({
   };
 
   const submitLeave = async (mode: "submit" | "draft") => {
+    if (requestScope === "manager" && !reportingManager) {
+      setSubmitError("Select a Reporting HR before submitting or saving this request.");
+      setSuccessText(null);
+      return;
+    }
     if (!fromDate || !toDate || !reason.trim()) {
       setSubmitError("From date, to date, and reason are required.");
       setSuccessText(null);
@@ -268,13 +294,30 @@ const NewLeaveRequestForm: React.FC<NewLeaveRequestFormProps> = ({
         {/* Approving authority */}
         <div>
           <label className={labelCls}>
-            {requestScope === "hrAdmin" ? "Approving Authority" : "Reporting Manager"}{" "}
+            {requestScope === "hrAdmin"
+              ? "Approving Authority"
+              : requestScope === "manager"
+                ? "Reporting HR"
+                : "Reporting Manager"}{" "}
             <span className="text-rose-500">*</span>
           </label>
-          <div className="relative mt-1.5">
-            <UserRound size={18} className={iconCls} />
-            <input value={approvalAuthority} readOnly className={`${inputBase} bg-[#EDF1F8] text-gray-600`} />
-          </div>
+          {requestScope === "manager" ? (
+            <div className="mt-1.5">
+              <StyledSelect
+                value={reportingManager}
+                onChange={setReportingManager}
+                options={reportingHrOptions}
+                placeholder="Select Reporting HR"
+                leadingIcon={<UserRound size={18} />}
+                ariaLabel="Reporting HR"
+              />
+            </div>
+          ) : (
+            <div className="relative mt-1.5">
+              <UserRound size={18} className={iconCls} />
+              <input value={approvalAuthority} readOnly className={`${inputBase} bg-[#EDF1F8] text-gray-600`} />
+            </div>
+          )}
         </div>
 
         {/* Day type */}

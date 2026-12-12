@@ -1,6 +1,7 @@
 
 import React, { useState } from "react";
 import { Users, Search, Pencil, MoreVertical } from "lucide-react";
+import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 
 const initialUsers = [
   {
@@ -110,20 +111,13 @@ const UserRoles: React.FC = () => {
                 </td>
 
                 <td className="px-3 py-3">
-                  <select
+                  <StyledSelect
                     value={user.role}
-                    onChange={(event) =>
-                      updateRole(user.id, event.target.value)
-                    }
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm outline-none focus:border-blue-500"
-                  >
-                    <option>Super Admin</option>
-                    <option>HR Manager</option>
-                    <option>Manager</option>
-                    <option>Employee</option>
-                    <option>Finance</option>
-                    <option>Guest</option>
-                  </select>
+                    onChange={(role) => updateRole(user.id, role)}
+                    options={["Super Admin", "HR Manager", "Manager", "Employee", "Finance", "Guest"].map((role) => ({ value: role, label: role }))}
+                    ariaLabel={`Role for ${user.name}`}
+                    triggerClassName="w-[145px]"
+                  />
                 </td>
 
                 <td className="px-3 py-3">

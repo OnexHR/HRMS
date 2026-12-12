@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import attendanceApi, { attendanceErrorMessage } from "../../../lib/attendanceApi";
+import { formatProfileId } from "../../../lib/sessionIdentity";
 import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 
 const issueOptions = [
@@ -864,7 +865,7 @@ const PayrollComplaints: React.FC<{ employeeCode?: string }> = ({ employeeCode }
                         ? "HR Admin"
                         : complaint.reporterRole}
                       {complaint.employeeCode
-                        ? ` · ${complaint.employeeCode}`
+                        ? ` · ${formatProfileId(complaint.employeeCode, complaint.reporterRole)}`
                         : ""}
                       {" · "}
                       {formatDate(complaint.createdAt)}
@@ -933,7 +934,7 @@ const PayrollComplaints: React.FC<{ employeeCode?: string }> = ({ employeeCode }
                   <p className="mt-1 text-sm font-medium text-blue-100">
                     {formatMonth(selectedComplaint.payrollMonth)}
                     {selectedComplaint.employeeCode
-                      ? ` · ${selectedComplaint.employeeCode}`
+                      ? ` · ${formatProfileId(selectedComplaint.employeeCode, selectedComplaint.reporterRole)}`
                       : ""}
                   </p>
                 </div>
@@ -952,7 +953,7 @@ const PayrollComplaints: React.FC<{ employeeCode?: string }> = ({ employeeCode }
                   <ComplaintDetail label="Payroll month" value={formatMonth(selectedComplaint.payrollMonth)} />
                   <ComplaintDetail
                     label="Reported by"
-                    value={`${selectedComplaint.reporterRole}${selectedComplaint.employeeCode ? ` · ${selectedComplaint.employeeCode}` : ""}`}
+                    value={`${selectedComplaint.reporterRole}${selectedComplaint.employeeCode ? ` · ${formatProfileId(selectedComplaint.employeeCode, selectedComplaint.reporterRole)}` : ""}`}
                   />
                   <ComplaintDetail label="Submitted" value={formatDate(selectedComplaint.createdAt)} />
                   <ComplaintDetail label="Issue type" value={issueLabels[selectedComplaint.issueType] ?? "Payment issue"} />

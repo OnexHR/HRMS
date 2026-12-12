@@ -1,11 +1,12 @@
 import React from "react";
 import { CalendarClock, FileText, Mail, Save } from "lucide-react";
+import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 import { Card, CardTitle, InfoModal, PageShell } from "../ui";
 
 const ScheduleReport: React.FC = () => {
-  const [name, setName] = React.useState("");
+  const [name, setName] = React.useState("Weekly attendance summary");
   const [frequency, setFrequency] = React.useState("Weekly");
-  const [recipient, setRecipient] = React.useState("");
+  const [recipient, setRecipient] = React.useState("manager.team@onexhr.com");
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const save = () => {
@@ -27,9 +28,13 @@ const ScheduleReport: React.FC = () => {
           </label>
           <label className="block">
             <span className="text-[12px] font-semibold text-[#4B5F7D]">Frequency</span>
-            <select value={frequency} onChange={(e) => setFrequency(e.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-[#DCE6F7] px-3 text-[13px] outline-none focus:border-[#1F63E8]">
-              {["Daily", "Weekly", "Monthly", "Quarterly"].map((value) => <option key={value}>{value}</option>)}
-            </select>
+            <StyledSelect
+              value={frequency}
+              onChange={setFrequency}
+              ariaLabel="Report frequency"
+              options={["Daily", "Weekly", "Monthly", "Quarterly"].map((value) => ({ value, label: value }))}
+              triggerClassName="mt-1.5 h-10 py-2 pl-3 pr-9 text-[13px]"
+            />
           </label>
           <label className="block sm:col-span-2">
             <span className="text-[12px] font-semibold text-[#4B5F7D]">Recipient email</span>

@@ -14,7 +14,7 @@ export type EmployeeLeaveRequest = {
   approver?: string;
 };
 
-export type LeaveRequesterRole = "employee" | "hrAdmin";
+export type LeaveRequesterRole = "employee" | "manager" | "hrAdmin";
 
 type NewLeaveRequest = Omit<EmployeeLeaveRequest, "id" | "days" | "status" | "createdAt">;
 
@@ -41,6 +41,7 @@ function isLeaveRequest(value: unknown): value is EmployeeLeaveRequest {
     typeof request.createdAt === "string" &&
     (request.requesterRole === undefined ||
       request.requesterRole === "employee" ||
+      request.requesterRole === "manager" ||
       request.requesterRole === "hrAdmin") &&
     (request.approver === undefined || typeof request.approver === "string")
   );
@@ -79,7 +80,9 @@ export function saveEmployeeLeaveRequest(
 
   const days = Math.floor((to.getTime() - from.getTime()) / 86400000) + 1;
   const requesterRole = options.requesterRole ?? "employee";
-  const rawRequests = getEmployeeLeaveRequests("employee").concat(getEmployeeLeaveRequests("hrAdmin"));
+  const rawRequests = getEmployeeLeaveRequests("employee")
+    .concat(getEmployeeLeaveRequests("manager"))
+    .concat(getEmployeeLeaveRequests("hrAdmin"));
   const existingRequest = existingId
     ? rawRequests.find(
         (savedRequest) =>

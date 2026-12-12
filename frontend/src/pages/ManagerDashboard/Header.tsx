@@ -4,14 +4,12 @@ import {
   BarChart3,
   Bell,
   CalendarCheck2,
-  CalendarClock,
   CalendarDays,
   CalendarPlus,
   ClipboardCheck,
   ClipboardList,
   Clock3,
   LayoutDashboard,
-  LifeBuoy,
   Megaphone,
   Plane,
   Search,
@@ -25,9 +23,12 @@ import {
 } from "lucide-react";
 import { useEmployeeAuth } from "../../contexts/EmployeeAuthContext";
 import { getProfileImageUrl } from "../../utils/getImageUrl";
+import employeeApi from "../../lib/employeeApi";
 import useMyAttendance from "../../hooks/useMyAttendance";
 import useAttendanceNotifications from "../../hooks/useAttendanceNotifications";
-import type { ManagerDashboardData } from "../../types/Employee";
+import type { EmployeeUser, ManagerDashboardData } from "../../types/Employee";
+import { profileDisplayName, profileId, readSessionIdentity } from "../../lib/sessionIdentity";
+import { getManagerProfileStorageKey, readManagerProfileEdits } from "./managerProfileStorage";
 
 type PendingLeave = NonNullable<ManagerDashboardData["pendingLeaves"]>[number];
 
@@ -35,7 +36,8 @@ type SearchItem = { label: string; description: string; to: string; icon: React.
 
 const SEARCH_ITEMS: SearchItem[] = [
   { label: "Overview", description: "Overview of your team", to: "/manager", icon: LayoutDashboard },
-  { label: "Assign Task", description: "Assign work and resolve queries", to: "/manager/assign-task", icon: UserPlus },
+  { label: "Assign Work", description: "Assign work and resolve queries", to: "/manager/assign-task", icon: UserPlus },
+  { label: "Employee Management", description: "Manage employee records", to: "/manager/employee-management", icon: Users2 },
   { label: "Team", description: "View and manage team members", to: "/manager/team", icon: Users2 },
   { label: "Leave Management", description: "Approve and track leave requests", to: "/manager/leave-requests", icon: ClipboardList },
   { label: "Apply Leave", description: "Submit a leave request", to: "/manager/apply-leave", icon: CalendarPlus },
@@ -48,15 +50,8 @@ const SEARCH_ITEMS: SearchItem[] = [
   { label: "Profile", description: "View and update your profile", to: "/manager/profile", icon: UserRound },
   { label: "Settings", description: "Manage your password and preferences", to: "/manager/settings", icon: Settings },
   { label: "Goals & Tasks", description: "Set goals and manage OKRs", to: "/manager/goals-tasks", icon: Target },
-  { label: "Schedule Report", description: "Configure recurring reports", to: "/manager/schedule-report", icon: CalendarClock },
-  { label: "Mark Attendance", description: "Record attendance for your team", to: "/manager/mark-attendance", icon: ClipboardCheck },
-  { label: "Attendance Calendar", description: "Monthly attendance view", to: "/manager/attendance-calendar", icon: CalendarDays },
   { label: "Manage Shifts", description: "Working shift schedule", to: "/manager/manage-shifts", icon: Clock3 },
-  { label: "Request Review", description: "Submit a performance review", to: "/manager/request-review", icon: ClipboardList },
-  { label: "Add Employee", description: "Create an employee record", to: "/manager/add-employee", icon: UserPlus },
   { label: "Apply Leave", description: "Submit a leave request", to: "/manager/apply-leave", icon: Plane },
-  { label: "Leave Policies", description: "Review leave policy balances", to: "/manager/leave-policies", icon: ClipboardCheck },
-  { label: "Help & Support", description: "Contact HR support", to: "/manager/help-support", icon: LifeBuoy },
 ];
 
 const useProfileImage = (imageUrl?: string) => {
@@ -114,6 +109,7 @@ type HeaderProps = {
 const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false }) => {
   const navigate = useNavigate();
   const { employee } = useEmployeeAuth();
+  const [fetchedEmployee, setFetchedEmployee] = React.useState<EmployeeUser | null>(null);
   const { attendanceToday, checkedIn } = useMyAttendance();
   const {
     notifications: attendanceNotifications,
@@ -123,8 +119,24 @@ const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false 
   } = useAttendanceNotifications();
   const [query, setQuery] = React.useState("");
   const [openMenu, setOpenMenu] = React.useState<"search" | "notifications" | null>(null);
-  const searchRef = React.useRef<HTMLDivElement>(null);
+  const searchRef = React.useRef<HTMLFormElement>(null);
   const notificationsRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    employeeApi
+      .get<{ employee?: EmployeeUser }>("/me")
+      .then(({ data }) => {
+        if (!data?.employee) throw new Error("The signed-in manager profile response did not include a user.");
+        if (active) setFetchedEmployee(data.employee);
+      })
+      .catch((error: unknown) => {
+        console.error("Could not load the signed-in manager header profile.", error);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const results = React.useMemo(() => {
     const text = query.trim().toLowerCase();
@@ -161,15 +173,16 @@ const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false 
     setQuery("");
   };
 
-  const managerName =
-    employee && (employee.firstName || employee.lastName)
-      ? `${employee.firstName ?? ""} ${employee.lastName ?? ""}`.trim()
-      : employee?.email?.split("@")[0]?.replace(/[._-]/g, " ") || "Manager";
-  const employeeId = employee?.employeeCode ?? employee?._id ?? "MGR";
+  const sessionIdentity = readSessionIdentity();
+  const managerProfile = employee ?? fetchedEmployee;
+  const savedManagerEdits = readManagerProfileEdits(getManagerProfileStorageKey(managerProfile));
+  const savedManagerName = `${savedManagerEdits.firstName ?? ""} ${savedManagerEdits.lastName ?? ""}`.trim();
+  const managerName = savedManagerName || profileDisplayName(fetchedEmployee ?? employee, sessionIdentity, "Manager");
+  const employeeId = profileId(managerProfile, sessionIdentity, "manager");
   const notificationCount = notifications.length + attendanceUnreadCount;
 
-  const profileImage = useProfileImage(employee?.profile?.imageUrl);
-  const initials = `${employee?.firstName?.[0] ?? ""}${employee?.lastName?.[0] ?? ""}`.toUpperCase();
+  const profileImage = useProfileImage(managerProfile?.profile?.imageUrl);
+  const initials = `${managerProfile?.firstName?.[0] ?? ""}${managerProfile?.lastName?.[0] ?? ""}`.toUpperCase();
   const avatarNode = profileImage ? (
     <img src={profileImage} alt={managerName} className="h-full w-full object-cover" />
   ) : (
@@ -177,13 +190,6 @@ const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false 
       {initials || <UserRound size={20} strokeWidth={1.8} />}
     </span>
   );
-
-  const formattedDate = new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date());
 
   const attendanceLabel = attendanceToday?.status === "on_break"
     ? "On Break"
@@ -193,25 +199,30 @@ const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false 
         ? "Online"
         : "Offline";
   const chip = chipFor(attendanceLabel);
+  const formattedDate = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date());
 
   return (
     <>
-      <header className="px-6 pt-5">
+      <header className="px-4 pt-4 sm:px-6 sm:pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
           {/* Module search */}
-          <div
+          <form
             ref={searchRef}
-            className="relative flex h-12 w-full max-w-[460px] flex-1 items-center gap-3 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.14)]"
+            role="search"
+            autoComplete="off"
+            onSubmit={(event) => event.preventDefault()}
+            className="manager-module-search relative flex h-12 w-full max-w-[460px] flex-1 items-center gap-3 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.14)] transition focus-within:border-[#1D5BFF] focus-within:ring-4 focus-within:ring-blue-100"
           >
-            <button
-              type="button"
-              aria-label="Open search"
-              onClick={() => setOpenMenu(openMenu === "search" ? null : "search")}
-              className="grid h-6 w-6 shrink-0 place-items-center text-[#1D4ED8]"
-            >
-              <Search size={20} />
-            </button>
+            <Search size={20} className="shrink-0 text-[#1D4ED8]" />
             <input
+              type="search"
+              name="q"
+              autoComplete="off"
               aria-label="Search modules"
               value={query}
               onChange={(event) => {
@@ -223,7 +234,7 @@ const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false 
                 if (event.key === "Enter" && results.length > 0) goTo(results[0].to);
               }}
               placeholder="Search modules..."
-              className="w-full min-w-0 flex-1 border-0 bg-transparent text-sm text-[#14226B] outline-none placeholder:text-gray-400"
+              className="manager-search-input w-full min-w-0 flex-1 border-0 bg-transparent text-sm text-[#14226B] outline-none placeholder:text-gray-400"
             />
 
             {openMenu === "search" && (
@@ -258,7 +269,7 @@ const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false 
                 </div>
               </div>
             )}
-          </div>
+          </form>
 
           <div className="ml-auto flex shrink-0 flex-wrap items-center gap-3 whitespace-nowrap">
             {/* Notifications */}
@@ -279,7 +290,7 @@ const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false 
               </button>
 
               {openMenu === "notifications" && (
-                <div className="absolute right-0 top-full z-50 mt-2 w-[320px] overflow-hidden rounded-xl border border-blue-100 bg-white shadow-xl">
+                <div className="absolute right-0 top-full z-50 mt-2 w-[min(320px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-blue-100 bg-white shadow-xl">
                   <div className="flex items-center justify-between border-b border-blue-50 px-4 py-3">
                     <p className="text-[13px] font-extrabold text-[#10284A]">Notifications</p>
                     <span className="rounded-full bg-[#EEF3FD] px-2 py-0.5 text-[10px] font-bold text-[#2459A6]">
@@ -342,7 +353,6 @@ const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false 
               )}
             </div>
 
-            {/* Date */}
             <div className="flex h-11 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-4 shadow-[0_8px_24px_rgba(37,70,170,0.14)]">
               <CalendarDays size={18} className="shrink-0 text-[#1D4ED8]" />
               <span className="text-sm font-semibold text-[#14226B]">{formattedDate}</span>
@@ -369,16 +379,19 @@ const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false 
         <div className="pointer-events-none absolute -bottom-28 right-32 h-64 w-64 rounded-full bg-blue-300/15" />
 
         <div className="relative min-w-0">
-          <h2 className="flex items-center gap-2 text-[24px] font-extrabold leading-tight text-[#14226B] sm:text-[26px]">
-            {greeting()}, {managerName}!
+          <h2 className="flex items-center gap-3 text-[22px] font-extrabold leading-tight text-[#14226B] sm:text-[24px]">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/80 text-[#1D4ED8] shadow-sm">
+              <Users2 size={22} strokeWidth={2} />
+            </span>
+            <span>{greeting()}, {managerName}!</span>
           </h2>
           <p className="mt-1 text-[14px] font-medium text-[#1D2A78]">Here's what's happening with your team today.</p>
         </div>
 
         <div className="relative flex shrink-0 flex-col items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-300/70 bg-gradient-to-r from-[#3478FF] to-[#173DA8] px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-white shadow-[0_5px_16px_rgba(29,91,255,0.35)] ring-1 ring-white/70">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-300/70 bg-gradient-to-r from-[#3478FF] to-[#173DA8] px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-white shadow-[0_5px_16px_rgba(29,91,255,0.35)] ring-1 ring-white/70">
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/20">
-              <UserRound size={12} strokeWidth={2.4} />
+              <Users2 size={12} strokeWidth={2.4} />
             </span>
             Manager
           </span>

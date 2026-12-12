@@ -17,6 +17,7 @@ type StyledSelectProps = {
   leadingIcon?: React.ReactNode;
   triggerClassName?: string;
   disabled?: boolean;
+  invalid?: boolean;
   iconOnly?: boolean;
   menuWidth?: number;
   maxMenuHeight?: number;
@@ -94,6 +95,7 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
   leadingIcon,
   triggerClassName = "",
   disabled = false,
+  invalid = false,
   iconOnly = false,
   menuWidth,
   maxMenuHeight = 226,
@@ -109,6 +111,14 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const selectedOption = options.find((option) => option.value === value);
+  const normalizedTriggerClassName = triggerClassName
+    .split(/\s+/)
+    .filter((className) => {
+      const normalized = className.replace(/^!/, "");
+      return /^(?:w-|min-w-|max-w-|ml-|mr-|mt-|mb-|self-|shrink-0|flex-|grid-|col-span-|justify-|items-)/.test(normalized);
+    })
+    .map((className) => className.replace(/^!/, ""))
+    .join(" ");
 
   useEffect(() => {
     if (!open || disabled) return;
@@ -173,6 +183,7 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open && !disabled}
+        aria-invalid={invalid || undefined}
         disabled={disabled}
         onClick={() => {
           if (disabled) return;
@@ -196,7 +207,7 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
           }
           setOpen(true);
         }}
-        className={`relative flex w-full items-center gap-3 rounded-xl border border-blue-100 bg-white py-3 pl-4 pr-11 text-left text-sm font-semibold text-[#14226B] shadow-sm outline-none transition hover:border-blue-200 focus-visible:border-[#1D5BFF] focus-visible:ring-4 focus-visible:ring-blue-100 ${open ? "ring-4 ring-blue-100" : ""} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 disabled:opacity-70 ${triggerClassName}`}
+        className={`org-styled-select relative flex w-full items-center gap-3 rounded-xl border border-blue-100 bg-white py-3 pl-4 pr-11 text-left text-sm font-semibold text-[#14226B] shadow-sm outline-none transition hover:border-blue-200 focus-visible:border-[#1D5BFF] focus-visible:ring-4 focus-visible:ring-blue-100 ${open ? "ring-4 ring-blue-100" : ""} ${invalid ? "!border-rose-500" : ""} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 disabled:opacity-70 ${normalizedTriggerClassName}`}
       >
         {leadingIcon && <span className="shrink-0 text-[#1D4ED8]">{leadingIcon}</span>}
         {!iconOnly && (
@@ -225,7 +236,7 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
               width: menuPosition.width,
               maxHeight: menuPosition.maxHeight,
             }}
-            className="fixed z-[9999] overflow-y-auto rounded-xl border border-blue-200 bg-white p-2 shadow-[0_20px_50px_rgba(20,34,107,0.28)] ring-1 ring-blue-100"
+            className="org-styled-select-menu fixed z-[9999] overflow-y-auto rounded-xl border border-blue-200 bg-white p-2 shadow-[0_20px_50px_rgba(20,34,107,0.28)] ring-1 ring-blue-100"
           >
             {options.map((option) => (
               <button
@@ -237,7 +248,7 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
                   onChange(option.value);
                   setOpen(false);
                 }}
-                className={`flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${
+                className={`org-styled-select-option flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${
                   value === option.value
                     ? "bg-blue-50 text-[#1D4ED8]"
                     : "text-[#14226B] hover:bg-slate-50"

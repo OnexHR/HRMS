@@ -350,8 +350,8 @@ const EmployeeLeaveRequests: React.FC<EmployeeLeaveRequestsProps> = ({
       </div>
 
       <div className="flex flex-col overflow-hidden" style={{ height: 380 }}>
-        <div className="shrink-0 bg-blue-50">
-          <table className="w-[calc(100%-8px)] table-fixed text-center text-sm">
+        <div className="shrink-0 bg-blue-50 pr-[10px]">
+          <table className="w-full table-fixed text-center text-sm">
           <thead className="sticky top-0 z-10 bg-blue-50 text-slate-700">
             <tr>
               <th className="px-4 py-3 text-center">{requesterLabel} ID</th>
@@ -360,9 +360,15 @@ const EmployeeLeaveRequests: React.FC<EmployeeLeaveRequestsProps> = ({
               <th className="px-4 py-3 text-center">Department</th>
               <th className="px-4 py-3 text-center">Leave Type</th>
               <th className="px-4 py-3 text-center">From - To</th>
-              <th className="px-4 py-3 text-center">Days</th>
-              <th className="px-4 py-3 text-center">Status</th>
-              <th className="px-4 py-3 text-center">Action</th>
+              <th className="px-4 py-3 text-center align-middle">
+                <span className="inline-block -translate-x-2">Days</span>
+              </th>
+              <th className="px-4 py-3 text-center align-middle">
+                <span className="inline-block -translate-x-4">Status</span>
+              </th>
+              <th className="px-4 py-3 text-center align-middle">
+                <span className="inline-block -translate-x-2">Action</span>
+              </th>
             </tr>
           </thead>
           </table>
@@ -392,17 +398,17 @@ const EmployeeLeaveRequests: React.FC<EmployeeLeaveRequestsProps> = ({
                 <td className="break-words px-2 py-3 text-center align-middle">
                   {request.dates}
                 </td>
-                <td className="px-2 py-3 text-center align-middle">
+                <td className="py-3 pl-0 pr-4 text-center align-middle">
                   {request.days}
                 </td>
-                <td className="px-4 py-3 text-center align-middle">
+                <td className="px-4 py-3 text-center align-middle -translate-x-4">
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${statusClass(request.status)}`}
                   >
                     {request.status}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-center align-middle">
+                <td className="py-3 pl-0 pr-4 text-center align-middle">
                   <div className="flex items-center justify-center gap-2">
                     <button
                       type="button"

@@ -19,8 +19,6 @@ const EmployeeManagement: React.FC = () => {
         )}
         <div className="admin-page-banner mb-6 flex items-center justify-between">
           <div>
-            <p className="mb-2 text-sm text-gray-500">Dashboard / Employee Management</p>
-
             <h1 className="text-2xl font-bold text-blue-950">Employee Management</h1>
 
             <p className="mt-1 text-sm text-gray-500">
