@@ -30,9 +30,9 @@ const ApplyLeave: React.FC = () => {
       </div>
 
       <LeaveBalance />
-      <NewLeaveRequestForm />
-      <LeaveHistoryTable />
-      <DraftRequests />
+      <NewLeaveRequestForm requestScope="manager" approvingAuthority="HR Admin" />
+      <LeaveHistoryTable requestScope="manager" />
+      <DraftRequests requestScope="manager" />
 
       <Footer2 />
     </div>

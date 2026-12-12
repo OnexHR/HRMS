@@ -6,25 +6,30 @@ import {
   Building2,
   CalendarDays,
   Camera,
+  Code2,
   Hash,
   Info,
   Loader2,
   Lock,
   Mail,
+  MapPin,
   Pencil,
   Phone,
   Trash2,
   User,
   UserRound,
   UsersRound,
+  VenusAndMars,
 } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
+import LeaveDatePicker from "../components/LeaveDatePicker";
 import Footer2 from "../../../components/Footer2";
 import { useEmployeeAuth } from "../../../contexts/EmployeeAuthContext";
 import employeeApi from "../../../lib/employeeApi";
 import { getInitials } from "../../../utils/getInitials";
 import { getProfileImageUrl } from "../../../utils/getImageUrl";
+import { formatProfileId } from "../../../lib/sessionIdentity";
 import type { EmployeeUser } from "../../../types/Employee";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -43,11 +48,28 @@ type EmployeeFormData = {
   role: string;
   joinDate: string;
   status: string;
+  gender: string;
+  dateOfBirth: string;
+  emergencyContact: string;
+  address: string;
+  skills: string;
   bio: string;
   imageUrl: string;
 };
 
-type ProfileEditableField = keyof EmployeeFormData | "fullName";
+type EmployeeLocalEdits = Partial<
+  Pick<EmployeeFormData, "firstName" | "lastName" | "email" | "dateOfBirth" | "emergencyContact" | "address" | "skills">
+>;
+type EditableField = "fullName" | "email" | "dateOfBirth" | "emergencyContact" | "address" | "skills";
+
+const EDITABLE_FIELDS = new Set<EditableField>([
+  "fullName",
+  "email",
+  "dateOfBirth",
+  "emergencyContact",
+  "address",
+  "skills",
+]);
 
 const EMPTY: EmployeeFormData = {
   firstName: "",
@@ -61,16 +83,53 @@ const EMPTY: EmployeeFormData = {
   role: "",
   joinDate: "",
   status: "",
+  gender: "",
+  dateOfBirth: "",
+  emergencyContact: "",
+  address: "",
+  skills: "",
   bio: "",
   imageUrl: "",
 };
 
+const readLocalEdits = (key: string): EmployeeLocalEdits => {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
+    const record = parsed as Record<string, unknown>;
+    return {
+      ...(typeof record.firstName === "string" ? { firstName: record.firstName } : {}),
+      ...(typeof record.lastName === "string" ? { lastName: record.lastName } : {}),
+      ...(typeof record.email === "string" ? { email: record.email } : {}),
+      ...(typeof record.dateOfBirth === "string" ? { dateOfBirth: record.dateOfBirth } : {}),
+      ...(typeof record.emergencyContact === "string" ? { emergencyContact: record.emergencyContact } : {}),
+      ...(typeof record.address === "string" ? { address: record.address } : {}),
+      ...(typeof record.skills === "string" ? { skills: record.skills } : {}),
+    };
+  } catch (error) {
+    console.error("Could not read the employee's saved personal profile edits.", error);
+    return {};
+  }
+};
+
 const dateLabel = (value?: string | null) => {
-  if (!value) return "-";
+  if (!value) return "Not available";
   const date = new Date(value);
   return Number.isNaN(date.getTime())
-    ? "-"
+    ? "Not available"
     : date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+};
+
+const dateInputValue = (value?: string | null) => {
+  if (!value) return "";
+  const isoDate = /^(\d{4}-\d{2}-\d{2})/.exec(value)?.[1];
+  if (isoDate) return isoDate;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
 
 const toFormData = (employee: EmployeeUser | null): EmployeeFormData => {
@@ -79,6 +138,9 @@ const toFormData = (employee: EmployeeUser | null): EmployeeFormData => {
     employee.manager && typeof employee.manager === "object"
       ? `${employee.manager.firstName ?? ""} ${employee.manager.lastName ?? ""}`.trim()
       : "";
+  const reportingManager =
+    managerName ||
+    (typeof employee.reportingTo === "string" ? employee.reportingTo : "");
 
   return {
     firstName: employee.firstName ?? "",
@@ -88,11 +150,18 @@ const toFormData = (employee: EmployeeUser | null): EmployeeFormData => {
     department: employee.department ?? "",
     designation: employee.designation ?? "",
     employeeCode: employee.employeeCode ?? "",
-    reportingManager: managerName,
+    reportingManager,
     role: employee.role ?? "",
-    joinDate: dateLabel(employee.job?.joinDate),
-    status: employee.job?.status ?? "",
-    bio: employee.profile?.bio ?? "",
+    joinDate: dateLabel(employee.job?.joinDate ?? employee.joinDate),
+    status: employee.job?.status ?? employee.status ?? "",
+    gender: employee.gender ?? employee.personal?.gender ?? "",
+    dateOfBirth: dateInputValue(employee.dateOfBirth ?? employee.personal?.dateOfBirth ?? employee.profile?.dateOfBirth),
+    emergencyContact: employee.emergencyContact ?? employee.personal?.emergencyContact ?? "",
+    address: employee.address ?? employee.personal?.address ?? employee.profile?.address ?? "",
+    skills: Array.isArray(employee.skills)
+      ? employee.skills.join(", ")
+      : Array.isArray(employee.profile?.skills) ? employee.profile.skills.join(", ") : "",
+    bio: employee.profile?.bio ?? employee.bio ?? "",
     imageUrl: employee.profile?.imageUrl ?? "",
   };
 };
@@ -161,6 +230,11 @@ function isEmployeeFormData(value: unknown): value is EmployeeFormData {
     typeof record.role === "string" &&
     typeof record.joinDate === "string" &&
     typeof record.status === "string" &&
+    typeof record.gender === "string" &&
+    typeof record.dateOfBirth === "string" &&
+    typeof record.emergencyContact === "string" &&
+    typeof record.address === "string" &&
+    typeof record.skills === "string" &&
     typeof record.bio === "string" &&
     typeof record.imageUrl === "string"
   );
@@ -236,29 +310,14 @@ const SectionTitle: React.FC<{ icon: React.ReactNode; title: string }> = ({ icon
   </div>
 );
 
-const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
-  const { employee: authenticatedEmployee, refreshEmployee } = useEmployeeAuth();
-  const profileCacheKey = (() => {
-    if (!embedded) return PROFILE_CACHE_KEY;
-    const storedEmployee = authenticatedEmployee?._id || authenticatedEmployee?.email;
-    if (storedEmployee) {
-      return `hrms_hr_admin_profile_v1:${encodeURIComponent(storedEmployee.toLowerCase())}`;
-    }
-    try {
-      const rawUser = sessionStorage.getItem("hrms.demo.user");
-      if (rawUser) {
-        const user = JSON.parse(rawUser) as Record<string, unknown>;
-        const identity =
-          (typeof user.email === "string" && user.email) ||
-          (typeof user.id === "string" && user.id) ||
-          "current";
-        return `hrms_hr_admin_profile_v1:${encodeURIComponent(identity.toLowerCase())}`;
-      }
-    } catch (error) {
-      console.error("Could not identify the signed-in HR Admin profile.", error);
-    }
-    return "hrms_hr_admin_profile_v1:current";
-  })();
+const EmployeeProfile: React.FC = () => {
+  const { employee: authenticatedEmployee, refreshEmployee, setEmployee } = useEmployeeAuth();
+  const profileIdentity =
+    authenticatedEmployee?._id ?? authenticatedEmployee?.email ?? authenticatedEmployee?.employeeCode ?? "current";
+  const [profileCacheKey] = useState(
+    () => `${PROFILE_CACHE_KEY}:${encodeURIComponent(profileIdentity.toLowerCase())}`,
+  );
+  const localEditsKey = `${profileCacheKey}:personal`;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [formData, setFormData] = useState<EmployeeFormData>(EMPTY);
@@ -270,8 +329,7 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
-  const [editingFields, setEditingFields] = useState<Partial<Record<ProfileEditableField, boolean>>>({});
-  // Employee accounts edit these one at a time; the embedded HR Admin profile is editable inline.
+  const [editingFields, setEditingFields] = useState<Partial<Record<EditableField, boolean>>>({});
   const [editingPhone, setEditingPhone] = useState(false);
   const [editingBio, setEditingBio] = useState(false);
   const phoneRef = useRef<HTMLInputElement | null>(null);
@@ -283,13 +341,11 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
       .get<{ employee: EmployeeUser }>("/me")
       .then(async (res) => {
         const cachedProfile = storedProfileOr(authenticatedEmployee, profileCacheKey);
-        const hasCachedProfile = Boolean(localStorage.getItem(profileCacheKey));
         const serverProfile = res.data?.employee ? toFormData(res.data.employee) : null;
-        const next = serverProfile
-          ? embedded && hasCachedProfile
-            ? { ...serverProfile, ...cachedProfile }
-            : serverProfile
-          : cachedProfile;
+        const next = {
+          ...(serverProfile ?? cachedProfile),
+          ...readLocalEdits(localEditsKey),
+        };
         if (!active) return;
         setError("");
         setFormData(next);
@@ -318,7 +374,7 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
     return () => {
       active = false;
     };
-  }, [authenticatedEmployee, profileCacheKey]);
+  }, [authenticatedEmployee, localEditsKey, profileCacheKey]);
 
   useEffect(() => {
     if (editingPhone) phoneRef.current?.focus();
@@ -335,10 +391,15 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const toggleFieldEdit = (field: ProfileEditableField) => {
-    setEditingFields((current) => ({ ...current, [field]: !current[field] }));
+  const toggleFieldEdit = (field: EditableField) => {
+    setEditingFields((previous) => ({ ...previous, [field]: !previous[field] }));
     setError("");
     setSuccess("");
+  };
+
+  const updateFullName = (value: string) => {
+    const [firstName = "", ...lastName] = value.trimStart().split(/\s+/);
+    setFormData((previous) => ({ ...previous, firstName, lastName: lastName.join(" ") }));
   };
 
   const uploadImage = async (file: File) => {
@@ -366,11 +427,17 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
     const previousKey = formData.imageUrl;
     const res = await employeeApi.put<{ employee: EmployeeUser }>("/me", { imageUrl: nextKey });
 
-    const next = toFormData(res.data?.employee ?? null);
+    const next = {
+      ...toFormData(res.data?.employee ?? null),
+      ...readLocalEdits(localEditsKey),
+      imageUrl: res.data?.employee?.profile?.imageUrl ?? nextKey,
+    };
+    localStorage.setItem(profileCacheKey, JSON.stringify(next));
     setFormData(next);
     setInitialFormData(next);
     setLocalPreview("");
     setPreviewLink(next.imageUrl ? await getProfileImageUrl(next.imageUrl) : "");
+    syncEmployeeContext(next, res.data?.employee ?? authenticatedEmployee);
 
     await refreshEmployee().catch(() => null);
 
@@ -452,45 +519,54 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
     setEditingBio(false);
   };
 
+  const syncEmployeeContext = (profile: EmployeeFormData, base = authenticatedEmployee) => {
+    setEmployee({
+      ...(base ?? {}),
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      email: profile.email,
+      phone: profile.phone,
+      dateOfBirth: profile.dateOfBirth,
+      emergencyContact: profile.emergencyContact,
+      address: profile.address,
+      skills: profile.skills.split(",").map((skill) => skill.trim()).filter(Boolean),
+      profile: {
+        ...(base?.profile ?? {}),
+        bio: profile.bio,
+        imageUrl: profile.imageUrl,
+      },
+    });
+  };
+
   const handleSave = async () => {
-    const saveLocally = () => {
-      localStorage.setItem(profileCacheKey, JSON.stringify(formData));
-      setInitialFormData(formData);
-      setEditingPhone(false);
-      setEditingBio(false);
-      setSuccess("Profile saved on this device.");
-    };
-
-    if (embedded) {
-      try {
-        setSaving(true);
-        setError("");
-        setSuccess("");
-
-        await employeeApi.put<{ employee: EmployeeUser }>("/me", {
-          phone: formData.phone.trim(),
-          bio: formData.bio.trim(),
-          imageUrl: formData.imageUrl,
-        });
-        localStorage.setItem(profileCacheKey, JSON.stringify(formData));
-        setInitialFormData(formData);
-        setSuccess("Admin profile saved on this device.");
-        await refreshEmployee().catch((refreshError) => {
-          console.error("Could not refresh the signed-in admin profile.", refreshError);
-        });
-      } catch (saveError) {
-        console.error("Could not update the server profile fields; saving the editable admin profile locally.", saveError);
-        try {
-          saveLocally();
-          setSuccess("Admin profile saved on this device. Some server-managed fields could not be updated.");
-        } catch (storageError) {
-          setError(storageError instanceof Error ? storageError.message : "Could not save your admin profile.");
-        }
-      } finally {
-        setSaving(false);
-      }
+    if (!`${formData.firstName} ${formData.lastName}`.trim()) {
+      setError("Full name cannot be empty.");
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      setError("Enter a valid email address.");
+      return;
+    }
+
+    const localEdits: EmployeeLocalEdits = {
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      email: formData.email.trim(),
+      dateOfBirth: formData.dateOfBirth,
+      emergencyContact: formData.emergencyContact,
+      address: formData.address,
+      skills: formData.skills,
+    };
+    const saveLocally = () => {
+      localStorage.setItem(localEditsKey, JSON.stringify(localEdits));
+      localStorage.setItem(profileCacheKey, JSON.stringify(formData));
+      setInitialFormData(formData);
+      setEditingFields({});
+      setEditingPhone(false);
+      setEditingBio(false);
+      syncEmployeeContext(formData);
+      setSuccess("Profile saved on this device. HR-managed records were not updated.");
+    };
 
     try {
       setSaving(true);
@@ -505,7 +581,9 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
         imageUrl: formData.imageUrl,
       });
 
-      const next = res.data?.employee ? toFormData(res.data.employee) : formData;
+      localStorage.setItem(localEditsKey, JSON.stringify(localEdits));
+      const serverProfile = res.data?.employee ? toFormData(res.data.employee) : formData;
+      const next = { ...serverProfile, ...localEdits };
       localStorage.setItem(profileCacheKey, JSON.stringify(next));
       setFormData(next);
       setInitialFormData(next);
@@ -513,12 +591,17 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
       setPreviewLink(next.imageUrl ? await getProfileImageUrl(next.imageUrl) : "");
 
       // Keep the header in sync without a full reload.
-      await refreshEmployee().catch(() => null);
+      syncEmployeeContext(next, res.data?.employee ?? authenticatedEmployee);
+      await refreshEmployee().catch((refreshError) => {
+        console.error("Could not refresh the signed-in employee profile.", refreshError);
+      });
 
+      setEditingFields({});
       setEditingPhone(false);
       setEditingBio(false);
-      setSuccess("Profile updated successfully!");
-    } catch {
+      setSuccess("Profile updated. Name, email, DOB, emergency contact, address and skills are stored on this device only.");
+    } catch (saveError) {
+      console.error("Could not update server-managed employee profile fields.", saveError);
       try {
         saveLocally();
       } catch (storageError) {
@@ -533,14 +616,8 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
     `${formData.firstName} ${formData.lastName}`.trim() ||
     `${authenticatedEmployee?.firstName ?? ""} ${authenticatedEmployee?.lastName ?? ""}`.trim() ||
     authenticatedEmployee?.email?.split("@")[0] ||
-    (embedded ? "Administrator" : "My Profile");
-  const roleLabel = embedded
-    ? formData.role.toLowerCase() === "admin"
-      ? "HR Admin"
-      : formData.role
-        ? formData.role.charAt(0).toUpperCase() + formData.role.slice(1)
-        : "HR Admin"
-    : formData.role
+    "My Profile";
+  const roleLabel = formData.role
     ? formData.role.charAt(0).toUpperCase() + formData.role.slice(1)
     : "Employee";
   const statusLabel = formData.status ? formData.status.charAt(0).toUpperCase() + formData.status.slice(1) : "";
@@ -551,65 +628,70 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
     icon: React.ReactNode,
     placeholder = "-",
     note?: string,
-    onEdit?: (nextValue: string) => void,
-    editableField?: ProfileEditableField,
-  ) => (
-    <div>
-      {embedded ? (
-        <label className="text-[14px] font-bold text-[#14226B]">{label}</label>
-      ) : (
-        <FieldLabel note={note}>{label}</FieldLabel>
-      )}
-      <div className="mt-1.5 flex items-center gap-3">
-        <div className={`${ROW_BOX} ${embedded && editableField && editingFields[editableField] ? "!border-[#1D5BFF] !bg-white ring-2 ring-blue-100" : ""}`}>
-          <span className="shrink-0 text-[#14226B]">{icon}</span>
-          {embedded && editableField && editingFields[editableField] ? (
-            <input
-              aria-label={label}
-              value={value}
-              onChange={(event) => onEdit?.(event.target.value)}
-              placeholder={placeholder}
-              className="w-full min-w-0 bg-transparent text-sm font-medium text-[#14226B] outline-none placeholder:font-normal placeholder:text-gray-400"
-            />
-          ) : (
-            <span className={`min-w-0 truncate text-sm font-medium ${value ? "text-[#14226B]" : "text-gray-400"}`}>
-              {value || placeholder}
-            </span>
-          )}
-        </div>
-        {embedded && editableField ? (
-          <FieldAction
-            editable
-            active={Boolean(editingFields[editableField])}
-            onClick={() => toggleFieldEdit(editableField)}
-            label={label}
-          />
-        ) : !embedded ? (
-          <FieldAction label={label} />
-        ) : null}
-      </div>
-    </div>
-  );
+    editableField?: EditableField,
+  ) => {
+    const editable = Boolean(editableField && EDITABLE_FIELDS.has(editableField));
+    const editing = Boolean(editableField && editingFields[editableField]);
+    const editValue = editableField === "fullName"
+      ? `${formData.firstName} ${formData.lastName}`.trim()
+      : editableField
+        ? formData[editableField]
+        : value;
+    const onEdit = (nextValue: string) => {
+      if (editableField === "fullName") updateFullName(nextValue);
+      else if (editableField) handleChange(editableField, nextValue);
+    };
 
-  const updateFullName = (value: string) => {
-    const [firstName = "", ...lastName] = value.trimStart().split(/\s+/);
-    setFormData((previous) => ({
-      ...previous,
-      firstName,
-      lastName: lastName.join(" "),
-    }));
+    return (
+      <div>
+        <FieldLabel note={note}>{label}</FieldLabel>
+        <div className="mt-1.5 flex items-center gap-3">
+          <div className={`${ROW_BOX} focus-within:ring-2 focus-within:ring-blue-100 ${editing ? "border-[#1D5BFF] bg-white" : ""}`}>
+            {!(editing && editableField === "dateOfBirth") && <span className="shrink-0 text-[#14226B]">{icon}</span>}
+            {editing && editableField === "dateOfBirth" ? (
+              <LeaveDatePicker
+                value={editValue}
+                onChange={onEdit}
+                label={label}
+                placeholder="dd-mm-yyyy"
+                triggerClassName="!border-0 !bg-transparent !px-0 !py-0 !shadow-none !ring-0"
+              />
+            ) : editing ? (
+              <input
+                aria-label={label}
+                type={editableField === "email" ? "email" : editableField === "emergencyContact" ? "tel" : "text"}
+                value={editValue}
+                onChange={(event) => onEdit(event.target.value)}
+                placeholder={placeholder}
+                className="profile-field-control w-full min-w-0 bg-transparent text-sm font-medium text-[#14226B] outline-none placeholder:font-normal placeholder:text-gray-400"
+              />
+            ) : (
+              <span className={`min-w-0 truncate text-sm font-medium ${value ? "text-[#14226B]" : "text-gray-400"}`}>
+                {value || placeholder}
+              </span>
+            )}
+          </div>
+          {editableField && editable ? (
+            <FieldAction
+              editable
+              active={editing}
+              onClick={() => toggleFieldEdit(editableField)}
+              label={label}
+            />
+          ) : <FieldAction label={label} />}
+        </div>
+      </div>
+    );
   };
 
-  const PageMain = embedded ? "div" : "main";
-
   return (
-    <div className={embedded ? "space-y-6" : "flex min-h-screen flex-col bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF] text-gray-800"}>
-      {!embedded && <Sidebar active="profile" />}
+    <div className="flex min-h-screen flex-col bg-gradient-to-br from-[#E6EDFF] via-[#EFF3FF] to-[#E3EAFF] text-gray-800">
+      <Sidebar active="profile" />
 
-      <PageMain className={embedded ? "min-w-0" : "ml-60 flex flex-1 flex-col"}>
-        {!embedded && <Header hideBanner />}
+      <main className="ml-60 flex flex-1 flex-col">
+        <Header hideBanner />
 
-        <div className={embedded ? "space-y-6" : "flex-1 space-y-6 p-6 pt-4"}>
+        <div className="flex-1 space-y-6 p-6 pt-4">
           {success && (
             <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
               {success}
@@ -666,28 +748,23 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
 
                   {/* Identity */}
                   <div className="min-w-0 flex-1 text-center sm:pr-36 sm:text-left">
-                    <h3
-                      className="flex flex-wrap items-center justify-center gap-2 text-[30px] font-extrabold leading-tight text-white sm:justify-start"
-                      style={embedded ? { color: "#FFFFFF" } : undefined}
-                    >
-                      {fullName || (embedded ? "Administrator" : "Employee")}
+                    <h3 className="flex flex-wrap items-center justify-center gap-2 text-[30px] font-extrabold leading-tight !text-white sm:justify-start">
+                      {fullName || "Employee"}
                       <BadgeCheck size={24} className="shrink-0 fill-[#1D5BFF] text-white" />
                     </h3>
 
                     <p className="mt-1 text-[16px] text-blue-100">
-                      {embedded
-                        ? formData.designation || "HR Admin"
-                        : formData.designation || <span className="capitalize">{formData.role}</span>}
+                      {formData.designation || <span className="capitalize">{formData.role}</span>}
                     </p>
 
                     <div className="mt-3 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
                       <span className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-blue-50">
-                        {!embedded && <Briefcase size={14} className="text-blue-200" />}
-                        {embedded ? "HR Admin" : roleLabel}
+                        <Briefcase size={14} className="text-blue-200" />
+                        {roleLabel}
                       </span>
                       <span className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tracking-wide text-blue-50">
                         <Hash size={14} className="text-blue-200" />
-                        {embedded ? "Admin ID" : "Emp ID"}: {formData.employeeCode || "—"}
+                        Emp ID: {formatProfileId(formData.employeeCode, "employee")}
                       </span>
                     </div>
 
@@ -717,17 +794,15 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
                 <SectionTitle icon={<User size={24} />} title="Personal Information" />
 
                 <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
-                  {readField("Full Name", fullName, <User size={18} />, "Enter your name", undefined, updateFullName, "fullName")}
-                  {readField(embedded ? "Admin ID" : "Employee ID", formData.employeeCode, <Hash size={18} />, embedded ? "Enter admin ID" : "e.g. EMP001", undefined, (value) => handleChange("employeeCode", value), "employeeCode")}
-                  {readField("Department", formData.department, <Briefcase size={18} />, "Enter department", "Admin only", (value) => handleChange("department", value), "department")}
-                  {readField("Designation", formData.designation, <UserRound size={18} />, "Enter designation", "Admin only", (value) => handleChange("designation", value), "designation")}
+                  {readField("Full Name", fullName, <User size={18} />, "Enter your name", undefined, "fullName")}
+                  {readField("Employee ID", formatProfileId(formData.employeeCode, "employee"), <Hash size={18} />, "Not available")}
+                  {readField("Gender", formData.gender, <VenusAndMars size={18} />)}
+                  {readField("Date of Birth", dateLabel(formData.dateOfBirth), <CalendarDays size={18} />, "Not available", undefined, "dateOfBirth")}
                 </div>
 
-                {!embedded && (
-                  <p className="mt-4 text-xs text-gray-400">
-                    Name, email and employee ID are maintained by the HR admin and cannot be edited here.
-                  </p>
-                )}
+                <p className="mt-4 text-xs text-gray-400">
+                  Name, email, date of birth, emergency contact, address and skills are saved on this device only.
+                </p>
               </section>
 
               {/* Contact Information */}
@@ -735,14 +810,12 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
                 <SectionTitle icon={<Phone size={24} />} title="Contact Information" />
 
                 <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
-                  {readField("Email Address", formData.email, <Mail size={18} />, "Enter email address", undefined, (value) => handleChange("email", value), "email")}
+                  {readField("Email Address", formData.email, <Mail size={18} />, "Enter email address", undefined, "email")}
 
-                  {embedded ? (
-                    readField("Phone Number", formData.phone, <Phone size={18} />, "Enter phone number", undefined, (value) => handleChange("phone", value), "phone")
-                  ) : <div>
+                  <div>
                     <FieldLabel>Phone Number</FieldLabel>
                     <div className="mt-1.5 flex items-center gap-3">
-                      <div className={`${ROW_BOX} ${editingPhone ? "border-[#1D5BFF] bg-white" : ""}`}>
+                      <div className={`${ROW_BOX} focus-within:ring-2 focus-within:ring-blue-100 ${editingPhone ? "border-[#1D5BFF] bg-white" : ""}`}>
                         <Phone size={18} className="shrink-0 text-[#14226B]" />
                         <input
                           ref={phoneRef}
@@ -751,59 +824,55 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
                           readOnly={!editingPhone}
                           onChange={(e) => handleChange("phone", e.target.value)}
                           placeholder="Enter phone number"
-                          className="w-full min-w-0 bg-transparent text-sm font-medium text-[#14226B] outline-none placeholder:font-normal placeholder:text-gray-400"
+                          className="profile-field-control w-full min-w-0 bg-transparent text-sm font-medium text-[#14226B] outline-none placeholder:font-normal placeholder:text-gray-400"
                         />
                       </div>
                       <FieldAction editable active={editingPhone} onClick={() => setEditingPhone((v) => !v)} label="Phone Number" />
                     </div>
-                  </div>}
+                  </div>
+                  {readField("Emergency Contact", formData.emergencyContact, <Phone size={18} />, "Enter emergency contact", undefined, "emergencyContact")}
+                  {readField("Address", formData.address, <MapPin size={18} />, "Enter address", undefined, "address")}
                 </div>
               </section>
 
               {/* Employment Details */}
               <section className={`${CARD} p-6`}>
-                <SectionTitle icon={<Briefcase size={24} />} title={embedded ? "HR Admin Details" : "Employment Details"} />
+                <SectionTitle icon={<Briefcase size={24} />} title="Employment Details" />
 
                 <div className="mt-4 grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
-                  {readField("Reporting Manager", formData.reportingManager, <UserRound size={18} />, "Enter reporting manager", undefined, (value) => handleChange("reportingManager", value), "reportingManager")}
-                  {readField("Role", roleLabel, <UsersRound size={18} />, "Enter role", undefined, (value) => handleChange("role", value), "role")}
-                  {readField("Join Date", formData.joinDate, <CalendarDays size={18} />, "Enter join date", undefined, (value) => handleChange("joinDate", value), "joinDate")}
-                  {readField("Status", statusLabel, <Building2 size={18} />, "Enter status", undefined, (value) => handleChange("status", value), "status")}
+                  {readField("Department", formData.department, <Briefcase size={18} />, "Not available", "Admin only")}
+                  {readField("Designation", formData.designation, <UserRound size={18} />, "Not available", "Admin only")}
+                  {readField("Reporting Manager", formData.reportingManager, <UserRound size={18} />)}
+                  {readField("Role", roleLabel, <UsersRound size={18} />)}
+                  {readField("Join Date", formData.joinDate, <CalendarDays size={18} />)}
+                  {readField("Status", statusLabel, <Building2 size={18} />)}
                 </div>
               </section>
 
               {/* About Me (bio) */}
               <section className={`${CARD} p-6`}>
                 <SectionTitle icon={<Info size={24} />} title="About Me" />
+                <div className="mt-4">
+                  {readField("Skills", formData.skills, <Code2 size={18} />, "Enter skills", undefined, "skills")}
+                </div>
 
                 <div
-                  className={`mt-4 flex items-start gap-3 rounded-xl border px-4 py-3 ${
-                    embedded && editingFields.bio
-                      ? "border-[#1D5BFF] bg-white ring-2 ring-blue-100"
-                      : editingBio
-                        ? "border-[#1D5BFF] bg-white"
-                        : "border-blue-100 bg-[#F1F5FD]"
+                  className={`mt-4 flex items-start gap-3 rounded-xl border px-4 py-3 focus-within:ring-2 focus-within:ring-blue-100 ${
+                    editingBio
+                      ? "border-[#1D5BFF] bg-white"
+                      : "border-blue-100 bg-[#F1F5FD]"
                   }`}
                 >
                   <textarea
                     ref={bioRef}
                     value={formData.bio}
-                    readOnly={embedded ? !editingFields.bio : !editingBio}
+                    readOnly={!editingBio}
                     onChange={(e) => handleChange("bio", e.target.value)}
                     placeholder="Write a short bio..."
                     rows={3}
-                    className="w-full flex-1 resize-none bg-transparent text-[15px] leading-relaxed text-[#14226B] outline-none placeholder:text-gray-400"
+                    className="profile-field-control w-full flex-1 resize-none bg-transparent text-[15px] leading-relaxed text-[#14226B] outline-none placeholder:text-gray-400"
                   />
-                  {embedded ? (
-                    <FieldAction
-                      editable
-                      active={Boolean(editingFields.bio)}
-                      onClick={() => toggleFieldEdit("bio")}
-                      label="Bio"
-                    />
-                  ) : (
-                    <FieldAction editable active={editingBio} onClick={() => setEditingBio((v) => !v)} label="Bio" />
-                  )}
+                  <FieldAction editable active={editingBio} onClick={() => setEditingBio((v) => !v)} label="Bio" />
                 </div>
               </section>
 
@@ -812,9 +881,7 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
                   type="button"
                   onClick={handleSave}
                   disabled={saving || !isFormChanged}
-                  className={`employee-primary-action w-40 rounded-xl py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                    embedded && !isFormChanged ? "!bg-gray-300 !text-gray-500" : ""
-                  }`}
+                  className="employee-primary-action w-40 rounded-xl py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {saving ? "Saving..." : "Save Changes"}
                 </button>
@@ -822,10 +889,10 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
                 <button
                   type="button"
                   onClick={handleCancel}
-                  disabled={saving || (!embedded && !isFormChanged)}
+                  disabled={saving || !isFormChanged}
                   className="w-40 rounded-xl border border-[#1D5BFF] bg-white py-3 text-sm font-semibold text-[#1D4ED8] transition hover:bg-blue-50  disabled:opacity-50"
                 >
-                  {embedded ? "Cancel" : "Discard"}
+                  Discard
                 </button>
               </div>
 
@@ -833,8 +900,8 @@ const EmployeeProfile: React.FC<{ embedded?: boolean }> = ({ embedded = false })
           )}
         </div>
 
-        {!embedded && <Footer2 />}
-      </PageMain>
+        <Footer2 />
+      </main>
     </div>
   );
 };

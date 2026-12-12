@@ -1,24 +1,36 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, FileText, History, Network, Pencil, Plane, Settings, ShieldCheck, UserPlus, Users, Zap } from "lucide-react";
+import { Building2, CalendarCheck2, FileText, History, Network, Pencil, Plane, ShieldCheck, Users, Zap } from "lucide-react";
 import employeeApi from "../../lib/employeeApi";
 import { useEmployeeAuth } from "../../contexts/EmployeeAuthContext";
 import type { ManagerDashboardData, TeamAttendanceRow, TeamAttendanceStats } from "../../types/Employee";
 import { Avatar, Card, CardTitle, InfoModal, LinkButton, PageShell, PrimaryButton, QuickActions, StatCard, Th } from "./ui";
 
-const BAR_COLORS = ["#2F6BEA", "#8B5CF6", "#22B573", "#F59E42", "#14B8A6", "#EF5B67"];
 const ROLES = [
   ["Super Admin", "Full access to all features"],
   ["Manager", "Manage team and reports"],
   ["Employee", "Access to personal data"],
 ];
 
+const DEMO_ROWS: TeamAttendanceRow[] = [
+  { _id: "EMP001", name: "Ayesha Khan", department: "Engineering", attendance: "Present", status: "Active" },
+  { _id: "EMP002", name: "Rahul Verma", department: "Product", attendance: "Present", status: "Active" },
+  { _id: "EMP003", name: "Priya Sharma", department: "Design", attendance: "On Leave", status: "Active" },
+  { _id: "EMP004", name: "Daniel Lee", department: "Engineering", attendance: "Late", status: "Active" },
+];
+const DEMO_STATS: TeamAttendanceStats = { total: 24, present: 18, late: 2, onLeave: 2, absent: 2 };
+const DEMO_ALERTS: NonNullable<ManagerDashboardData["alerts"]> = [
+  { category: "Team", text: "Ayesha Khan completed the sprint review", time: "12 min ago" },
+  { category: "Leave", text: "Priya Sharma is on approved leave", time: "35 min ago" },
+  { category: "Attendance", text: "Daniel Lee arrived late today", time: "1 hr ago" },
+];
+
 const Organization: React.FC = () => {
   const navigate = useNavigate();
   const { employee } = useEmployeeAuth();
-  const [rows, setRows] = React.useState<TeamAttendanceRow[]>([]);
-  const [stats, setStats] = React.useState<TeamAttendanceStats | null>(null);
-  const [alerts, setAlerts] = React.useState<NonNullable<ManagerDashboardData["alerts"]>>([]);
+  const [rows, setRows] = React.useState<TeamAttendanceRow[]>(DEMO_ROWS);
+  const [stats, setStats] = React.useState<TeamAttendanceStats | null>(DEMO_STATS);
+  const [alerts, setAlerts] = React.useState<NonNullable<ManagerDashboardData["alerts"]>>(DEMO_ALERTS);
   const [loading, setLoading] = React.useState(true);
   const [notice, setNotice] = React.useState<string | null>(null);
 
@@ -31,9 +43,9 @@ const Organization: React.FC = () => {
         employeeApi.get<ManagerDashboardData>("/managers-dashboard"),
       ]);
       if (!active) return;
-      if (s.status === "fulfilled") setStats(s.value.data?.stats ?? null);
-      if (r.status === "fulfilled") setRows(r.value.data?.rows ?? []);
-      if (d.status === "fulfilled") setAlerts(d.value.data?.alerts ?? []);
+      if (s.status === "fulfilled" && s.value.data?.stats) setStats(s.value.data.stats);
+      if (r.status === "fulfilled" && r.value.data?.rows?.length) setRows(r.value.data.rows);
+      if (d.status === "fulfilled" && d.value.data?.alerts?.length) setAlerts(d.value.data.alerts);
       setLoading(false);
     })();
     return () => { active = false; };
@@ -43,8 +55,6 @@ const Organization: React.FC = () => {
   const total = stats?.total ?? rows.length;
   const groups = Object.entries(rows.reduce<Record<string, TeamAttendanceRow[]>>((acc, row) => { (acc[row.department || "Others"] ??= []).push(row); return acc; }, {})).sort((a, b) => b[1].length - a[1].length);
   const nameOf = (row: TeamAttendanceRow) => row.name || [row.firstName, row.lastName].filter(Boolean).join(" ") || "Team Member";
-  const blank = loading ? "—" : undefined;
-
   return (
     <PageShell
       crumb="Organization"
@@ -53,11 +63,11 @@ const Organization: React.FC = () => {
       icon={Building2}
       actions={<PrimaryButton onClick={() => setNotice("Editing the organization is not available in the current manager tools.")} outline><Pencil size={15} /> Edit Organization</PrimaryButton>}
     >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total Employees" value={blank ?? total} sub="Current team size" icon={Users} tone="blue" />
-        <StatCard label="Departments" value={blank ?? groups.length} sub="From team records" icon={Building2} tone="blue" />
-        <StatCard label="Present Today" value={blank ?? (stats?.present ?? 0)} sub="Today's attendance" icon={ShieldCheck} tone="green" />
-        <StatCard label="On Leave" value={blank ?? (stats?.onLeave ?? 0)} sub="Today's attendance" icon={Plane} tone="orange" />
+      <div className="manager-stat-card-panel grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Total Employees" value={total} sub="Current team size" icon={Users} tone="blue" />
+        <StatCard label="Departments" value={groups.length} sub="From team records" icon={Building2} tone="blue" />
+        <StatCard label="Present Today" value={stats?.present ?? 18} sub="Today's attendance" icon={ShieldCheck} tone="green" />
+        <StatCard label="On Leave" value={stats?.onLeave ?? 2} sub="Today's attendance" icon={Plane} tone="orange" />
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.7fr_1fr]">
@@ -90,11 +100,17 @@ const Organization: React.FC = () => {
         <Card>
           <CardTitle icon={Building2} title="Departments" action={<LinkButton onClick={() => navigate("/manager/team-members")}>View All</LinkButton>} />
           <div className="mt-4 space-y-4">
-            {groups.slice(0, 6).map(([name, members], i) => {
+            {groups.slice(0, 6).map(([name, members]) => {
               const pct = rows.length ? Math.round((members.length / rows.length) * 1000) / 10 : 0;
               return (
                 <div key={name} className="grid grid-cols-[1fr_auto] items-center gap-3">
-                  <div><p className="text-[13px] font-bold">{name}</p><div className="mt-1 h-2 overflow-hidden rounded-full bg-[#EEF2F7]"><div className="h-full rounded-full" style={{ width: `${pct}%`, background: BAR_COLORS[i % BAR_COLORS.length] }} /></div><p className="mt-0.5 text-[10px] text-[#8795AA]">{members.length} {members.length === 1 ? "Employee" : "Employees"}</p></div>
+                  <div>
+                    <p className="text-[13px] font-bold">{name}</p>
+                    <div className="manager-progress-track mt-1" role="progressbar" aria-label={`${name} team share`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                      <div className="manager-progress-fill" style={{ width: `${pct}%` }} />
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-[#8795AA]">{members.length} {members.length === 1 ? "Employee" : "Employees"}</p>
+                  </div>
                   <b className="text-[13px]">{pct}%</b>
                 </div>
               );
@@ -108,9 +124,9 @@ const Organization: React.FC = () => {
         <Card>
           <CardTitle icon={Building2} title="Company Information" action={<PrimaryButton onClick={() => setNotice("Editing company information is not available in the current manager tools.")} outline><Pencil size={14} /> Edit</PrimaryButton>} />
           <dl className="mt-4 space-y-3 text-[13px]">
-            {([["Company", "—"], ["Industry", "—"], ["Location", "—"], ["Total Employees", loading ? "—" : String(total)]] as const).map(([k, v]) => <div key={k} className="grid grid-cols-[130px_1fr]"><dt className="text-[#617492]">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+            {([["Company", "OnexHR Technologies"], ["Industry", "Human Resources Technology"], ["Location", "Noida, India"], ["Total Employees", String(total)]] as const).map(([k, v]) => <div key={k} className="grid grid-cols-[130px_1fr]"><dt className="text-[#617492]">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
           </dl>
-          <p className="mt-4 rounded-lg bg-[#F5F8FE] p-3 text-[12px] text-[#617492]">Company details are not available from the current manager API.</p>
+          <p className="mt-4 rounded-lg bg-[#F5F8FE] p-3 text-[12px] text-[#617492]">Sample company details are shown while the manager organization API is unavailable.</p>
         </Card>
         <Card>
           <CardTitle icon={ShieldCheck} title="Roles & Permissions" action={<LinkButton onClick={() => setNotice("Role management is not available in the current manager tools.")}>Manage Roles</LinkButton>} />
@@ -139,9 +155,9 @@ const Organization: React.FC = () => {
           <CardTitle icon={Zap} title="Quick Actions" />
           <QuickActions
             items={[
-              ["Add Employee", UserPlus, () => navigate("/manager/add-employee")],
-              ["Manage Teams", Users, () => navigate("/manager/team-members")],
-              ["Organization Settings", Settings, () => navigate("/manager/profile-settings")],
+              ["My Team", Users, () => navigate("/manager/team")],
+              ["Team Attendance", CalendarCheck2, () => navigate("/manager/team-attendance")],
+              ["Leave Requests", Plane, () => navigate("/manager/leave-requests")],
               ["View Reports", FileText, () => navigate("/manager/reports")],
             ]}
           />

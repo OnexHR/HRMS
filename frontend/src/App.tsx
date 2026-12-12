@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useLayoutEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Landingpage from "./pages/landingpage/Landingpage";
 import EmployeeDashboard from "./pages/EmployeeDashboard/EmployeeDashboard";
 import MyTasks from "./pages/EmployeeDashboard/Sections/MyTasks";
@@ -14,9 +14,14 @@ import ManagerDashboard from "./pages/ManagerDashboard/ManagerDashboard";
 import AdminDashboard from "./pages/HR-Admin/AdminDashboard/AdminDashboard";
 import EventBannerOverlay from "./components/EventBannerOverlay";
 import AppToastViewport from "./components/AppToastViewport";
+import { readSessionIdentity } from "./lib/sessionIdentity";
 
 // Organization Dashboard (organization super admin) — front-end only, loaded on demand.
 const OrgDashboard = lazy(() => import("./pages/OrgDashboard/OrgDashboard"));
+
+const EmployeePanel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="employee-panel">{children}</div>
+);
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -30,7 +35,7 @@ const ScrollToTop: React.FC = () => {
   }, []);
 
   useLayoutEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     document
       .querySelectorAll<HTMLElement>("[data-route-scroll-container]")
       .forEach((container) => {
@@ -38,6 +43,28 @@ const ScrollToTop: React.FC = () => {
         container.scrollLeft = 0;
       });
   }, [pathname]);
+
+  return null;
+};
+
+const PANEL_OVERVIEW_PATHS = ["/employee", "/manager", "/admin", "/org"] as const;
+let previousPanelPath: string | null = null;
+
+const PanelOverviewRedirect: React.FC = () => {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const currentPanelPath =
+    PANEL_OVERVIEW_PATHS.find(
+      (panelPath) => pathname === panelPath || pathname.startsWith(`${panelPath}/`),
+    ) ?? null;
+
+  useEffect(() => {
+    const panelChanged = currentPanelPath !== null && previousPanelPath !== currentPanelPath;
+    if (panelChanged && pathname !== currentPanelPath) {
+      navigate(currentPanelPath, { replace: true });
+    }
+    previousPanelPath = currentPanelPath;
+  }, [currentPanelPath, navigate, pathname]);
 
   return null;
 };
@@ -55,25 +82,60 @@ const RequireSignIn: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     : <Navigate to="/" replace state={{ from: location }} />;
 };
 
+function readStoredRole(storage: Storage, key: string) {
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return "";
+    const value: unknown = JSON.parse(raw);
+    return typeof value === "object" && value !== null && "role" in value && typeof value.role === "string"
+      ? value.role.trim()
+      : "";
+  } catch (error) {
+    console.error(`Could not read the stored role from ${key}.`, error);
+    return "";
+  }
+}
+
+const RequireManager: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const location = useLocation();
+  const hasToken = Boolean(
+    localStorage.getItem("employeeToken") ||
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("hrms.demo.accessToken"),
+  );
+  const role = (
+    readStoredRole(sessionStorage, "hrms.demo.user") ||
+    readStoredRole(localStorage, "employee") ||
+    readSessionIdentity().role
+  ).toLowerCase();
+
+  if (!hasToken) return <Navigate to="/" replace state={{ from: location }} />;
+  if (role !== "manager") {
+    return <Navigate to={role === "admin" ? "/admin" : role === "employee" ? "/employee" : "/"} replace />;
+  }
+  return <>{children}</>;
+};
+
 function App() {
   return (
     <BrowserRouter>
+      <PanelOverviewRedirect />
       <ScrollToTop />
       <EventBannerOverlay />
       <AppToastViewport />
       <Routes>
         <Route path="/" element={<Landingpage />} />
-        <Route path="/employee" element={<RequireSignIn><EmployeeDashboard /></RequireSignIn>} />
-        <Route path="/employee/my-tasks" element={<RequireSignIn><MyTasks /></RequireSignIn>} />
-        <Route path="/employee/team" element={<RequireSignIn><EmployeeTeam /></RequireSignIn>} />
-        <Route path="/employee/apply-leave" element={<RequireSignIn><ApplyForLeave /></RequireSignIn>} />
-        <Route path="/employee/profile" element={<RequireSignIn><EmployeeProfile /></RequireSignIn>} />
-        <Route path="/employee/settings" element={<RequireSignIn><EmployeePasswordSetting /></RequireSignIn>} />
-        <Route path="/employee/announcements" element={<RequireSignIn><Announcements /></RequireSignIn>} />
-        <Route path="/employee/holidays" element={<RequireSignIn><Holidays /></RequireSignIn>} />
-        <Route path="/employee/salary" element={<RequireSignIn><EmployeeSalaryPage /></RequireSignIn>} />
+        <Route path="/employee" element={<EmployeePanel><RequireSignIn><EmployeeDashboard /></RequireSignIn></EmployeePanel>} />
+        <Route path="/employee/my-tasks" element={<EmployeePanel><RequireSignIn><MyTasks /></RequireSignIn></EmployeePanel>} />
+        <Route path="/employee/team" element={<EmployeePanel><RequireSignIn><EmployeeTeam /></RequireSignIn></EmployeePanel>} />
+        <Route path="/employee/apply-leave" element={<EmployeePanel><RequireSignIn><ApplyForLeave /></RequireSignIn></EmployeePanel>} />
+        <Route path="/employee/profile" element={<EmployeePanel><RequireSignIn><EmployeeProfile /></RequireSignIn></EmployeePanel>} />
+        <Route path="/employee/settings" element={<EmployeePanel><RequireSignIn><EmployeePasswordSetting /></RequireSignIn></EmployeePanel>} />
+        <Route path="/employee/announcements" element={<EmployeePanel><RequireSignIn><Announcements /></RequireSignIn></EmployeePanel>} />
+        <Route path="/employee/holidays" element={<EmployeePanel><RequireSignIn><Holidays /></RequireSignIn></EmployeePanel>} />
+        <Route path="/employee/salary" element={<EmployeePanel><RequireSignIn><EmployeeSalaryPage /></RequireSignIn></EmployeePanel>} />
         <Route path="/employee/*" element={<Navigate to="/employee" replace />} />
-        <Route path="/manager/*" element={<ManagerDashboard />} />
+        <Route path="/manager/*" element={<RequireManager><ManagerDashboard /></RequireManager>} />
         <Route path="/admin/*" element={<AdminDashboard />} />
         <Route path="/org/*" element={<Suspense fallback={null}><OrgDashboard /></Suspense>} />
         <Route path="*" element={<Navigate to="/" replace />} />

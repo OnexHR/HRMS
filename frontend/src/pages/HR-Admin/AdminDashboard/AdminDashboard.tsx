@@ -19,9 +19,8 @@ import Settings from '../Settings/Settings'
 import HelpSupport from '../HelpSupport'
 import Holidays from '../Holidays'
 import Worklist from '../Worklist/Worklist'
-import Profile from '../Profile/Profile'
+import HRAdminProfile from '../Profile/HRAdminProfile'
 import Footer2 from '../../../components/Footer2'
-import EmployeeProfile from '../../EmployeeDashboard/Sections/EmployeeProfile'
 import AssignTask from '../AssignTask/AssignTask'
 
 const AdminDashboard: React.FC = () => {
@@ -44,7 +43,7 @@ const AdminDashboard: React.FC = () => {
             <Route path="/" element={<Dashboard />} />
             <Route path="/worklist" element={<Worklist />} />
             <Route path="/assign-task" element={<AssignTask />} />
-            <Route path="/profile" element={<EmployeeProfile embedded />} />
+            <Route path="/profile" element={<HRAdminProfile />} />
             <Route path="/employees" element={<EmployeeManagement />} />
             <Route path="/managers" element={<ManagerManagement />} />
             <Route path="/recruitment" element={<RecruitmentHiring />} />

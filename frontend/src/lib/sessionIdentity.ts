@@ -12,27 +12,54 @@ export type SessionIdentity = {
   role?: string;
 };
 
+export type ProfileIdRole = "employee" | "manager" | "admin";
+
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+export function formatProfileId(value: string | null | undefined, role?: string): string {
+  const id = text(value);
+  if (!id) return "—";
+
+  const normalizedRole = text(role).toLowerCase().replace(/[^a-z]/g, "");
+  const prefix =
+    normalizedRole === "manager"
+      ? "MGR"
+      : normalizedRole === "employee"
+        ? "EMP"
+        : ["admin", "hradmin", "hradministrator"].includes(normalizedRole)
+          ? "ADM"
+          : "";
+  if (!prefix) return id;
+
+  const prefixedId = id.match(/^(?:EMP|MGR|ADM)[-_]?(\d+)$/i);
+  if (prefixedId) return `${prefix}${prefixedId[1]}`;
+  if (/^\d+$/.test(id)) return `${prefix}${id}`;
+  return id;
+}
+
 export function readSessionIdentity(): SessionIdentity {
   if (typeof window === "undefined") return {};
+  let user: Record<string, unknown> = {};
   try {
     const raw = window.sessionStorage.getItem("hrms.demo.user");
-    let user: Record<string, unknown> = {};
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
         user = parsed as Record<string, unknown>;
       }
     }
+  } catch (error) {
+    console.error("Could not read the signed-in session user.", error);
+  }
 
+  let claims: Record<string, unknown> = {};
+  try {
     const token =
       window.localStorage.getItem("employeeToken") ||
       window.localStorage.getItem("token") ||
       window.sessionStorage.getItem("hrms.demo.accessToken");
-    let claims: Record<string, unknown> = {};
     const payload = token?.split(".")[1];
     if (payload) {
       const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
@@ -44,26 +71,25 @@ export function readSessionIdentity(): SessionIdentity {
         claims = parsedClaims as Record<string, unknown>;
       }
     }
-
-    const role = text(user.role) || text(claims.role);
-    return {
-      id: text(user.id),
-      _id: text(user._id),
-      employeeCode:
-        text(user.employeeCode) ||
-        text(claims.employeeCode) ||
-        (role === "admin" ? "ADM001" : ""),
-      firstName: text(user.firstName),
-      lastName: text(user.lastName),
-      name: text(user.name),
-      fullName: text(user.fullName),
-      email: text(user.email),
-      role,
-    };
   } catch (error) {
-    console.error("Could not read the signed-in session identity.", error);
-    return {};
+    console.error("Could not read the signed-in session token claims.", error);
   }
+
+  const role = text(user.role) || text(claims.role);
+  return {
+    id: text(user.id),
+    _id: text(user._id),
+    employeeCode:
+      text(user.employeeCode) ||
+      text(claims.employeeCode) ||
+      (role === "admin" ? "ADM001" : ""),
+    firstName: text(user.firstName),
+    lastName: text(user.lastName),
+    name: text(user.name),
+    fullName: text(user.fullName),
+    email: text(user.email),
+    role,
+  };
 }
 
 export function profileDisplayName(
@@ -81,6 +107,13 @@ export function profileDisplayName(
   return profileName || sessionName || emailName || fallback;
 }
 
-export function profileId(profile: EmployeeUser | null, session: SessionIdentity): string {
-  return profile?.employeeCode || session.employeeCode || "—";
+export function profileId(
+  profile: EmployeeUser | null,
+  session: SessionIdentity,
+  role?: ProfileIdRole,
+): string {
+  return formatProfileId(
+    profile?.employeeCode || session.employeeCode,
+    role || profile?.role || session.role,
+  );
 }

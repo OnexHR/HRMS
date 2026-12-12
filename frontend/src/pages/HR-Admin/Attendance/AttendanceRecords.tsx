@@ -13,6 +13,7 @@ import {
 } from '../../../lib/localAttendanceStorage'
 import StyledSelect from '../../EmployeeDashboard/components/StyledSelect'
 import { INITIAL_EMPLOYEES, INITIAL_MANAGERS } from '../directoryData'
+import { formatProfileId } from '../../../lib/sessionIdentity'
 
 type AttendancePerson = AttendanceDirectoryPerson
 type CalendarDay = { day: number; inMonth: boolean }
@@ -193,7 +194,7 @@ const PersonRow: React.FC<{
     <span className="min-w-0 flex-1">
       <span className="block truncate text-sm font-semibold text-[#14226B]">{person.name}</span>
       <span className="mt-0.5 block truncate text-[11px] text-slate-500">
-        {person.role === 'manager' || person.role === 'hr_admin' ? personRoleLabel(person.role) : person.department} · {person.employeeCode}
+        {person.role === 'manager' || person.role === 'hr_admin' ? personRoleLabel(person.role) : person.department} · {formatProfileId(person.employeeCode, person.role)}
       </span>
     </span>
     {selected ? (
@@ -213,6 +214,7 @@ type ManualAttendancePanelProps = {
   initialRecords?: AttendanceRecord[]
   localOnly?: boolean
   initialDate?: string
+  employeeOnly?: boolean
 }
 
 const ManualAttendancePanel: React.FC<ManualAttendancePanelProps> = ({
@@ -220,6 +222,7 @@ const ManualAttendancePanel: React.FC<ManualAttendancePanelProps> = ({
   initialRecords = [],
   localOnly = false,
   initialDate,
+  employeeOnly = false,
 }) => {
   const people = providedPeople ?? defaultPeople
   const [selectedPerson, setSelectedPerson] = React.useState<AttendancePerson>()
@@ -496,7 +499,9 @@ const ManualAttendancePanel: React.FC<ManualAttendancePanelProps> = ({
         <div>
           <h2 className="text-lg font-bold text-slate-900">Manual Attendance</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Choose an employee, manager, or HR Admin, select a date, and update their attendance.
+            {employeeOnly
+              ? 'Choose an employee, select a date, and update their attendance.'
+              : 'Choose an employee, manager, or HR Admin, select a date, and update their attendance.'}
           </p>
         </div>
       </div>
@@ -509,8 +514,8 @@ const ManualAttendancePanel: React.FC<ManualAttendancePanelProps> = ({
                 <div className="flex min-w-0 items-center gap-2.5">
                   <UsersRound className="h-6 w-6 shrink-0 text-blue-600" />
                   <div className="min-w-0">
-                    <h3 className="text-lg font-bold text-slate-900">Select a Person</h3>
-                    <p className="mt-1 text-xs text-slate-500">Employees, managers, and HR Admins</p>
+                    <h3 className="whitespace-nowrap text-lg font-bold text-slate-900">{employeeOnly ? 'Select an Employee' : 'Select a Person'}</h3>
+                    {employeeOnly ? null : <p className="mt-1 text-xs text-slate-500">Employees, managers, and HR Admins</p>}
                   </div>
                 </div>
                 <span className="rounded-full bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
@@ -524,12 +529,12 @@ const ManualAttendancePanel: React.FC<ManualAttendancePanelProps> = ({
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search name or employee ID..."
-                  aria-label="Search employees, managers, and HR Admins"
+                  aria-label={employeeOnly ? 'Search employees' : 'Search employees, managers, and HR Admins'}
                   className="h-10 w-full rounded-lg border border-blue-100 bg-white pl-9 pr-3 text-xs text-slate-700 outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-50"
                 />
               </label>
             </div>
-            <div className="attendance-scrollbar max-h-[420px] space-y-1 overflow-y-auto p-2">
+            <div className="attendance-scrollbar max-h-[440px] space-y-1 overflow-y-auto px-2 pb-1 pt-2">
               {filteredPeople.map((person) => (
                 <PersonRow
                   key={`${person.role}-${person.employeeCode}`}
@@ -570,7 +575,7 @@ const ManualAttendancePanel: React.FC<ManualAttendancePanelProps> = ({
                     </h3>
                     <p className="truncate text-xs text-slate-500">
                       {selectedPerson
-                        ? `${selectedPerson.name} · ${personRoleLabel(selectedPerson.role)} · ${selectedPerson.employeeCode}`
+                        ? `${selectedPerson.name} · ${personRoleLabel(selectedPerson.role)} · ${formatProfileId(selectedPerson.employeeCode, selectedPerson.role)}`
                         : 'Select a person to load their attendance'}
                     </p>
                   </div>

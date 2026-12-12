@@ -1,5 +1,6 @@
 import React from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { formatProfileId } from '../../../lib/sessionIdentity'
 
 export type AttendanceCalendarPerson = {
   employeeCode: string
@@ -158,7 +159,7 @@ const AttendanceCalendar: React.FC<AttendanceCalendarProps> = ({ person, initial
             <h2 className="truncate text-lg font-extrabold text-[#14226B]">Attendance Calendar</h2>
             <p className="break-words text-xs font-medium leading-4 text-slate-500">
               {person
-                ? `${person.name} · ${person.role} · ${person.employeeCode}`
+                ? `${person.name} · ${person.role} · ${formatProfileId(person.employeeCode, person.role)}`
                 : 'Select a person'}
             </p>
           </div>

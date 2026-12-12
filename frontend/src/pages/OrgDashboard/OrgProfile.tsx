@@ -13,13 +13,14 @@ import {
   Pencil,
   Phone,
   ShieldCheck,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import { Card, CardTitle, PrimaryButton } from "../ManagerDashboard/ui";
 import { RoleBadge, Switch } from "./Layout";
 import { getOrgPreferenceUserId, getOrgTheme, type OrgTheme, setOrgTheme, useOrg } from "./store";
 
-const Profile: React.FC = () => {
+const OrgProfile: React.FC = () => {
   const { data, set, log } = useOrg();
   const userId = getOrgPreferenceUserId(data);
   const [theme, setTheme] = React.useState<OrgTheme>(() => getOrgTheme(userId));
@@ -192,6 +193,19 @@ const Profile: React.FC = () => {
             <div className="mt-2">
               <RoleBadge label={data.admin.role} icon={isFounder ? Crown : UserRound} variant={isFounder ? "founder" : "standard"} />
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                set("admin", (admin) => ({ ...admin, image: "" }));
+                setPictureError("");
+                log("Removed the organization admin profile picture");
+              }}
+              disabled={!data.admin.image}
+              className="mt-3 inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-xl border border-white/30 bg-white/10 px-3.5 text-xs font-bold text-white shadow-sm backdrop-blur-sm transition hover:border-rose-200/70 hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Trash2 size={14} />
+              Remove Picture
+            </button>
           </div>
         </div>
         {pictureError && <p role="alert" className="relative mt-3 text-xs font-semibold text-rose-100">{pictureError}</p>}
@@ -361,7 +375,7 @@ function ProfileField({
             value={value}
             onChange={(event) => onChange(event.target.value)}
             placeholder="Not provided"
-            className="min-w-0 flex-1 bg-transparent text-[13px] font-bold text-[#10284A] outline-none placeholder:text-[#9AA6BA]"
+            className="profile-field-control min-w-0 flex-1 bg-transparent text-[13px] font-bold text-[#10284A] outline-none placeholder:text-[#9AA6BA]"
           />
         ) : (
           <span className={`min-w-0 flex-1 break-words text-[13px] font-semibold ${value ? "text-[#14226B]" : "text-gray-400"}`}>
@@ -374,4 +388,4 @@ function ProfileField({
   );
 }
 
-export default Profile;
+export default OrgProfile;

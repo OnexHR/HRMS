@@ -15,6 +15,7 @@ import AddEmployeeModal, { type EmployeeFormValues } from "../HR-Admin/EmployeeM
 import ProfileDetailsModal, { type DirectoryProfile } from "../HR-Admin/EmployeeManagement/ProfileDetailsModal";
 import { INITIAL_MANAGERS, type Manager } from "../HR-Admin/directoryData";
 import { downloadCsv } from "../ManagerDashboard/ui";
+import { formatProfileId } from "../../lib/sessionIdentity";
 
 const Admins: React.FC = () => {
   const [params] = useSearchParams();
@@ -89,7 +90,7 @@ const Admins: React.FC = () => {
     downloadCsv("hr-admin-directory.csv", [
       ["HR Admin ID", "Name", "Department", "Email", "Status"],
       ...list.map((admin) => [
-        admin.id,
+        formatProfileId(admin.id, "admin"),
         admin.name,
         admin.department,
         admin.email,
@@ -102,7 +103,7 @@ const Admins: React.FC = () => {
     downloadCsv("manager-directory.csv", [
       ["Manager ID", "Name", "Designation", "Department", "Email", "Phone", "Team Size", "Status", "Join Date", "Reports To"],
       ...visibleManagers.map((manager) => [
-        manager.employeeCode,
+        formatProfileId(manager.employeeCode, "manager"),
         manager.name,
         manager.designation,
         manager.department,

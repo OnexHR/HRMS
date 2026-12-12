@@ -22,7 +22,11 @@ const reviewStatusLabel = (status: Review["status"]) =>
 const ratingFromGoals = (goals: number, goalsDone: number) =>
   goals > 0 ? Math.round((Math.min(goals, Math.max(0, goalsDone)) / goals) * 50) / 10 : 0;
 
-const Performance: React.FC = () => {
+type PerformanceProps = {
+  employeeOnly?: boolean;
+};
+
+const Performance: React.FC<PerformanceProps> = ({ employeeOnly = false }) => {
   const { data, set, log, notify } = useOrg();
   const [department, setDepartment] = React.useState("");
   const [status, setStatus] = React.useState("");
@@ -39,7 +43,9 @@ const Performance: React.FC = () => {
   const [editError, setEditError] = React.useState("");
   const employee = (id: string) => data.employees.find((e) => e.id === id);
 
-  const reviews = data.reviews;
+  const reviews = employeeOnly
+    ? data.reviews.filter((review) => data.employees.some((person) => person.id === review.employeeId))
+    : data.reviews;
   const completed = reviews.filter((r) => r.status === "Completed");
   const rated = completed.filter((r) => r.rating !== null);
   const avg = rated.length ? rated.reduce((s, r) => s + (r.rating ?? 0), 0) / rated.length : null;

@@ -1,6 +1,8 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, ChevronRight, Home, X } from "lucide-react";
+import { ArrowRight, ChevronRight, Home, Search, X } from "lucide-react";
+import StyledSelect, { type SelectOption } from "../EmployeeDashboard/components/StyledSelect";
+import UnifiedStatCard from "../../components/UnifiedStatCard";
 
 /* ---------- small helpers ---------- */
 export const initials = (name: string) =>
@@ -64,39 +66,22 @@ export function Pill({ text, tone }: { text: string; tone?: Tone }) {
 
 /* ---------- cards ---------- */
 const statTones = {
-  blue: "bg-[#E4ECFF] border-blue-200 text-blue-600",
-  green: "bg-[#DDF6E6] border-emerald-200 text-emerald-600",
-  orange: "bg-[#FFE9D6] border-orange-200 text-orange-600",
-  purple: "bg-[#F0E4FF] border-purple-200 text-purple-600",
-  red: "bg-[#FFE1E3] border-rose-200 text-rose-600",
+  blue: { background: "bg-[#E4ECFF]", icon: "text-[#1D4ED8]" },
+  green: { background: "bg-[#DDF6E6]", icon: "text-green-600" },
+  orange: { background: "bg-[#FFE9D6]", icon: "text-orange-600" },
+  purple: { background: "bg-[#F0E4FF]", icon: "text-violet-600" },
+  red: { background: "bg-[#FFE1E3]", icon: "text-rose-600" },
 };
 export function StatCard({ label, value, sub, icon: Icon, tone }: { label: string; value: React.ReactNode; sub: string; icon: React.ElementType; tone: keyof typeof statTones }) {
+  const style = statTones[tone];
   return (
-    <section
-      className={`admin-stat-card min-w-0 rounded-2xl border p-3.5 ${statTones[tone]}`}
-      style={{ containerType: "inline-size" }}
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
-          <Icon size={18} />
-        </div>
-        <p
-          className="min-w-0 flex-1 break-words font-medium leading-tight text-[#14226B]"
-          style={{ fontSize: "clamp(10px, 5.2cqw, 13px)" }}
-        >
-          {label}
-        </p>
-      </div>
-      <div className="mt-4 flex min-w-0 items-baseline justify-center gap-1.5">
-        <h2
-          className="whitespace-nowrap text-center font-extrabold leading-tight text-[#14226B]"
-          style={{ fontSize: "clamp(20px, 10.5cqw, 28px)" }}
-        >
-          {value}
-        </h2>
-      </div>
-      <p className="mt-1 truncate text-center text-[11px] font-medium text-[#52658F]">{sub}</p>
-    </section>
+    <UnifiedStatCard
+      label={label}
+      value={value}
+      detail={sub}
+      icon={<Icon size={18} className={style.icon} />}
+      tone={`${style.background} border-white/80`}
+    />
   );
 }
 
@@ -105,12 +90,44 @@ export const Card: React.FC<{ className?: string; children: React.ReactNode }> =
 );
 export const CardTitle: React.FC<{ icon: React.ElementType; title: string; action?: React.ReactNode; size?: "default" | "large" }> = ({ icon: Icon, title, action }) => (
   <div className="flex items-center justify-between gap-3">
-    <div className="flex items-center gap-2.5"><Icon size={24} className="text-[#2459A6]" /><h2 className="text-[20px] font-extrabold text-[#14226B]">{title}</h2></div>
+    <div className="flex items-center gap-2.5"><Icon size={20} className="text-[#2459A6]" /><h2 className="text-[20px] font-extrabold text-[#14226B]">{title}</h2></div>
     {action}
   </div>
 );
 export const LinkButton: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({ onClick, children }) => (
   <button type="button" onClick={onClick} className="flex items-center gap-1 text-[11px] font-bold text-[#2459A6] hover:underline">{children} <ArrowRight size={13} /></button>
+);
+export const SearchField: React.FC<{
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  ariaLabel: string;
+  className?: string;
+}> = ({ value, onChange, placeholder, ariaLabel, className = "" }) => (
+  <div
+    role="search"
+    className={`manager-search-field flex h-10 min-w-[200px] items-center gap-2 rounded-lg border border-[#DCE6F7] bg-white px-3 text-[#2459A6] transition focus-within:border-[#1D5BFF] focus-within:ring-4 focus-within:ring-blue-100 ${className}`}
+  >
+    <Search size={15} className="shrink-0" />
+    <input
+      type="text"
+      aria-label={ariaLabel}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      placeholder={placeholder}
+      className="manager-search-input !border-0 !rounded-none !bg-transparent !shadow-none !outline-none focus:!border-0 focus:!shadow-none focus:!outline-none focus:!ring-0 min-w-0 flex-1 text-[13px] text-[#10284A] placeholder:text-[#7C8CA6]"
+    />
+    {value && (
+      <button
+        type="button"
+        aria-label={`Clear ${ariaLabel.toLowerCase()}`}
+        onClick={() => onChange("")}
+        className="shrink-0 text-[#617492] transition hover:text-[#1D4ED8]"
+      >
+        <X size={14} />
+      </button>
+    )}
+  </div>
 );
 export function QuickActions({ items }: { items: Array<[string, React.ElementType, () => void]> }) {
   return (
@@ -142,11 +159,20 @@ export const Pager: React.FC<{ page: number; pages: number; setPage: (page: numb
   </div>
 );
 export function SelectBox({ value, onChange, allLabel, options }: { value: string; onChange: (value: string) => void; allLabel: string; options: string[] }) {
+  const selectOptions: SelectOption[] = [
+    { value: "", label: allLabel },
+    ...options.map((item) => ({ value: item, label: item })),
+  ];
   return (
-    <select value={value} onChange={(event) => onChange(event.target.value)} aria-label={allLabel} className="h-10 rounded-lg border border-[#DCE6F7] bg-white px-3 text-[13px] font-semibold text-[#10284A] outline-none focus:border-[#1F63E8]">
-      <option value="">{allLabel}</option>
-      {options.map((item) => <option key={item} value={item}>{item}</option>)}
-    </select>
+    <div className="min-w-[160px] max-w-full">
+      <StyledSelect
+        value={value}
+        onChange={onChange}
+        options={selectOptions}
+        ariaLabel={allLabel}
+        triggerClassName="h-10 min-w-0 py-2.5 pl-3 pr-10 text-[13px] shadow-[0_4px_14px_rgba(37,70,170,0.08)]"
+      />
+    </div>
   );
 }
 export const PrimaryButton: React.FC<{ onClick: () => void; children: React.ReactNode; outline?: boolean; gradient?: boolean }> = ({ onClick, children, outline, gradient }) => (
@@ -154,10 +180,32 @@ export const PrimaryButton: React.FC<{ onClick: () => void; children: React.Reac
 );
 
 /* ---------- modal ---------- */
+function useModalBehavior(onClose: () => void) {
+  const closeRef = React.useRef(onClose);
+
+  React.useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+
+  React.useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeRef.current();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+}
+
 export function InfoModal({ title, message, onClose }: { title: string; message: string; onClose: () => void }) {
+  useModalBehavior(onClose);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[#10284A]/35 p-4" onClick={onClose}>
-      <section role="dialog" aria-modal="true" className="w-full max-w-sm rounded-xl bg-white p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+    <div className="manager-modal-backdrop fixed inset-0 grid place-items-center overflow-y-auto p-4" onClick={onClose}>
+      <section role="dialog" aria-modal="true" className="manager-modal-card my-auto w-full max-w-sm bg-white p-5" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between"><h2 className="text-sm font-extrabold">{title}</h2><button type="button" onClick={onClose} aria-label="Close"><X size={17} /></button></div>
         <p className="mt-3 text-xs leading-5 text-[#52688A]">{message}</p>
         <button type="button" onClick={onClose} className="mt-4 rounded-lg bg-[#1F63E8] px-4 py-2 text-xs font-bold text-white">Okay</button>
@@ -166,9 +214,10 @@ export function InfoModal({ title, message, onClose }: { title: string; message:
   );
 }
 export function DetailModal({ title, subtitle, rows, onClose }: { title: string; subtitle?: string; rows: Array<[string, React.ReactNode]>; onClose: () => void }) {
+  useModalBehavior(onClose);
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-[#10284A]/35 p-4" onClick={onClose}>
-      <section role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-sm rounded-xl bg-white p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+    <div className="manager-modal-backdrop fixed inset-0 grid place-items-center overflow-y-auto p-4" onClick={onClose}>
+      <section role="dialog" aria-modal="true" aria-label={title} className="manager-modal-card my-auto w-full max-w-sm bg-white p-5" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3"><Avatar name={title} size={44} /><div><h2 className="text-sm font-extrabold">{title}</h2>{subtitle && <p className="mt-0.5 text-[11px] text-[#617492]">{subtitle}</p>}</div></div>
           <button type="button" onClick={onClose} aria-label="Close"><X size={18} /></button>
@@ -323,7 +372,7 @@ export function PageShell({ crumb, title, subtitle, icon: Icon, actions, childre
   const navigate = useNavigate();
   return (
     <div>
-      <section className="relative overflow-hidden border-b border-[#DCE8FA] bg-gradient-to-r from-[#E6F0FF] via-[#EEF4FF] to-[#D9E8FF] px-4 py-5 lg:px-6">
+      <section className="relative overflow-hidden border-b border-[#DCE8FA] bg-gradient-to-r from-[#E6F0FF] via-[#EEF4FF] to-[#D9E8FF] px-4 py-5 sm:px-6 lg:px-6">
         <div className="pointer-events-none absolute -right-10 -top-14 h-56 w-56 rounded-full bg-white/55" />
         <div className="pointer-events-none absolute right-10 top-1/2 hidden -translate-y-1/2 text-[#2F6BEA]/20 md:block"><Icon size={120} strokeWidth={1.3} /></div>
         <nav aria-label="Breadcrumb" className="relative flex items-center gap-1.5 text-[12px] text-[#4B5F7D]">
@@ -332,11 +381,16 @@ export function PageShell({ crumb, title, subtitle, icon: Icon, actions, childre
           <ChevronRight size={12} /><span>{crumb}</span>
         </nav>
         <div className="relative mt-2 flex flex-wrap items-end justify-between gap-3">
-          <div><h1 className="text-[28px] font-extrabold leading-none tracking-tight text-[#10284A]">{title}</h1><p className="mt-1.5 text-[13px] text-[#4B5F7D]">{subtitle}</p></div>
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/80 text-[#1D4ED8] shadow-sm">
+              <Icon size={25} strokeWidth={2} />
+            </span>
+            <div><h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-[#10284A]">{title}</h1><p className="mt-1.5 text-[13px] text-[#4B5F7D]">{subtitle}</p></div>
+          </div>
           {actions && <div className="relative z-[1] flex flex-wrap items-center gap-3">{actions}</div>}
         </div>
       </section>
-<div className="space-y-6 p-6">{children}</div>
+<div className="space-y-6 p-4 sm:p-6">{children}</div>
     </div>
   );
 }

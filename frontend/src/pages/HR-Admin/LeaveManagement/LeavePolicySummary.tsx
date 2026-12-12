@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react'
+import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { BookOpen, Search, Users } from 'lucide-react'
 import StyledSelect from '../../EmployeeDashboard/components/StyledSelect'
 import { INITIAL_EMPLOYEES, INITIAL_MANAGERS } from '../directoryData'
@@ -118,17 +120,23 @@ const getInitials = (name: string) =>
 type LeavePolicySummaryProps = {
   people?: LeavePolicySummaryPerson[]
   policies?: LeavePolicySummaryItem[]
+  employeeOnly?: boolean
 }
 
 const LeavePolicySummary: React.FC<LeavePolicySummaryProps> = ({
   people: peopleProp,
   policies: policiesProp,
 }) => {
+  const location = useLocation()
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('All')
   const [selectedPerson, setSelectedPerson] = useState<LeavePolicySummaryPerson | null>(null)
   const peopleRows = peopleProp ?? people
   const policyRows = policiesProp ?? policies
+
+  useEffect(() => {
+    setSelectedPerson(null)
+  }, [location.pathname])
 
   const filteredPeople = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -140,11 +148,18 @@ const LeavePolicySummary: React.FC<LeavePolicySummaryProps> = ({
     })
   }, [peopleRows, roleFilter, search])
 
+  useEffect(() => {
+    if (
+      selectedPerson &&
+      !filteredPeople.some((person) => person.id === selectedPerson.id)
+    ) {
+      setSelectedPerson(null)
+    }
+  }, [filteredPeople, selectedPerson])
+
   const selectedPersonRow = selectedPerson
     ? peopleRows.find((person) => person.id === selectedPerson.id) ?? null
-    : peopleProp
-      ? filteredPeople[0] ?? null
-      : null
+    : null
   const selectedUsage = selectedPersonRow
     ? selectedPersonRow.usage ??
       (selectedPersonRow.demoProfile === undefined
@@ -169,7 +184,7 @@ const LeavePolicySummary: React.FC<LeavePolicySummaryProps> = ({
               <Users className="h-5 w-5 text-blue-600" />
               <h3 className="text-sm font-bold text-[#14226B]">People</h3>
             </div>
-            <span className="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">
+            <span className="rounded-full bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-2.5 py-1 text-xs font-semibold text-white shadow-sm">
               {filteredPeople.length}
             </span>
           </div>

@@ -297,7 +297,7 @@ const AllQueries: React.FC<AllQueriesProps> = ({
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {/* Query list */}
-        <div className="max-h-[20rem] min-h-[14rem] overflow-y-auto rounded-2xl border border-blue-200 bg-white">
+        <div className="query-card-list max-h-[20rem] min-h-[14rem] overflow-y-auto rounded-2xl border border-blue-200 bg-white p-2">
           {loading ? (
             <p className="flex items-center gap-2 px-5 py-6 text-sm text-gray-400">
               <Loader2 size={16} className="animate-spin" />
@@ -310,7 +310,7 @@ const AllQueries: React.FC<AllQueriesProps> = ({
                 : "No queries match your search."}
             </p>
           ) : (
-            <ul>
+            <ul className="space-y-2">
               {filtered.map((query, index) => {
                 const { label, pill } = STATUS_META[query.status] ?? STATUS_META.open;
                 const isActive = query._id === active?._id;
@@ -321,7 +321,7 @@ const AllQueries: React.FC<AllQueriesProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveId(query._id)}
-                      className={`w-full border-b border-blue-100 px-5 py-4 text-left transition ${
+                      className={`query-card-row w-full rounded-xl border border-blue-200 px-5 py-4 text-left transition hover:border-blue-300 hover:bg-blue-50 hover:shadow-sm ${
                         isActive ? "bg-[#F1F7FF]" : "hover:bg-gray-50"
                       }`}
                     >
@@ -361,7 +361,7 @@ const AllQueries: React.FC<AllQueriesProps> = ({
           </div>
         ) : (
           <div className="grid min-w-0 grid-rows-2 gap-3 lg:h-[20rem] lg:justify-self-end lg:w-full">
-            <div className="min-h-[8rem] overflow-y-auto rounded-2xl border border-blue-200 bg-[#F8FAFF] p-4 lg:min-h-0">
+            <div className="query-detail-card min-h-[8rem] overflow-y-auto rounded-2xl border border-blue-200 bg-[#F8FAFF] p-4 lg:min-h-0">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-xs font-medium uppercase tracking-[0.25em] text-gray-400">Your query</p>
                 <span
@@ -414,7 +414,7 @@ const AllQueries: React.FC<AllQueriesProps> = ({
             </div>
 
             <div
-              className={`min-h-[8rem] overflow-y-auto rounded-2xl border p-4 lg:min-h-0 ${
+              className={`query-detail-card min-h-[8rem] overflow-y-auto rounded-2xl border p-4 lg:min-h-0 ${
                 active.review?.trim()
                   ? "border-blue-200 bg-blue-50/60"
                   : "border-blue-200 bg-white"

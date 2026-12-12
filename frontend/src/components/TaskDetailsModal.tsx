@@ -30,7 +30,7 @@ export function TaskViewButton({ taskTitle, onClick }: { taskTitle: string; onCl
       title={`View details for ${taskTitle}`}
       aria-label={`View details for ${taskTitle}`}
       onClick={onClick}
-      className="mx-auto inline-flex rounded-lg border border-blue-100 p-2 text-blue-700 transition hover:bg-blue-50"
+      className="org-task-view-button mx-auto inline-flex rounded-lg border border-blue-100 p-2 text-blue-700 transition hover:bg-blue-50"
     >
       <Eye size={16} />
     </button>
@@ -97,7 +97,7 @@ export default function TaskDetailsModal({
               <ClipboardList size={23} />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">Assigned Task · {task.taskId}</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">Assigned Work · {task.taskId}</p>
               <h2 id="task-details-title" className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">Task Overview</h2>
             </div>
           </div>
