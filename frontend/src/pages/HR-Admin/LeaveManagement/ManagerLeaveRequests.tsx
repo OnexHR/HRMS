@@ -361,18 +361,24 @@ const ManagerLeaveRequests: React.FC<ManagerLeaveRequestsProps> = ({
 
       <div className="overflow-x-auto">
         <div className="flex min-w-[900px] flex-col overflow-hidden" style={{ height: 380 }}>
-          <div className="shrink-0 bg-blue-50">
-            <table className="w-[calc(100%-8px)] table-fixed text-center text-sm">
+          <div className="shrink-0 bg-blue-50 pr-[8px]">
+            <table className="w-full table-fixed text-center text-sm">
               <thead className="bg-blue-50 text-slate-700">
             <tr>
               <th className="px-4 py-3 text-center">Manager ID</th>
               <th className="px-4 py-3 text-center">Manager Name</th>
               <th className="px-4 py-3 text-center">Leave Type</th>
               <th className="px-4 py-3 text-center">From - To</th>
-              <th className="px-4 py-3 text-center">Days</th>
+              <th className="px-4 py-3 text-center align-middle">
+                <span className="inline-block -translate-x-2">Days</span>
+              </th>
               <th className="px-4 py-3 text-center">Reason</th>
-              <th className="px-4 py-3 text-center">Status</th>
-              <th className="px-4 py-3 text-center">Actions</th>
+              <th className="px-4 py-3 text-center align-middle">
+                <span className="inline-block -translate-x-4">Status</span>
+              </th>
+              <th className="px-4 py-3 text-center align-middle">
+                <span className="inline-block -translate-x-2">Actions</span>
+              </th>
             </tr>
           </thead>
             </table>
@@ -390,14 +396,14 @@ const ManagerLeaveRequests: React.FC<ManagerLeaveRequestsProps> = ({
                 <td className="px-4 py-3 align-middle text-center">{request.dates}</td>
                 <td className="px-4 py-3 align-middle text-center">{request.days}</td>
                 <td className="px-4 py-3 align-middle text-center">{request.reason}</td>
-                <td className="px-4 py-3 align-middle text-center">
+                <td className="px-4 py-3 align-middle text-center -translate-x-4">
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${statusClass(request.status)}`}
                   >
                     {request.status}
                   </span>
                 </td>
-                <td className="px-4 py-3 align-middle text-center">
+                <td className="py-3 pl-0 pr-4 align-middle text-center">
                   <div className="flex items-center justify-center gap-2">
                     <button
                       type="button"

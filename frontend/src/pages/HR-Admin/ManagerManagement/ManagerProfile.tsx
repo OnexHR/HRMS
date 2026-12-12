@@ -29,7 +29,7 @@ const ManagerProfile: React.FC = () => {
             </span>
           </div>
 
-          <p className="mt-2 text-sm text-slate-600">Senior Manager · EMP003</p>
+          <p className="mt-2 text-sm text-slate-600">Senior Manager · MGR003</p>
 
           <p className="mt-1 text-sm text-slate-600">Engineering Department</p>
 

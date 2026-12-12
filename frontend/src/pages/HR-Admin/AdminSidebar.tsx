@@ -22,12 +22,13 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useEmployeeAuth } from '../../contexts/EmployeeAuthContext'
+import { useSidebarScroll } from '../../hooks/useSidebarScroll'
 import logo from '../../assets/OnexHRLogo.png'
 
 const menuItems = [
   { name: 'Overview', icon: LayoutDashboard, path: '/admin', end: true },
   { name: 'Worklist', icon: ListChecks, path: '/admin/worklist' },
-  { name: 'Assign Task', icon: ClipboardPlus, path: '/admin/assign-task' },
+  { name: 'Assign Work', icon: ClipboardPlus, path: '/admin/assign-task' },
   { name: 'Employee Management', icon: Users, path: '/admin/employees' },
   { name: 'Manager Management', icon: UserRoundCog, path: '/admin/managers' },
   { name: 'Recruitment & Hiring', icon: BriefcaseBusiness, path: '/admin/recruitment' },
@@ -51,6 +52,8 @@ const AdminSidebar: React.FC = () => {
   const navigate = useNavigate()
   const { logout } = useAuth()
   const { logout: employeeLogout } = useEmployeeAuth()
+  const navRef = React.useRef<HTMLElement | null>(null)
+  useSidebarScroll('admin', navRef)
 
   const handleLogout = () => {
     employeeLogout()
@@ -73,6 +76,7 @@ const AdminSidebar: React.FC = () => {
       </div>
 
       <nav
+        ref={navRef}
         aria-label="Admin navigation"
         className="mt-6 min-h-0 flex-1 space-y-2 overflow-y-auto px-4"
       >

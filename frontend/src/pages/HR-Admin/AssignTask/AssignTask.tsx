@@ -5,25 +5,26 @@ import FilterResetButton from "../../../components/FilterResetButton";
 import StatCardPanel from "../../../components/StatCardPanel";
 import TaskDetailsModal, { TaskViewButton } from "../../../components/TaskDetailsModal";
 import TaskDateFilter from "../../../components/TaskDateFilter";
+import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 import {
   DataTable,
   OrgStatCard,
   PageShell,
-  Select,
   TextAreaField,
   TextField,
 } from "../../OrgDashboard/Layout";
 import { newId } from "../../OrgDashboard/data";
 import type { OrgTaskPriority, OrgTaskStatus } from "../../OrgDashboard/data";
-import { employeeAdminApi } from "../../../lib/employeeApi";
+import employeeApi, { employeeAdminApi } from "../../../lib/employeeApi";
 import { INITIAL_MANAGERS } from "../directoryData";
 import type { ManagerOption } from "../../../types/Employee";
 
-const STORAGE_KEY = "onexhr.hr-admin.manager-task-assignments.v1";
+const MANAGER_STORAGE_KEY = "onexhr.hr-admin.manager-task-assignments.v1";
+const EMPLOYEE_STORAGE_KEY = "onexhr.manager.employee-task-assignments.v1";
 const PRIORITIES: OrgTaskPriority[] = ["Low", "Medium", "High"];
 const STATUSES: OrgTaskStatus[] = ["Not Started", "In Progress", "On Hold", "Pending", "Completed"];
 
-type ManagerRecipient = {
+type Recipient = {
   id: string;
   apiId: string | null;
   name: string;
@@ -45,6 +46,33 @@ type Assignment = {
   createdAt: string;
 };
 
+const DEMO_EMPLOYEE_ASSIGNMENTS: Assignment[] = [
+  {
+    id: "demo-manager-task-202",
+    taskId: "MGR-202",
+    title: "Audit new-joiner documentation",
+    description: "Review the latest employee onboarding documents and flag missing items.",
+    assignedTo: "EMP001",
+    assignedBy: "Manager",
+    dueDate: "2026-12-12",
+    priority: "Medium",
+    status: "Not Started",
+    createdAt: "2026-12-01",
+  },
+  {
+    id: "demo-manager-task-201",
+    taskId: "MGR-201",
+    title: "Review December leave calendar",
+    description: "Check the team leave calendar and highlight overlaps.",
+    assignedTo: "EMP003",
+    assignedBy: "Manager",
+    dueDate: "2026-12-08",
+    priority: "High",
+    status: "In Progress",
+    createdAt: "2026-11-29",
+  },
+];
+
 function isAssignment(value: unknown): value is Assignment {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const task = value as Record<string, unknown>;
@@ -64,19 +92,19 @@ function isAssignment(value: unknown): value is Assignment {
   );
 }
 
-function readAssignments(): Assignment[] {
+function readAssignments(storageKey: string, employeeMode: boolean): Assignment[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return employeeMode ? DEMO_EMPLOYEE_ASSIGNMENTS : [];
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter(isAssignment) : [];
   } catch (error) {
     console.error("Could not read the HR Admin task assignment history.", error);
-    return [];
+    return employeeMode ? DEMO_EMPLOYEE_ASSIGNMENTS : [];
   }
 }
 
-function getDemoManagers(): ManagerRecipient[] {
+function getDemoManagers(): Recipient[] {
   return INITIAL_MANAGERS
     .filter((manager) => manager.status === "Active")
     .map((manager) => ({
@@ -89,6 +117,15 @@ function getDemoManagers(): ManagerRecipient[] {
     }));
 }
 
+function getDemoEmployees(): Recipient[] {
+  return [
+    { id: "EMP001", apiId: null, name: "Ayesha Khan", email: "ayesha.khan@onexhr.com", department: "Engineering", designation: "Software Engineer" },
+    { id: "EMP002", apiId: null, name: "Rahul Verma", email: "rahul.verma@onexhr.com", department: "Product", designation: "Product Executive" },
+    { id: "EMP003", apiId: null, name: "Priya Sharma", email: "priya.sharma@onexhr.com", department: "Design", designation: "UI/UX Designer" },
+    { id: "EMP004", apiId: null, name: "Daniel Lee", email: "daniel.lee@onexhr.com", department: "Engineering", designation: "QA Engineer" },
+  ];
+}
+
 function dateLabel(date: string | null) {
   if (!date) return "—";
   const parsed = new Date(`${date.slice(0, 10)}T00:00:00`);
@@ -97,11 +134,17 @@ function dateLabel(date: string | null) {
     : parsed.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
 }
 
-const AssignTask: React.FC = () => {
-  const [managers, setManagers] = React.useState<ManagerRecipient[]>([]);
+type AssignTaskProps = { recipientMode?: "manager" | "employee" };
+
+const AssignTask: React.FC<AssignTaskProps> = ({ recipientMode = "manager" }) => {
+  const isEmployeeMode = recipientMode === "employee";
+  const storageKey = isEmployeeMode ? EMPLOYEE_STORAGE_KEY : MANAGER_STORAGE_KEY;
+  const recipientLabel = isEmployeeMode ? "employee" : "manager";
+  const recipientLabelCapitalized = isEmployeeMode ? "Employee" : "Manager";
+  const [managers, setManagers] = React.useState<Recipient[]>([]);
   const [isDemoMode, setIsDemoMode] = React.useState(false);
   const [loadError, setLoadError] = React.useState("");
-  const [assignments, setAssignments] = React.useState(readAssignments);
+  const [assignments, setAssignments] = React.useState(() => readAssignments(storageKey, isEmployeeMode));
   const [title, setTitle] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [assignee, setAssignee] = React.useState("");
@@ -115,34 +158,57 @@ const AssignTask: React.FC = () => {
 
   React.useEffect(() => {
     let active = true;
-    employeeAdminApi
-      .get<{ managers: Array<ManagerOption & { department?: string; designation?: string; status?: string }> }>("/admin/managers")
+    const loadRecipients = isEmployeeMode
+      ? employeeApi.get<{ rows: Array<{ _id?: string; name?: string; firstName?: string; lastName?: string; employeeCode?: string; email?: string; department?: string; designation?: string; status?: string }> }>("/team/attendance/rows")
+      : employeeAdminApi.get<{ managers: Array<ManagerOption & { department?: string; designation?: string; status?: string }> }>("/admin/managers");
+
+    loadRecipients
       .then(({ data }) => {
-        if (!Array.isArray(data?.managers)) throw new Error("The manager list response was invalid.");
-        const recipients = data.managers
-          .filter((manager) => !manager.status || manager.status.toLowerCase() === "active")
-          .map((manager) => {
-            const firstName = typeof manager.firstName === "string" ? manager.firstName : "";
-            const lastName = typeof manager.lastName === "string" ? manager.lastName : "";
-            const employeeCode = typeof manager.employeeCode === "string" ? manager.employeeCode : "";
-            return {
-              id: manager._id,
-              apiId: manager._id,
-              name: `${firstName} ${lastName}`.trim() || employeeCode || "Manager",
-              email: typeof manager.email === "string" ? manager.email : "",
-              department: typeof manager.department === "string" ? manager.department : "",
-              designation: typeof manager.designation === "string" ? manager.designation : "Manager",
-            };
-          });
+        let recipients: Recipient[];
+        if (isEmployeeMode) {
+          const rows = (data as { rows?: Array<{ _id?: string; name?: string; firstName?: string; lastName?: string; employeeCode?: string; email?: string; department?: string; designation?: string; status?: string }> }).rows;
+          if (!Array.isArray(rows)) throw new Error("The employee list response was invalid.");
+          recipients = rows
+            .filter((employee) => !employee.status || employee.status.toLowerCase() === "active")
+            .map((employee) => {
+              const name = employee.name || `${employee.firstName ?? ""} ${employee.lastName ?? ""}`.trim();
+              return {
+                id: employee.employeeCode || employee._id || name,
+                apiId: employee._id ?? null,
+                name: name || employee.employeeCode || "Employee",
+                email: employee.email ?? "",
+                department: employee.department ?? "",
+                designation: employee.designation ?? "Employee",
+              };
+            });
+        } else {
+          const managers = (data as { managers?: Array<ManagerOption & { department?: string; designation?: string; status?: string }> }).managers;
+          if (!Array.isArray(managers)) throw new Error("The manager list response was invalid.");
+          recipients = managers
+            .filter((manager) => !manager.status || manager.status.toLowerCase() === "active")
+            .map((manager) => {
+              const firstName = typeof manager.firstName === "string" ? manager.firstName : "";
+              const lastName = typeof manager.lastName === "string" ? manager.lastName : "";
+              const employeeCode = typeof manager.employeeCode === "string" ? manager.employeeCode : "";
+              return {
+                id: manager._id,
+                apiId: manager._id,
+                name: `${firstName} ${lastName}`.trim() || employeeCode || "Manager",
+                email: typeof manager.email === "string" ? manager.email : "",
+                department: typeof manager.department === "string" ? manager.department : "",
+                designation: typeof manager.designation === "string" ? manager.designation : "Manager",
+              };
+            });
+        }
         if (!active) return;
         setManagers(recipients);
         setAssignee((current) => current || recipients[0]?.id || "");
       })
       .catch((error: unknown) => {
-        console.error("Could not load managers for task assignment.", error);
+        console.error(`Could not load ${recipientLabel}s for task assignment.`, error);
         if (!active) return;
-        setLoadError(error instanceof Error ? error.message : "Manager list is unavailable.");
-        const demo = getDemoManagers();
+        setLoadError(error instanceof Error ? error.message : `${recipientLabelCapitalized} list is unavailable.`);
+        const demo = isEmployeeMode ? getDemoEmployees() : getDemoManagers();
         setManagers(demo);
         setAssignee((current) => current || demo[0]?.id || "");
         setIsDemoMode(true);
@@ -151,15 +217,17 @@ const AssignTask: React.FC = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isEmployeeMode, recipientLabel, recipientLabelCapitalized]);
 
   const saveAssignments = (next: Assignment[]) => {
-    setAssignments(next);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      setAssignments(next);
+      return true;
     } catch (error) {
       console.error("Could not save the HR Admin task assignment history.", error);
       setNotice({ message: "The assignment could not be saved in this browser.", tone: "error" });
+      return false;
     }
   };
 
@@ -167,7 +235,7 @@ const AssignTask: React.FC = () => {
     const nextErrors: typeof errors = {};
     if (!title.trim()) nextErrors.title = "Enter a task title.";
     if (!managers.some((manager) => manager.id === assignee)) {
-      nextErrors.assignee = "Select an active manager.";
+      nextErrors.assignee = `Select an active ${recipientLabel}.`;
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -178,11 +246,11 @@ const AssignTask: React.FC = () => {
     const id = newId("TASK");
     const assignment: Assignment = {
       id,
-      taskId: `HR-${id.slice(-6).toUpperCase()}`,
+      taskId: `${isEmployeeMode ? "MGR" : "HR"}-${id.slice(-6).toUpperCase()}`,
       title: title.trim(),
       description: description.trim(),
       assignedTo: recipient.id,
-      assignedBy: "HR Admin",
+      assignedBy: isEmployeeMode ? "Manager" : "HR Admin",
       dueDate: dueDate || null,
       priority,
       status: "Not Started",
@@ -192,7 +260,8 @@ const AssignTask: React.FC = () => {
 
     try {
       if (!isDemoMode && recipient.apiId) {
-        await employeeAdminApi.post("/tasks", {
+        const api = isEmployeeMode ? employeeApi : employeeAdminApi;
+        await api.post("/tasks", {
           title: assignment.title,
           description: assignment.description,
           assignedTo: recipient.apiId,
@@ -201,7 +270,7 @@ const AssignTask: React.FC = () => {
           attachments: [],
         });
       }
-      saveAssignments([assignment, ...assignments]);
+      if (!saveAssignments([assignment, ...assignments])) return;
       setNotice({
         message: isDemoMode
           ? `Task assigned to ${recipient.name} in this browser's demo workspace.`
@@ -214,7 +283,7 @@ const AssignTask: React.FC = () => {
       setPriority("Medium");
       setErrors({});
     } catch (error) {
-      console.error("Could not assign a task to the manager.", error);
+      console.error(`Could not assign a task to the ${recipientLabel}.`, error);
       setNotice({
         message: error instanceof Error ? error.message : "Could not assign this task. Please try again.",
         tone: "error",
@@ -239,14 +308,16 @@ const AssignTask: React.FC = () => {
 
   return (
     <PageShell
-      crumb="Assign Task"
-      title="Assign Task"
-      subtitle="Assign work to managers, then track the tasks you've created."
+      crumb="Assign Work"
+      title="Assign Work"
+      subtitle={isEmployeeMode
+        ? "Assign work to employees, then track the tasks you've created."
+        : "Assign work to managers, then track the tasks you've created."}
       icon={ClipboardList}
     >
-      {isDemoMode && (
+      {isDemoMode && !isEmployeeMode && (
         <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-          Could not load the live manager directory ({loadError}). Demo managers are available; assignments are saved in this browser.
+          Could not load the live {recipientLabel} directory ({loadError}). Demo {recipientLabel}s are available; assignments are saved in this browser.
         </div>
       )}
       {notice && (
@@ -270,7 +341,7 @@ const AssignTask: React.FC = () => {
       </StatCardPanel>
 
       <Card>
-        <CardTitle icon={ClipboardList} title="Assign a Task" />
+        <CardTitle icon={ClipboardList} title="Assign Work" />
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <TextField
             label="Task title"
@@ -281,13 +352,11 @@ const AssignTask: React.FC = () => {
           />
           <label className="block">
             <span className="text-[12px] font-semibold text-[#4B5F7D]">Assign to</span>
-            <Select
-              ariaLabel="Assign to manager"
-              variant="field"
-              invalid={Boolean(errors.assignee)}
+            <StyledSelect
+              ariaLabel={`Assign to ${recipientLabel}`}
               value={assignee}
               onChange={setAssignee}
-              placeholder="Select a manager"
+              placeholder={`Select a ${recipientLabel}`}
               options={managers.map((manager) => ({
                 value: manager.id,
                 label: `${manager.name} · ${manager.designation}${manager.department ? ` · ${manager.department}` : ""}`,
@@ -297,15 +366,14 @@ const AssignTask: React.FC = () => {
               <span role="alert" className="mt-1 block text-[11px] font-semibold text-[#D2444F]">{errors.assignee}</span>
             )}
             {!managers.length && (
-              <span className="mt-1 block text-[11px] text-[#8795AA]">Add an active manager before assigning tasks.</span>
+              <span className="mt-1 block text-[11px] text-[#8795AA]">Add an active {recipientLabel} before assigning tasks.</span>
             )}
           </label>
           <TextField label="Due date (optional)" type="date" value={dueDate} onChange={setDueDate} />
           <label className="block">
             <span className="text-[12px] font-semibold text-[#4B5F7D]">Priority</span>
-            <Select
+            <StyledSelect
               ariaLabel="Task priority"
-              variant="field"
               value={priority}
               onChange={(value) => {
                 if (PRIORITIES.includes(value as OrgTaskPriority)) setPriority(value as OrgTaskPriority);
@@ -317,7 +385,7 @@ const AssignTask: React.FC = () => {
             label="Task details (optional)"
             value={description}
             onChange={setDescription}
-            placeholder="Add context or instructions for the manager."
+            placeholder={`Add context or instructions for the ${recipientLabel}.`}
             className="md:col-span-2"
           />
         </div>
@@ -328,7 +396,7 @@ const AssignTask: React.FC = () => {
             disabled={!managers.length}
             className="employee-primary-action inline-flex h-10 items-center gap-2 rounded-lg px-4 text-[13px] font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <ClipboardList size={15} />Assign Task
+            <ClipboardList size={15} />Assign Work
           </button>
         </div>
       </Card>
@@ -336,12 +404,12 @@ const AssignTask: React.FC = () => {
       <Card>
         <CardTitle
           icon={ListChecks}
-          title="Assigned Tasks"
+          title="Assigned Work"
           action={
             <div className="flex flex-wrap items-center gap-2">
               <TaskDateFilter value={dueDateFilter} onChange={setDueDateFilter} />
               <div className="w-[160px]">
-                <Select
+                <StyledSelect
                   value={statusFilter}
                   onChange={(value) => {
                     if (value === "All" || STATUSES.includes(value as OrgTaskStatus)) {
@@ -382,7 +450,7 @@ const AssignTask: React.FC = () => {
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-[#10284A]">{manager?.name ?? task.assignedTo}</p>
                     <p className="truncate text-[11px] text-[#8795AA]">
-                      {manager ? `${manager.designation} · ${manager.department}` : "Manager"}
+                      {manager ? `${manager.designation} · ${manager.department}` : recipientLabelCapitalized}
                     </p>
                   </div>
                 );

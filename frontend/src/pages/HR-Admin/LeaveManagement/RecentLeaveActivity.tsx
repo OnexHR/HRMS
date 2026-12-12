@@ -80,7 +80,7 @@ const RecentLeaveActivity: React.FC<{ activities?: LeaveActivity[] }> = ({
           </span>
           <h2 className="text-lg font-bold text-slate-900">Recent Leave Activity</h2>
         </div>
-        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+        <span className="rounded-full bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-3 py-1 text-xs font-semibold text-white shadow-sm">
           {activities.length} updates
         </span>
       </div>

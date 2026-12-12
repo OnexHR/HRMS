@@ -1,10 +1,10 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, BarChart3, Building2, CalendarDays, Check, ClipboardCheck, ClipboardList, Clock3, Crown, Eye, History, LayoutDashboard, Megaphone, Paperclip, PartyPopper, PieChart, Plane, UserRound, UserRoundPlus, Users2, Wallet, X, Zap } from "lucide-react";
+import { ArrowRight, BarChart3, Building2, CalendarDays, ClipboardCheck, ClipboardList, Clock3, Crown, History, Megaphone, Paperclip, PartyPopper, PieChart, Plane, UserRound, UserRoundPlus, Users2, Wallet, X, Zap } from "lucide-react";
 import { Card, CardTitle, Legend, LineChart, LinkButton } from "../ManagerDashboard/ui";
 import StyledSelect from "../EmployeeDashboard/components/StyledSelect";
-import { ActivityList, DashStat, DataTable, MiniFacts, PageShell, PersonCell, QuickTiles, RoleBadge, DonutPanel } from "./Layout";
+import { ActivityList, DashStat, DataTable, LeaveRequestActions, MiniFacts, PageShell, PersonCell, QuickTiles, RoleBadge, DonutPanel } from "./Layout";
 import { adminForPerson, getLeaveRequesterGroup, nextBirthdayDate, WEEK_LABELS, WEEK_PRESENT, attendanceFacts, fmtDate, orgPath } from "./data";
 import type { Employee, LeaveRequest } from "./data";
 import { useOrg } from "./store";
@@ -69,8 +69,10 @@ function formatAdminId(admin: ReturnType<typeof adminForPerson>, fallback: strin
   return `${prefix}-${suffix}`;
 }
 
-function LeaveRequestDetailsModal({ leave, admin, employee, onClose }: {
-  leave: LeaveRequest;
+type LeaveDetailsRequest = Omit<LeaveRequest, "type"> & { type: string };
+
+export function LeaveRequestDetailsModal({ leave, admin, employee, onClose }: {
+  leave: LeaveDetailsRequest;
   admin: ReturnType<typeof adminForPerson>;
   employee?: Employee;
   onClose: () => void;
@@ -290,10 +292,10 @@ const Home: React.FC = () => {
       crumb="Dashboard"
       title={`${greeting}, ${data.admin.name}!`}
       subtitle="Here's your organization overview for this month."
-      icon={LayoutDashboard}
+      icon={Building2}
       actions={
         <div className="relative flex shrink-0 flex-col items-center gap-2">
-          <RoleBadge label="Organization Admin" icon={Building2} hideIcon />
+          <RoleBadge label="Organization Admin" icon={Building2} />
           <RoleBadge label={data.admin.role} icon={data.admin.role === "Founder" ? Crown : UserRound} variant={data.admin.role === "Founder" ? "founder" : "standard"} />
         </div>
       }
@@ -399,45 +401,22 @@ const Home: React.FC = () => {
             {
               label: "Actions",
               render: (l) => (
-                <div className="flex items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedLeave(l)}
-                    title={`View ${nameOf(l.employeeId)}'s leave request`}
-                    aria-label={`View ${nameOf(l.employeeId)}'s leave request details`}
-                    className="grid h-8 w-8 place-items-center rounded-lg border border-blue-300 text-blue-600 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200"
-                  >
-                    <Eye size={16} />
-                  </button>
-                  {l.status === "Pending" && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReviewedLeaveStatuses((current) => ({ ...current, [l.id]: "Approved" }));
-                          decide("leaves", l.id, "Approved");
-                        }}
-                        title={`Approve ${nameOf(l.employeeId)}'s leave request`}
-                        aria-label={`Approve ${nameOf(l.employeeId)}'s leave request`}
-                        className="grid h-8 w-8 place-items-center rounded-lg border border-green-300 text-green-600 transition hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-200"
-                      >
-                        <Check size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReviewedLeaveStatuses((current) => ({ ...current, [l.id]: "Rejected" }));
-                          decide("leaves", l.id, "Rejected");
-                        }}
-                        title={`Reject ${nameOf(l.employeeId)}'s leave request`}
-                        aria-label={`Reject ${nameOf(l.employeeId)}'s leave request`}
-                        className="grid h-8 w-8 place-items-center rounded-lg border border-red-300 text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200"
-                      >
-                        <X size={16} />
-                      </button>
-                    </>
-                  )}
-                </div>
+                <LeaveRequestActions
+                  pending={l.status === "Pending"}
+                  onView={() => setSelectedLeave(l)}
+                  onApprove={() => {
+                    setReviewedLeaveStatuses((current) => ({ ...current, [l.id]: "Approved" }));
+                    decide("leaves", l.id, "Approved");
+                  }}
+                  onReject={() => {
+                    setReviewedLeaveStatuses((current) => ({ ...current, [l.id]: "Rejected" }));
+                    decide("leaves", l.id, "Rejected");
+                  }}
+                  viewTitle={`View ${nameOf(l.employeeId)}'s leave request`}
+                  viewAriaLabel={`View ${nameOf(l.employeeId)}'s leave request details`}
+                  approveTitle={`Approve ${nameOf(l.employeeId)}'s leave request`}
+                  rejectTitle={`Reject ${nameOf(l.employeeId)}'s leave request`}
+                />
               ),
             },
           ]}
@@ -494,7 +473,7 @@ const Home: React.FC = () => {
             <QuickTiles
               items={[
                 ["Invite HR / Admin", UserRoundPlus, () => navigate(`${orgPath("admins")}?new=1`)],
-                ["Assign Task", ClipboardList, () => navigate(orgPath("tasks"))],
+                ["Assign Work", ClipboardList, () => navigate(orgPath("tasks"))],
                 ["Run Payroll", Wallet, () => navigate(orgPath("payroll"))],
                 ["New Announcement", Megaphone, () => navigate(`${orgPath("announcements")}?new=1`)],
               ]}

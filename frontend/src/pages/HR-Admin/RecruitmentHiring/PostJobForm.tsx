@@ -1,7 +1,10 @@
 import React from "react";
 import { Plus, BriefcaseBusiness } from "lucide-react";
+import StyledSelect from "../../EmployeeDashboard/components/StyledSelect";
 
 const PostJobForm: React.FC = () => {
+  const [department, setDepartment] = React.useState("");
+  const [employmentType, setEmploymentType] = React.useState("");
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="mb-6 flex items-center gap-3">
@@ -30,27 +33,37 @@ const PostJobForm: React.FC = () => {
           <label className="mb-1 block text-sm font-medium text-slate-700">
             Department
           </label>
-          <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500">
-            <option value="">Select Department</option>
-            <option>Engineering</option>
-            <option>Human Resources</option>
-            <option>Finance</option>
-            <option>Marketing</option>
-            <option>Sales</option>
-          </select>
+          <StyledSelect
+            value={department}
+            onChange={setDepartment}
+            options={[
+              { value: "", label: "Select Department" },
+              { value: "Engineering", label: "Engineering" },
+              { value: "Human Resources", label: "Human Resources" },
+              { value: "Finance", label: "Finance" },
+              { value: "Marketing", label: "Marketing" },
+              { value: "Sales", label: "Sales" },
+            ]}
+            ariaLabel="Department"
+          />
         </div>
 
         <div>
           <label className="mb-1 block text-sm font-medium text-slate-700">
             Employment Type
           </label>
-          <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500">
-            <option value="">Select Type</option>
-            <option>Full-time</option>
-            <option>Part-time</option>
-            <option>Contract</option>
-            <option>Internship</option>
-          </select>
+          <StyledSelect
+            value={employmentType}
+            onChange={setEmploymentType}
+            options={[
+              { value: "", label: "Select Type" },
+              { value: "Full-time", label: "Full-time" },
+              { value: "Part-time", label: "Part-time" },
+              { value: "Contract", label: "Contract" },
+              { value: "Internship", label: "Internship" },
+            ]}
+            ariaLabel="Employment Type"
+          />
         </div>
 
         <div>

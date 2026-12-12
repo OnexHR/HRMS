@@ -38,13 +38,22 @@ const MONTHS = ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"
 const monthName = (ym: string) =>
   new Date(`${ym}-01T00:00:00`).toLocaleDateString("en-US", { month: "short" });
 
-const Leaves: React.FC = () => {
+type LeavesProps = {
+  employeeOnly?: boolean;
+};
+
+const Leaves: React.FC<LeavesProps> = ({ employeeOnly = false }) => {
   const { data, nameOf, decide } = useOrg();
   const [editingPolicy, setEditingPolicy] = React.useState(false);
   const [requesterFilter, setRequesterFilter] = React.useState<
     "all" | "employee" | "manager" | "admin"
-  >("all");
-  const allLeaves = data.leaves;
+  >(employeeOnly ? "employee" : "all");
+  const allLeaves = employeeOnly
+    ? data.leaves.filter(
+        (leave) =>
+          getLeaveRequesterGroup(leave.employeeId, data.admins, data.employees) === "employee",
+      )
+    : data.leaves;
   const byStatus = (status: LeaveRequest["status"]) =>
     allLeaves.filter((leave) => leave.status === status);
   const pendingLeaves = byStatus("Pending");
@@ -136,7 +145,7 @@ const Leaves: React.FC = () => {
       count: allRequesterRequests.filter(({ group }) => group === "hrAdmin" || group === "otherAdmin").length,
     },
   ];
-  const requestToolbar = (
+  const requestToolbar = !employeeOnly ? (
     <div
       role="group"
       aria-label="Filter leave requests by requester type"
@@ -165,7 +174,7 @@ const Leaves: React.FC = () => {
         </button>
       ))}
     </div>
-  );
+  ) : undefined;
 
   const updateLeaveStatus = (requestId: string | undefined, status: RequestStatus) => {
     if (!requestId) throw new Error("Cannot update a leave request without its request ID.");
@@ -210,9 +219,10 @@ const Leaves: React.FC = () => {
   const currentRequests = allLeaves.filter(
     (leave) => leave.status === "Approved" && leave.from <= TODAY && leave.to >= TODAY,
   );
-  const teamSize =
-    data.employees.filter((employee) => employee.status !== "Inactive").length +
-    data.admins.filter((admin) => admin.status === "Active").length;
+  const teamSize = employeeOnly
+    ? data.employees.filter((employee) => employee.status !== "Inactive").length
+    : data.employees.filter((employee) => employee.status !== "Inactive").length +
+      data.admins.filter((admin) => admin.status === "Active").length;
   const peopleOnLeave = new Set(currentRequests.map((leave) => leave.employeeId)).size;
   const availablePeople = Math.max(0, teamSize - peopleOnLeave);
   const upcomingLeaves: UpcomingLeave[] = allLeaves
@@ -278,17 +288,19 @@ const Leaves: React.FC = () => {
       role: "Employee" as const,
       department: person.department,
     })),
-    ...data.admins.map((person) => ({
-      id: person.id,
-      name: person.name,
-      role:
-        getLeaveRequesterGroup(person.id, data.admins, data.employees) === "hrAdmin"
-          ? ("HR Admin" as const)
-          : getLeaveRequesterGroup(person.id, data.admins, data.employees) === "manager"
-            ? ("Manager" as const)
-            : ("Other Admin" as const),
-      department: person.department,
-    })),
+    ...(employeeOnly
+      ? []
+      : data.admins.map((person) => ({
+          id: person.id,
+          name: person.name,
+          role:
+            getLeaveRequesterGroup(person.id, data.admins, data.employees) === "hrAdmin"
+              ? ("HR Admin" as const)
+              : getLeaveRequesterGroup(person.id, data.admins, data.employees) === "manager"
+                ? ("Manager" as const)
+                : ("Other Admin" as const),
+          department: person.department,
+        }))),
   ].map((person) => ({
     ...person,
     usage: data.leavePolicy.reduce<Partial<Record<LeavePolicyKey, number>>>((usage, policy) => {
@@ -309,14 +321,18 @@ const Leaves: React.FC = () => {
     <PageShell
       crumb="Leave Management"
       title="Leave Management"
-      subtitle="Review leave requests from employees, managers, and HR team members, and manage policy and holidays."
+      subtitle={
+        employeeOnly
+          ? "Review employee leave requests, approvals and leave policies."
+          : "Review leave requests from employees, managers, and HR team members, and manage policy and holidays."
+      }
       icon={ClipboardList}
     >
       <StatCardPanel className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <OrgStatCard
           label="All Requests"
           value={allLeaves.length}
-          sub="Employee, manager & HR team"
+          sub={employeeOnly ? "Employee requests only" : "Employee, manager & HR team"}
           icon={CalendarDays}
           tone="blue"
         />
@@ -422,12 +438,12 @@ const Leaves: React.FC = () => {
           <CardTitle
             icon={Scale}
             title="Leave Policy"
-            action={
+            action={employeeOnly ? undefined : (
               <SmallButton onClick={() => setEditingPolicy(true)}>
                 <Pencil size={12} />
                 Edit
               </SmallButton>
-            }
+            )}
           />
           <div className="mt-4 space-y-3.5">
             {data.leavePolicy.map((policy) => (
@@ -494,8 +510,8 @@ const Leaves: React.FC = () => {
 
       <EmployeeLeaveRequests
         title="Leave Requests"
-        requesterLabel="Requester"
-        showRole
+        requesterLabel="Employee"
+        showRole={!employeeOnly}
         toolbar={requestToolbar}
         requests={visibleRequesterRequests.map(({ request }) => request)}
         onStatusChange={(request, status) => updateLeaveStatus(request.requestId, status)}
@@ -513,9 +529,14 @@ const Leaves: React.FC = () => {
         <RecentLeaveActivity activities={recentActivities} />
       </div>
 
-      <LeavePolicySummary people={summaryPeople} policies={summaryPolicies} />
+      <LeavePolicySummary
+        people={summaryPeople}
+        policies={summaryPolicies}
+        employeeOnly={employeeOnly}
+      />
       <LeaveHistory
         entries={historicalEntries}
+        employeeOnly={employeeOnly}
         onStatusChange={(entry, status) => updateLeaveStatus(entry.requestId, status)}
       />
 

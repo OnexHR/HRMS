@@ -3,6 +3,7 @@ import { Check, Search, UsersRound } from "lucide-react";
 import AttendanceCalendar, { type AttendanceCalendarPerson } from "./AttendanceCalendar";
 import { INITIAL_EMPLOYEES, INITIAL_MANAGERS, type Employee, type Manager } from "../directoryData";
 import type { AttendanceDirectoryPerson } from "../../../lib/attendanceApi";
+import { formatProfileId } from "../../../lib/sessionIdentity";
 
 type SelectablePerson = AttendanceCalendarPerson & {
   image?: string;
@@ -27,6 +28,7 @@ type ManagerAttendanceOverviewProps = {
   managers?: AttendanceDirectoryPerson[];
   hrAdmins?: AttendanceDirectoryPerson[];
   initialDate?: string;
+  employeeOnly?: boolean;
 };
 
 const PersonButton: React.FC<{
@@ -75,7 +77,7 @@ const PersonButton: React.FC<{
       </span>
     ) : (
       <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-500 group-hover:bg-white group-hover:text-blue-700">
-        {person.employeeCode}
+        {formatProfileId(person.employeeCode, person.role)}
       </span>
     )}
   </button>
@@ -85,7 +87,8 @@ const PeopleSearchList: React.FC<{
   people: SelectablePerson[];
   selectedPerson?: SelectablePerson;
   onSelect: (person: SelectablePerson) => void;
-}> = ({ people, selectedPerson, onSelect }) => {
+  employeeOnly?: boolean;
+}> = ({ people, selectedPerson, onSelect, employeeOnly = false }) => {
   const [query, setQuery] = React.useState("");
   const [roleFilter, setRoleFilter] = React.useState<"All" | SelectablePerson["role"]>("All");
   const filters: Array<{ label: "All" | SelectablePerson["role"]; count: number }> = [
@@ -107,8 +110,9 @@ const PeopleSearchList: React.FC<{
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
-        {filters.map(({ label, count }) => (
+      {!employeeOnly && (
+        <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+          {filters.map(({ label, count }) => (
           <button
             key={label}
             type="button"
@@ -125,8 +129,9 @@ const PeopleSearchList: React.FC<{
               {count}
             </span>
           </button>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
       <label className="relative mb-2 block">
         <Search
           aria-hidden="true"
@@ -142,8 +147,8 @@ const PeopleSearchList: React.FC<{
         />
       </label>
       {filteredPeople.length > 0 ? (
-        <div className="flex min-h-0 max-h-[422px] flex-1 flex-col overflow-hidden rounded-xl bg-[#F8FAFF] p-1">
-          <ul className="attendance-scrollbar min-h-0 max-h-[414px] flex-1 space-y-1 overflow-y-auto rounded-lg p-1">
+        <div className={`flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-[#F8FAFF] p-1 ${employeeOnly ? "max-h-[520px]" : "max-h-[422px]"}`}>
+          <ul className={`attendance-scrollbar min-h-0 flex-1 space-y-1 overflow-y-auto rounded-lg p-1 ${employeeOnly ? "max-h-[512px]" : "max-h-[414px]"}`}>
             {filteredPeople.map((person) => {
               const isSelected =
                 selectedPerson?.role === person.role &&
@@ -179,6 +184,7 @@ const ManagerAttendanceOverview: React.FC<ManagerAttendanceOverviewProps> = ({
   managers: orgManagers,
   hrAdmins: orgHrAdmins,
   initialDate,
+  employeeOnly = false,
 }) => {
   const [selectedPerson, setSelectedPerson] = React.useState<SelectablePerson | undefined>();
   const employees = orgEmployees?.map(toDirectoryPerson) ?? INITIAL_EMPLOYEES.map(toSelectablePerson);
@@ -190,12 +196,21 @@ const ManagerAttendanceOverview: React.FC<ManagerAttendanceOverviewProps> = ({
       <section className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#DCE6FF] bg-white shadow-[0_12px_30px_rgba(37,70,170,0.10)]">
         <div className="flex items-center gap-3 p-5">
           <UsersRound className="h-6 w-6 shrink-0 text-blue-600" />
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">Select a Person</h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Choose a person to view their attendance calendar
-            </p>
+          <div className="min-w-0 flex-1">
+            <h2 className="whitespace-nowrap text-lg font-bold text-slate-900">
+              {employeeOnly ? "Select an Employee" : "Select a Person"}
+            </h2>
+            {employeeOnly ? null : (
+              <p className="mt-1 whitespace-nowrap text-xs text-slate-500">
+                Choose a person to view their attendance calendar
+              </p>
+            )}
           </div>
+          {employeeOnly && (
+            <span className="shrink-0 rounded-full bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-3 py-1 text-xs font-bold text-white shadow-sm">
+              {employees.length}
+            </span>
+          )}
         </div>
         <div className="flex min-h-0 flex-1 px-4 pb-4">
           <div className="flex min-h-0 w-full flex-col rounded-2xl bg-[#EAF0FF] p-3">
@@ -203,6 +218,7 @@ const ManagerAttendanceOverview: React.FC<ManagerAttendanceOverviewProps> = ({
               people={[...managers, ...employees, ...hrAdmins]}
               selectedPerson={selectedPerson}
               onSelect={setSelectedPerson}
+              employeeOnly={employeeOnly}
             />
           </div>
         </div>

@@ -125,9 +125,9 @@ const Header: React.FC<{
   const today = attendanceToday;
 
   const sessionIdentity = readSessionIdentity();
-  const accountProfile = fetchedEmployee ?? employee;
+  const accountProfile = employee ?? fetchedEmployee;
   const employeeName = profileDisplayName(accountProfile, sessionIdentity, "Employee");
-  const employeeId = profileId(accountProfile, sessionIdentity);
+  const employeeId = profileId(accountProfile, sessionIdentity, "employee");
   const profileImage = useProfileImage(accountProfile?.profile?.imageUrl);
   const initials = `${accountProfile?.firstName?.[0] ?? ""}${accountProfile?.lastName?.[0] ?? ""}`.toUpperCase();
   const avatarNode = profileImage ? (
@@ -258,8 +258,11 @@ const Header: React.FC<{
           <div className="pointer-events-none absolute -bottom-28 right-32 h-64 w-64 rounded-full bg-blue-300/15" />
 
           <div className="relative min-w-0">
-            <h2 className="flex items-center gap-2 text-[24px] font-extrabold leading-tight text-[#14226B] sm:text-[26px]">
-              {greeting}, {employeeName}!
+            <h2 className="flex items-center gap-3 text-[24px] font-extrabold leading-tight text-[#14226B] sm:text-[26px]">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/80 text-[#1D4ED8] shadow-sm">
+                <UserRound size={23} strokeWidth={2} />
+              </span>
+              <span>{greeting}, {employeeName}!</span>
             </h2>
             <p className="mt-1 text-[14px] font-medium text-[#1D2A78]">{subtitle}</p>
           </div>

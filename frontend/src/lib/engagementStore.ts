@@ -135,6 +135,14 @@ function readList<T>(
   return value;
 }
 
+export function saveTeamAssignments(assignments: TeamAssignment[]) {
+  window.localStorage.setItem(
+    TEAM_ASSIGNMENTS_STORAGE_KEY,
+    JSON.stringify(assignments),
+  );
+  window.dispatchEvent(new Event(ENGAGEMENT_DATA_EVENT));
+}
+
 function writeList<T>(key: string, records: T[]) {
   window.localStorage.setItem(key, JSON.stringify(records));
   window.dispatchEvent(new Event(ENGAGEMENT_DATA_EVENT));
@@ -160,6 +168,62 @@ export function ensureDemoAppreciations() {
       reason: "Proactive support",
       message: "Thank you for stepping in and helping the team meet an important deadline.",
       hoursAgo: 1,
+    },
+    {
+      recipientEmployeeCode: "EMP002",
+      senderName: "Rohan Mehta",
+      senderRole: "Manager",
+      reason: "Reliable delivery",
+      message: "You delivered the sprint work carefully and kept the team updated.",
+      hoursAgo: 5,
+    },
+    {
+      recipientEmployeeCode: "EMP004",
+      senderName: "Rohan Mehta",
+      senderRole: "Manager",
+      reason: "Creative problem solving",
+      message: "Your solution simplified the workflow and improved the final result.",
+      hoursAgo: 18,
+    },
+    {
+      recipientEmployeeCode: "EMP005",
+      senderName: "Rohan Mehta",
+      senderRole: "Manager",
+      reason: "Team collaboration",
+      message: "You supported your peers and helped the team stay aligned.",
+      hoursAgo: 36,
+    },
+    {
+      recipientEmployeeCode: "EMP006",
+      senderName: "Rohan Mehta",
+      senderRole: "Manager",
+      reason: "Thoughtful communication",
+      message: "Your clear updates made the handoff smooth for everyone involved.",
+      hoursAgo: 58,
+    },
+    {
+      recipientEmployeeCode: "EMP003",
+      senderName: "HR Admin",
+      senderRole: "HR Admin",
+      reason: "Strong leadership",
+      message: "Your leadership helped the team stay focused and confident.",
+      hoursAgo: 3,
+    },
+    {
+      recipientEmployeeCode: "EMP003",
+      senderName: "Ananya Bose",
+      senderRole: "Manager",
+      reason: "Excellent mentorship",
+      message: "Your guidance helped new team members become productive quickly.",
+      hoursAgo: 24,
+    },
+    {
+      recipientEmployeeCode: "EMP003",
+      senderName: "Tanya Kapoor",
+      senderRole: "Manager",
+      reason: "Cross-team support",
+      message: "You made time to support another team and kept the work on track.",
+      hoursAgo: 72,
     },
     {
       recipientEmployeeCode: "EMP001",

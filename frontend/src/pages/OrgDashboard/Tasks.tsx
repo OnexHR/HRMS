@@ -2,7 +2,7 @@ import React from "react";
 import { ClipboardList, ListChecks, UserRoundCheck } from "lucide-react";
 import { Card, CardTitle, Pill } from "../ManagerDashboard/ui";
 import FilterResetButton from "../../components/FilterResetButton";
-import { DataTable, OrgStatCard, PageShell, Select, TextAreaField, TextField } from "./Layout";
+import { DataTable, OrgStatCard, PageShell, TextAreaField, TextField } from "./Layout";
 import StatCardPanel from "../../components/StatCardPanel";
 import { newId, TODAY } from "./data";
 import type { OrgTask, OrgTaskPriority, OrgTaskStatus } from "./data";
@@ -79,8 +79,8 @@ const Tasks: React.FC = () => {
 
   return (
     <PageShell
-      crumb="Assign Task"
-      title="Assign Task"
+      crumb="Assign Work"
+      title="Assign Work"
       subtitle="Assign work to active HR Admins and HR Managers, then track progress."
       icon={ClipboardList}
     >
@@ -92,15 +92,13 @@ const Tasks: React.FC = () => {
       </StatCardPanel>
 
       <Card>
-        <CardTitle icon={ClipboardList} title="Assign a Task" />
+        <CardTitle icon={ClipboardList} title="Assign Work" />
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <TextField label="Task title" value={title} onChange={setTitle} error={errors.title} placeholder="e.g. Prepare the monthly HR report" />
           <label className="block">
             <span className="text-[12px] font-semibold text-[#4B5F7D]">Assign to</span>
-            <Select
+            <StyledSelect
               ariaLabel="Assign to HR team member"
-              variant="field"
-              invalid={Boolean(errors.assignee)}
               value={assignee}
               onChange={setAssignee}
               placeholder="Select an HR team member"
@@ -112,9 +110,8 @@ const Tasks: React.FC = () => {
           <TextField label="Due date (optional)" type="date" value={dueDate} onChange={setDueDate} />
           <label className="block">
             <span className="text-[12px] font-semibold text-[#4B5F7D]">Priority</span>
-            <Select
+            <StyledSelect
               ariaLabel="Task priority"
-              variant="field"
               value={priority}
               onChange={(value) => {
                 if (value === "Low" || value === "Medium" || value === "High") setPriority(value);
@@ -132,7 +129,7 @@ const Tasks: React.FC = () => {
         </div>
         <div className="mt-4 flex justify-end">
           <button type="button" onClick={assignTask} disabled={!hrAdmins.length} className="employee-primary-action inline-flex h-10 items-center gap-2 rounded-lg px-4 text-[13px] font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50">
-            <ClipboardList size={15} />Assign Task
+            <ClipboardList size={15} />Assign Work
           </button>
         </div>
       </Card>
@@ -140,7 +137,7 @@ const Tasks: React.FC = () => {
       <Card>
         <CardTitle
           icon={ListChecks}
-          title="Assigned Tasks"
+          title="Assigned Work"
           action={
             <div className="flex flex-wrap items-center gap-2">
               <TaskDateFilter value={dueDateFilter} onChange={setDueDateFilter} />

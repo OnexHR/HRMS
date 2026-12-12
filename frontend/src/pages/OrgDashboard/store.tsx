@@ -24,14 +24,31 @@ function load(): OrgData {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<OrgData>;
       // Merge with the seed so a stored copy from an older shape never leaves a key undefined.
-      const savedLeaves = Array.isArray(parsed.leaves) ? parsed.leaves : defaults.leaves;
-      const savedTasks = Array.isArray(parsed.tasks) ? parsed.tasks : defaults.tasks;
+      const rawSavedAdmins = Array.isArray(parsed.admins) ? parsed.admins : defaults.admins;
+      const managerIdMigrations = new Map<string, string>();
+      const savedAdmins = rawSavedAdmins.map((admin) => {
+        const legacyManagerId = admin.role === "Manager" ? admin.id.match(/^ADM[-_]?(\d+)$/i) : null;
+        if (!legacyManagerId) return admin;
+        const id = `MGR-${legacyManagerId[1]}`;
+        managerIdMigrations.set(admin.id, id);
+        return { ...admin, id };
+      });
+      const migrateManagerId = (id: string) => managerIdMigrations.get(id) ?? id;
+      const savedLeaves = (Array.isArray(parsed.leaves) ? parsed.leaves : defaults.leaves)
+        .map((leave) => ({ ...leave, employeeId: migrateManagerId(leave.employeeId) }));
+      const savedTasks = (Array.isArray(parsed.tasks) ? parsed.tasks : defaults.tasks)
+        .map((task) => ({ ...task, assignedTo: migrateManagerId(task.assignedTo) }));
       const savedEmployees = Array.isArray(parsed.employees) ? parsed.employees : defaults.employees;
       const savedCandidates = Array.isArray(parsed.candidates) ? parsed.candidates : defaults.candidates;
       const savedAnnouncements = Array.isArray(parsed.announcements) ? parsed.announcements : defaults.announcements;
       const savedEvents = Array.isArray(parsed.events) ? parsed.events : defaults.events;
-      const savedAdmins = Array.isArray(parsed.admins) ? parsed.admins : defaults.admins;
       const savedInvoices = Array.isArray(parsed.invoices) ? parsed.invoices : defaults.invoices;
+      const savedRegularizations = (Array.isArray(parsed.regularizations) ? parsed.regularizations : defaults.regularizations)
+        .map((item) => ({ ...item, employeeId: migrateManagerId(item.employeeId) }));
+      const savedTransitions = (Array.isArray(parsed.transitions) ? parsed.transitions : defaults.transitions)
+        .map((item) => item.employeeId ? { ...item, employeeId: migrateManagerId(item.employeeId) } : item);
+      const savedReviews = (Array.isArray(parsed.reviews) ? parsed.reviews : defaults.reviews)
+        .map((item) => ({ ...item, employeeId: migrateManagerId(item.employeeId) }));
       const migrationDone = localStorage.getItem(HR_ADMIN_SEED_MIGRATION_KEY) === "1";
       const demoHrAdminIds = new Set(["ADM-9", "ADM-10"]);
       const savedAdminIds = new Set(savedAdmins.map((admin) => admin.id));
@@ -107,6 +124,9 @@ function load(): OrgData {
         ],
         employees,
         candidates,
+        regularizations: savedRegularizations,
+        transitions: savedTransitions,
+        reviews: savedReviews,
         announcements,
         events: savedEvents,
         coFounders: Array.isArray(parsed.coFounders) ? parsed.coFounders : defaults.coFounders,

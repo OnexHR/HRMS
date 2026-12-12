@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Mail, Phone, PhoneCall, X } from "lucide-react";
+import { formatProfileId } from "../../../lib/sessionIdentity";
 
 export type DirectoryProfile = {
   type: "employee" | "manager" | "admin";
@@ -70,20 +71,20 @@ const ProfileDetailsModal: React.FC<ProfileDetailsModalProps> = ({
   const isAdmin = profile.type === "admin";
   const stats = isManager
     ? [
-        { label: "Employee ID", value: profile.employeeCode },
+        { label: "Manager ID", value: formatProfileId(profile.employeeCode, "manager") },
         { label: "Team Size", value: profile.teamSize ?? 0 },
         { label: "Start Date", value: formatDate(profile.joinDate) },
         { label: "End Date", value: formatDate(profile.endDate) },
       ]
     : isAdmin
       ? [
-          { label: "HR Admin ID", value: profile.employeeCode },
+          { label: "HR Admin ID", value: formatProfileId(profile.employeeCode, "admin") },
           { label: "Join Date", value: formatDate(profile.joinDate) },
           { label: "Department", value: profile.department },
           { label: "End Date", value: formatDate(profile.endDate) },
         ]
       : [
-        { label: "Employee ID", value: profile.employeeCode },
+        { label: "Employee ID", value: formatProfileId(profile.employeeCode, "employee") },
         { label: "Join Date", value: formatDate(profile.joinDate) },
         { label: "Department", value: profile.department },
         { label: "End Date", value: formatDate(profile.endDate) },

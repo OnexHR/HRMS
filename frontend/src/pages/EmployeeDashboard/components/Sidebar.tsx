@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useEmployeeAuth } from "../../../contexts/EmployeeAuthContext";
+import { useSidebarScroll } from "../../../hooks/useSidebarScroll";
 import logo from "../../../assets/OnexHRLogo.png";
 
 type SidebarProps = {
@@ -33,6 +34,8 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
   const navigate = useNavigate();
   const { logout } = useAuth();
   const { logout: employeeLogout } = useEmployeeAuth();
+  const navRef = React.useRef<HTMLElement | null>(null);
+  useSidebarScroll("employee", navRef);
 
   const navItems = [
     {
@@ -118,7 +121,10 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
         </div>
       </div>
 
-      <nav className="mt-6 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-2">
+      <nav
+        ref={navRef}
+        className="mt-6 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 pb-2"
+      >
         {navItems.map((item) => {
           const isActive = item.id === active;
           const Icon = item.icon;
@@ -127,6 +133,7 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
             <Link
               key={item.id}
               to={item.to}
+              aria-current={isActive ? "page" : undefined}
               className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[15px] transition ${
                 isActive
                   ? "bg-white font-semibold text-[#1D4ED8] shadow-md ring-1 ring-blue-100"

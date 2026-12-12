@@ -4,11 +4,16 @@ import DashboardRecentActivities from './DashboardRecentActivities'
 import DashboardQuickActions from './DashboardQuickActions'
 import OrganizationOverview from './OrganizationOverview'
 import Announcements from './Announcements'
-import { Users, CheckCircle2, CalendarClock, UserRoundPlus } from 'lucide-react'
+import { Users, CheckCircle2, CalendarClock, ShieldCheck, UserRoundPlus } from 'lucide-react'
 import AttendanceOverview from './AttendanceOverview'
 import LeaveSummary from './LeaveSummary'
 import AdminStatCard from '../AdminStatCard'
 import MyAttendance from './MyAttendance'
+import { useEmployeeAuth } from '../../../contexts/EmployeeAuthContext'
+import employeeApi from '../../../lib/employeeApi'
+import { profileDisplayName, readSessionIdentity } from '../../../lib/sessionIdentity'
+import type { EmployeeUser } from '../../../types/Employee'
+import { readHrAdminProfileName } from '../Profile/hrAdminProfileStorage'
 import {
   getHrAdminAttendanceToday,
   HR_ADMIN_ATTENDANCE_UPDATED_EVENT,
@@ -27,13 +32,43 @@ function readAttendancePresence(): AttendancePresence {
 }
 
 const Dashboard: React.FC = () => {
+  const { employee } = useEmployeeAuth()
+  const [fetchedAdmin, setFetchedAdmin] = React.useState<EmployeeUser | null>(null)
   const [attendancePresence, setAttendancePresence] = React.useState(readAttendancePresence)
+
+  React.useEffect(() => {
+    let active = true
+    employeeApi
+      .get<{ employee?: EmployeeUser }>('/me')
+      .then(({ data }) => {
+        if (!data?.employee) throw new Error('The signed-in HR Admin profile response did not include a user.')
+        if (active) setFetchedAdmin(data.employee)
+      })
+      .catch((error: unknown) => {
+        console.error('Could not load the HR Admin overview profile.', error)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   React.useEffect(() => {
     const refreshPresence = () => setAttendancePresence(readAttendancePresence())
     window.addEventListener(HR_ADMIN_ATTENDANCE_UPDATED_EVENT, refreshPresence)
     return () => window.removeEventListener(HR_ADMIN_ATTENDANCE_UPDATED_EVENT, refreshPresence)
   }, [])
+
+  const sessionIdentity = readSessionIdentity()
+  const adminProfile = fetchedAdmin ?? (
+    employee?.role?.toLowerCase() === 'admin' ? employee : null
+  )
+  const adminName =
+    readHrAdminProfileName(adminProfile) ||
+    profileDisplayName(
+      adminProfile,
+      sessionIdentity.role?.toLowerCase() === 'admin' ? sessionIdentity : {},
+      'HR Administrator',
+    )
 
   const stats = [
     {
@@ -72,15 +107,21 @@ const Dashboard: React.FC = () => {
         <div className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-blue-300/20" />
         <div className="pointer-events-none absolute -bottom-28 right-32 h-64 w-64 rounded-full bg-blue-300/15" />
         <div className="relative">
-          <h1 className="text-2xl font-extrabold text-[#14226B]">
-            Good morning, HR Administrator!
+          <h1 className="flex items-center gap-3 text-2xl font-extrabold text-[#14226B]">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/80 text-[#1D4ED8] shadow-sm">
+              <ShieldCheck size={25} strokeWidth={2} />
+            </span>
+            Good morning, {adminName}!
           </h1>
           <p className="mt-2 text-sm font-medium text-[#1D2A78]">
             Here's your organization overview for this month.
           </p>
         </div>
         <div className="relative flex shrink-0 flex-col items-center gap-2">
-          <span className="rounded-full border border-blue-300/70 bg-gradient-to-r from-[#3478FF] to-[#173DA8] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow-md ring-1 ring-white/70">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-300/70 bg-gradient-to-r from-[#3478FF] to-[#173DA8] px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow-md ring-1 ring-white/70">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/20">
+              <ShieldCheck size={12} strokeWidth={2.4} />
+            </span>
             HR Administrator
           </span>
           <span
