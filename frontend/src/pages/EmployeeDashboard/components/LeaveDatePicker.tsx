@@ -38,6 +38,7 @@ type LeaveDatePickerProps = {
   placeholder?: string;
   clearable?: boolean;
   calendarAlign?: "start" | "center";
+  theme?: "default" | "system-admin";
 };
 
 const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
@@ -50,7 +51,9 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
   placeholder = "Select date",
   clearable = false,
   calendarAlign = "start",
+  theme = "default",
 }) => {
+  const systemAdminTheme = theme === "system-admin";
   const [open, setOpen] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(() => parseDate(value));
   const containerRef = useRef<HTMLDivElement>(null);
@@ -146,18 +149,18 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
           if (!open) setVisibleMonth(parseDate(value || min || ""));
           setOpen((current) => !current);
         }}
-        className={`flex w-full items-center gap-3 rounded-xl border border-blue-100 bg-white px-4 py-3 text-left text-sm font-semibold text-[#14226B] shadow-sm outline-none transition hover:border-blue-200 focus:border-[#1D5BFF] focus:ring-4 focus:ring-blue-100 ${clearable && value ? "!w-auto min-w-0 flex-1" : ""} ${triggerClassName}`}
+        className={`flex w-full items-center gap-3 rounded-xl border border-blue-100 bg-white px-4 py-3 text-left text-sm font-semibold text-[#14226B] shadow-sm outline-none transition ${systemAdminTheme ? "sa-admin-date-picker-trigger hover:border-[#ff8549] focus:border-[#ff8549]" : "hover:border-blue-200 focus:border-[#1D5BFF] focus:ring-4 focus:ring-blue-100"} ${clearable && value ? "!w-auto min-w-0 flex-1" : ""} ${triggerClassName}`}
       >
-        <CalendarDays size={18} className="shrink-0 text-[#1D4ED8]" />
+        <CalendarDays size={18} className={`shrink-0 ${systemAdminTheme ? "sa-admin-date-picker-icon" : "text-[#1D4ED8]"}`} />
         <span className="flex-1">{displayedValue}</span>
-        <ChevronDown size={16} className="shrink-0 text-[#14226B]" />
+        <ChevronDown size={16} className={`shrink-0 ${systemAdminTheme ? "sa-admin-date-picker-icon" : "text-[#14226B]"}`} />
       </button>
       {clearable && value && (
         <button
           type="button"
           aria-label="Clear selected date"
           onClick={() => onChange("")}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-blue-100 bg-white text-slate-500 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-[#14226B]"
+          className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-blue-100 bg-white text-slate-500 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-[#14226B] ${systemAdminTheme ? "sa-admin-date-picker-clear" : ""}`}
         >
           <X size={16} />
         </button>
@@ -175,25 +178,25 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
               left: calendarPosition.left,
               width: calendarPosition.width,
             }}
-            className="z-[9999] overflow-hidden rounded-xl border border-blue-200 bg-white p-3 shadow-[0_20px_50px_rgba(20,34,107,0.28)] ring-1 ring-blue-100"
+            className={`z-[9999] overflow-hidden rounded-xl border border-blue-200 bg-white p-3 shadow-[0_20px_50px_rgba(20,34,107,0.28)] ring-1 ring-blue-100 ${systemAdminTheme ? "sa-admin-date-picker-calendar" : ""}`}
           >
           <div className="flex items-center justify-between">
             <button
               type="button"
               aria-label="Previous month"
               onClick={() => setVisibleMonth(new Date(year, month - 1, 1))}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-[#14226B] transition hover:bg-blue-50"
+              className={`flex h-9 w-9 items-center justify-center rounded-full text-[#14226B] transition hover:bg-blue-50 ${systemAdminTheme ? "sa-admin-date-picker-nav" : ""}`}
             >
               <ChevronLeft size={18} />
             </button>
-            <h4 className="text-sm font-bold text-[#14226B]">
+            <h4 className={`text-sm font-bold text-[#14226B] ${systemAdminTheme ? "sa-admin-date-picker-title" : ""}`}>
               {visibleMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
             </h4>
             <button
               type="button"
               aria-label="Next month"
               onClick={() => setVisibleMonth(new Date(year, month + 1, 1))}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-[#14226B] transition hover:bg-blue-50"
+              className={`flex h-9 w-9 items-center justify-center rounded-full text-[#14226B] transition hover:bg-blue-50 ${systemAdminTheme ? "sa-admin-date-picker-nav" : ""}`}
             >
               <ChevronRight size={18} />
             </button>
@@ -201,7 +204,7 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
 
           <div className="mt-3 grid grid-cols-7 text-center">
             {WEEKDAYS.map((day) => (
-              <span key={day} className="py-2 text-xs font-semibold text-slate-400">
+              <span key={day} className={`py-2 text-xs font-semibold text-slate-400 ${systemAdminTheme ? "sa-admin-date-picker-weekday" : ""}`}>
                 {day}
               </span>
             ))}
@@ -231,10 +234,10 @@ const LeaveDatePicker: React.FC<LeaveDatePickerProps> = ({
                       }}
                       className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition ${
                         isBeforeMin
-                          ? "cursor-not-allowed text-slate-300"
+                          ? `cursor-not-allowed text-slate-300 ${systemAdminTheme ? "sa-admin-date-picker-disabled" : ""}`
                           : isSelected
-                            ? "employee-primary-action"
-                            : "text-[#14226B] hover:bg-blue-50"
+                          ? (systemAdminTheme ? "sa-admin-date-picker-day-active" : "employee-primary-action")
+                          : (systemAdminTheme ? "sa-admin-date-picker-day" : "text-[#14226B] hover:bg-blue-50")
                       }`}
                     >
                       {day}

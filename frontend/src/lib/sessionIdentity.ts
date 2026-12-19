@@ -10,6 +10,10 @@ export type SessionIdentity = {
   fullName?: string;
   email?: string;
   role?: string;
+  sourceRole?: string;
+  designation?: string;
+  title?: string;
+  organizationName?: string;
 };
 
 export type ProfileIdRole = "employee" | "manager" | "admin";
@@ -89,7 +93,39 @@ export function readSessionIdentity(): SessionIdentity {
     fullName: text(user.fullName),
     email: text(user.email),
     role,
+    sourceRole: text(user.sourceRole) || text(claims.role) || role,
+    designation: text(user.designation) || text(claims.designation),
+    title: text(user.title) || text(claims.title),
+    organizationName: text(user.organizationName),
   };
+}
+
+export function isOrganizationFounder(profile: { name: string; email: string }): boolean {
+  const identity = readSessionIdentity();
+  const role = (identity.sourceRole || identity.role || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (role === "organization") return true;
+  if (["founder", "founderceo", "founderandceo"].includes(role)) return true;
+  if (["organizationadmin", "orgadmin", "cofounder", "admin", "hradmin", "manager", "employee"].includes(role)) {
+    return false;
+  }
+
+  const designation = (identity.designation || identity.title || "").toLowerCase().replace(/[^a-z]/g, "");
+  const email = identity.email?.trim().toLowerCase();
+  if (email && email === profile.email.trim().toLowerCase()) return true;
+
+  const identityNames = [
+    identity.fullName,
+    identity.name,
+    `${identity.firstName ?? ""} ${identity.lastName ?? ""}`,
+  ];
+  const name = identityNames.find((candidate) => {
+    const normalized = candidate?.trim().toLowerCase();
+    return normalized && !["organization", "organization admin"].includes(normalized);
+  });
+  if (name?.trim().toLowerCase() === profile.name.trim().toLowerCase()) return true;
+  if (designation.startsWith("founder") && !designation.startsWith("cofounder")) return true;
+
+  return false;
 }
 
 export function profileDisplayName(

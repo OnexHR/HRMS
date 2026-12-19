@@ -1,5 +1,5 @@
 import React from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   CalendarDays,
@@ -329,32 +329,54 @@ const CardTitle: React.FC<{ icon: React.ElementType; title: string; action?: Rea
 const ManagerDashboard: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const managerPath = location.pathname.replace(/\/+$/, "") || "/";
   const [trendPeriod, setTrendPeriod] = React.useState<TrendPeriod>("week");
   const { attendanceToday, loading: attendanceLoading, refresh: refreshAttendance } = useMyAttendance();
-  const isEmployeeManagementPage = location.pathname === "/manager/employee-management";
-  const isMyTeamPage = location.pathname === "/manager/team-members" || location.pathname === "/manager/team";
-  const isTeamAttendancePage = location.pathname === "/manager/team-attendance";
-  const isLeaveRequestsPage = location.pathname === "/manager/leave-requests";
-  const isPerformancePage = location.pathname === "/manager/performance";
-  const isGoalsTasksPage = location.pathname === "/manager/goals-tasks";
-  const isAnnouncementsPage = location.pathname === "/manager/announcements";
-  const isHolidaysPage = location.pathname === "/manager/holidays";
-  const isSalaryPage = location.pathname === "/manager/salary";
-  const isProfilePage = location.pathname === "/manager/profile";
-  const isEmployeeSettingsPage = location.pathname === "/manager/settings";
-  const isReportsPage = location.pathname === "/manager/reports";
-  const isScheduleReportPage = location.pathname === "/manager/schedule-report";
-  const isManageShiftsPage = location.pathname === "/manager/manage-shifts";
-  const isApplyLeavePage = location.pathname === "/manager/apply-leave";
-  const isDashboardPage = location.pathname === "/manager";
-  const isWorklistPage = location.pathname === "/manager/worklist";
-  const isAssignTaskPage = location.pathname === "/manager/assign-task";
+  const isEmployeeManagementPage = managerPath === "/manager/employee-management";
+  const isMyTeamPage = managerPath === "/manager/team-members" || managerPath === "/manager/team";
+  const isTeamAttendancePage = managerPath === "/manager/team-attendance";
+  const isLeaveRequestsPage = managerPath === "/manager/leave-requests";
+  const isPerformancePage = managerPath === "/manager/performance";
+  const isGoalsTasksPage = managerPath === "/manager/goals-tasks";
+  const isAnnouncementsPage = managerPath === "/manager/announcements";
+  const isHolidaysPage = managerPath === "/manager/holidays";
+  const isSalaryPage = managerPath === "/manager/salary";
+  const isProfilePage = managerPath === "/manager/profile";
+  const isEmployeeSettingsPage = managerPath === "/manager/settings";
+  const isReportsPage = managerPath === "/manager/reports";
+  const isScheduleReportPage = managerPath === "/manager/schedule-report";
+  const isManageShiftsPage = managerPath === "/manager/manage-shifts";
+  const isApplyLeavePage = managerPath === "/manager/apply-leave";
+  const isDashboardPage = managerPath === "/manager";
+  const isWorklistPage = managerPath === "/manager/worklist";
+  const isAssignTaskPage = managerPath === "/manager/assign-task";
+  const isKnownManagerRoute = [
+    isEmployeeManagementPage,
+    isMyTeamPage,
+    isTeamAttendancePage,
+    isLeaveRequestsPage,
+    isPerformancePage,
+    isGoalsTasksPage,
+    isAnnouncementsPage,
+    isHolidaysPage,
+    isSalaryPage,
+    isProfilePage,
+    isEmployeeSettingsPage,
+    isReportsPage,
+    isScheduleReportPage,
+    isManageShiftsPage,
+    isApplyLeavePage,
+    isDashboardPage,
+    isWorklistPage,
+    isAssignTaskPage,
+    managerPath === "/manager/help-support",
+  ].some(Boolean);
 
   React.useEffect(() => {
-    if (location.pathname === "/manager/help-support") {
+    if (managerPath === "/manager/help-support") {
       navigate("/manager", { replace: true });
     }
-  }, [location.pathname, navigate]);
+  }, [managerPath, navigate]);
 
   const [dashboard, setDashboard] = React.useState<ManagerDashboardData | null>(null);
   const [stats, setStats] = React.useState<TeamAttendanceStats | null>(null);
@@ -463,6 +485,8 @@ const ManagerDashboard: React.FC = () => {
     { label: `Lowest ${trendUnit}`, value: `${trend.values[lowestTrendIndex]}%`, hint: trend.labels[lowestTrendIndex], color: "#E57F1F" },
     { label: "On target", value: `${targetPeriods}/${trend.values.length}`, hint: `${trendUnit[0].toUpperCase()}${trendUnit.slice(1)}s at 90% or more` },
   ];
+
+  if (!isKnownManagerRoute) return <Navigate to="/error404-not-found" replace />;
 
   const dash = loading || !hasAttendanceData;
   const activeSidebarItem = isAssignTaskPage
@@ -759,6 +783,7 @@ const ManagerDashboard: React.FC = () => {
             meetings={dashboard?.meetings}
             loading={loading}
             announcementsPath="/manager/announcements"
+            audienceRole="manager"
             recentActivityCard={
               <Card className="flex h-[396px] flex-col">
                 <div className="flex items-center gap-3">

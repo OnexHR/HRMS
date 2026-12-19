@@ -8,6 +8,8 @@ import type { Department, Employee } from "./data";
 import { useOrg } from "./store";
 import StyledSelect from "../EmployeeDashboard/components/StyledSelect";
 import AddEmployeeModal, { type EmployeeFormValues } from "../HR-Admin/EmployeeManagement/AddEmployeeModal";
+import { DesignationBadge } from "./DesignationBadge";
+import { getDesignationColorMap, getFounderDesignation } from "./designationUtils";
 
 const COLORS = ["#2F6BEA", "#22B573", "#F59E42", "#8B5CF6", "#14B8A6", "#EF5B67", "#6B4EE0", "#0EA5E9"];
 
@@ -69,14 +71,18 @@ const Departments: React.FC = () => {
           rows={data.departments}
           rowKey={(d) => d.name}
           empty="No departments yet — use Add Department."
+          pageSize={6}
+          maxHeight="min(62vh, 360px)"
+          scrollAll
+          bodyTextClassName="text-[12px] sm:text-[14px]"
           columns={[
-            { label: "Department", render: (d) => <span className="flex items-center gap-2.5 font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: d.color }} />{d.name}</span> },
+            { label: "Department", render: (d) => <span className="flex items-center justify-center gap-2.5 font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: d.color }} />{d.name}</span> },
             { label: "Manager", render: (d) => d.head || "—" },
             {
               label: "Headcount",
               render: (d) => (
-                <div className="w-40">
-                  <div className="flex justify-between text-[11px] text-[#617492]"><span>{headcount(d.name)} of {d.budget}</span><b className="text-[#10284A]">{d.budget ? Math.round((headcount(d.name) / d.budget) * 100) : 0}%</b></div>
+                <div className="mx-auto w-40">
+                  <div className="flex justify-between text-[12px] text-[#617492]"><span>{headcount(d.name)} of {d.budget}</span><b className="text-[#10284A]">{d.budget ? Math.round((headcount(d.name) / d.budget) * 100) : 0}%</b></div>
                   <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#EEF2F7]"><div className="h-full rounded-full" style={{ width: `${d.budget ? Math.min(100, (headcount(d.name) / d.budget) * 100) : 0}%`, background: d.color }} /></div>
                 </div>
               ),
@@ -183,6 +189,8 @@ function Branch({ children }: { children: React.ReactNode[] }) {
 
 function OrgStructure() {
   const { data } = useOrg();
+  const primaryDesignation = getFounderDesignation(data.admin.title, data.admin.role);
+  const designationColors = getDesignationColorMap([primaryDesignation, data.admin.secondaryTitle ?? ""]);
   const [focus, setFocus] = React.useState<string | null>(null);
   const [person, setPerson] = React.useState<Employee | null>(null);
   const dept = data.departments.find((d) => d.name === focus) ?? null;
@@ -220,7 +228,21 @@ function OrgStructure() {
           <>
             <div className="mx-auto flex w-fit items-center gap-4 rounded-xl border border-[#CFE0FB] bg-[#F3F8FF] px-6 py-4 shadow-sm">
               <Avatar name={data.admin.name} size={54} />
-              <div><p className="text-[16px] font-extrabold">{data.admin.name}</p><p className="text-[12px] text-[#617492]">{data.admin.title}</p></div>
+              <div>
+                <p className="text-[16px] font-extrabold">{data.admin.name}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-1">
+                  <DesignationBadge
+                    designation={primaryDesignation}
+                    customColor={designationColors.get(primaryDesignation)}
+                  />
+                  {data.admin.secondaryTitle && (
+                    <DesignationBadge
+                      designation={data.admin.secondaryTitle}
+                      customColor={designationColors.get(data.admin.secondaryTitle)}
+                    />
+                  )}
+                </div>
+              </div>
             </div>
             <Branch>
               {[

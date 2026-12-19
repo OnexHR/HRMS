@@ -104,6 +104,7 @@ const EmployeeDashboard: React.FC = () => {
                 meetings={dashboard?.meetings}
                 loading={loading}
                 announcementsPath="/employee/announcements"
+                audienceRole="employee"
               />
             </>
           )}

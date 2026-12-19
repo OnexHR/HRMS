@@ -1,5 +1,26 @@
 @import 'tailwindcss';
 
+html:has([aria-modal="true"]),
+body:has([aria-modal="true"]) {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+.hms-avatar-glow {
+  border: 1.5px solid #bfd2ff;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 10px 2px #4f7fff45,
+    0 0 18px 5px #4f7fff24;
+}
+
+.hms-avatar-glow-profile {
+  box-shadow:
+    0 0 0 3px #ffffff,
+    0 0 18px 5px #4f7fff52,
+    0 0 34px 10px #4f7fff24;
+}
+
 .profile-field-control,
 .profile-field-control:focus,
 .profile-field-control:focus-visible {
@@ -80,6 +101,50 @@
 }
 
 .org-dashboard .org-table-scroll {
+  scrollbar-gutter: stable;
+}
+
+.org-dashboard .org-banner-history-scroll {
+  scrollbar-color: #6f95e8 #eef3ff;
+  scrollbar-width: thin;
+}
+
+.org-dashboard .org-banner-history-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.org-dashboard .org-banner-history-scroll::-webkit-scrollbar-track {
+  background: #eef3ff;
+}
+
+.org-dashboard .org-banner-history-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid #eef3ff;
+  border-radius: 9999px;
+  background: #6f95e8;
+}
+
+.org-dashboard .org-banner-history-scroll::-webkit-scrollbar-thumb:hover {
+  background: #3f72d8;
+}
+
+.org-banner-history-search {
+  border: 1.5px solid rgba(83, 133, 211, .62);
+  box-shadow:
+    0 0 0 1px rgba(111, 149, 232, .22),
+    0 0 12px rgba(84, 133, 215, .34);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.org-banner-history-search:hover,
+.org-banner-history-search:focus-within {
+  border-color: #3f71c9;
+  box-shadow:
+    0 0 0 2px rgba(91, 137, 211, .16),
+    0 0 16px rgba(84, 133, 215, .46);
+}
+
+.org-dashboard .org-table-header-gutter {
+  overflow-y: auto;
   scrollbar-gutter: stable;
 }
 
@@ -213,6 +278,14 @@
 .employee-primary-action:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+  box-shadow: none;
+}
+
+.password-submit-button:disabled {
+  background-color: #d1d5db;
+  background-image: none;
+  color: #6b7280;
+  opacity: 1;
   box-shadow: none;
 }
 
@@ -466,10 +539,18 @@
 }
 
 .org-founder-badge {
-  border: 1px solid rgba(169, 125, 29, 0.72);
-  background: linear-gradient(180deg, #fff0b0 0%, #f4d369 24%, #e6b943 52%, #f7e08f 78%, #d7a72b 100%);
+  border: 1px solid #80600a;
+  background: linear-gradient(180deg, #f8e7a8 0%, #e1b94a 24%, #b88a17 52%, #e8c75d 78%, #9c7412 100%);
   color: #3e2a00;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(131, 91, 16, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.92),
+    inset 0 -2px 1px rgba(74,49,0,.3),
+    inset 0 0 0 1px rgba(255,255,255,.26),
+    0 4px 10px rgba(139,94,0,.24);
+}
+
+.org-founder-badge::before {
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.92), transparent);
 }
 
 .org-cofounder-badge {
@@ -490,17 +571,280 @@
   content: '';
   pointer-events: none;
   transform: skewX(-20deg);
-  animation: org-founder-badge-shine 3.2s ease-in-out infinite;
+  animation: org-founder-badge-shine 3.2s ease-in-out var(--org-admin-shine-delay, 0s) infinite;
 }
 
 .org-founder-badge-icon {
+  border: 1px solid rgba(255,255,255,.42);
   background: rgba(62, 42, 0, 0.12);
   color: #3e2a00;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.5), inset 0 -1px 2px rgba(15,23,42,.18), 0 1px 2px rgba(15,23,42,.16);
 }
 
 .org-cofounder-badge-icon {
   background: rgba(52, 65, 82, 0.12);
   color: #344152;
+}
+
+.org-admin-designation-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid rgba(169, 125, 29, 0.72);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff0b0 0%, #f4d369 24%, #e6b943 52%, #f7e08f 78%, #d7a72b 100%);
+  color: #3e2a00;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.88),
+    inset 0 0 0 1px rgba(255,255,255,.2);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.org-admin-designation-badge::before {
+  position: absolute;
+  top: -50%;
+  bottom: -50%;
+  left: -38%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.76), transparent);
+  content: "";
+  pointer-events: none;
+  transform: skewX(-20deg);
+  animation: org-founder-badge-shine 3.2s ease-in-out var(--org-admin-shine-delay, 0s) infinite;
+}
+
+.org-admin-designation-icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.42);
+  border-radius: 50%;
+  background: rgba(62,42,0,.12);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.5), inset 0 -1px 2px rgba(15,23,42,.18), 0 1px 2px rgba(15,23,42,.16);
+}
+
+.org-admin-designation-badge > span:last-child {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+.org-admin-designation-cofounder {
+  border-color: #7e8996;
+  background: linear-gradient(180deg, #f8fafc 0%, #cbd2da 22%, #929ca8 50%, #eef2f6 76%, #a4aeb9 100%);
+  color: #344152;
+}
+
+
+
+.org-admin-designation-cofounder .org-admin-designation-icon {
+  background: rgba(52,65,82,.12);
+  color: #344152;
+}
+
+.org-admin-designation-empty {
+  border-color: #aeb8c6;
+  background: linear-gradient(180deg, #ffffff 0%, #f9fafb 24%, #ffffff 52%, #f4f6f8 78%, #ffffff 100%);
+  color: #536176;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.98),
+    inset 0 -1px 2px rgba(15,23,42,.2),
+    inset 0 0 0 1px rgba(255,255,255,.8);
+}
+
+.org-admin-designation-empty .org-admin-designation-icon {
+  background: #ffffff;
+  color: #536176;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.9), inset 0 0 0 1px rgba(15,23,42,.12);
+}
+
+.org-admin-designation-ceo {
+  border-color: #0c1527;
+  background: linear-gradient(180deg, #6c7d9d 0%, #2d4164 28%, #14213d 56%, #405374 78%, #0c1527 100%);
+  color: #fff1b8;
+  text-shadow: 0 1px 2px rgba(7,18,38,.78);
+}
+
+.org-admin-designation-managing-director {
+  border-color: #7446bd;
+  background: linear-gradient(180deg, #f5ecff 0%, #b98bf0 26%, #7547bd 56%, #d6b8f4 78%, #6540aa 100%);
+  color: #ffe5f5;
+  text-shadow: 0 1px 2px rgba(54,25,92,.72);
+}
+
+.org-admin-designation-director {
+  border-color: #147c68;
+  background: linear-gradient(180deg, #dffcf4 0%, #67d0b9 26%, #15816b 56%, #9ce4d2 78%, #116c5a 100%);
+  color: #fff0c7;
+  text-shadow: 0 1px 2px rgba(8,69,55,.72);
+}
+
+.org-admin-designation-chairman {
+  border-color: #4857a8;
+  background: linear-gradient(180deg, #edf0ff 0%, #8797eb 26%, #4d60bd 56%, #bec7f5 78%, #4055ad 100%);
+  color: #ddfff8;
+  text-shadow: 0 1px 2px rgba(34,50,115,.72);
+}
+
+.org-admin-designation-proprietor {
+  border-color: #b65e27;
+  background: linear-gradient(180deg, #fff1df 0%, #ee9a5f 26%, #bd602b 56%, #f2bc91 78%, #a84f20 100%);
+  color: #ffe8c8;
+  text-shadow: 0 1px 2px rgba(91,45,18,.72);
+}
+
+.org-admin-designation-partner {
+  border-color: #b13d69;
+  background: linear-gradient(180deg, #ffeaf2 0%, #e783aa 26%, #bd4773 56%, #f1aec6 78%, #a93464 100%);
+  color: #dffff5;
+  text-shadow: 0 1px 2px rgba(93,23,54,.72);
+}
+
+.org-admin-designation-principal {
+  border-color: #23815c;
+  background: linear-gradient(180deg, #e4f9ef 0%, #72cba2 26%, #268860 56%, #9bdab9 78%, #1e7555 100%);
+  color: #ffe6ba;
+  text-shadow: 0 1px 2px rgba(10,65,43,.72);
+}
+
+.org-admin-designation-trustee {
+  border-color: #277a9a;
+  background: linear-gradient(180deg, #e2f7ff 0%, #78c8e2 26%, #2d83a3 56%, #a4dcec 78%, #246f8d 100%);
+  color: #ffe3ef;
+  text-shadow: 0 1px 2px rgba(15,66,86,.72);
+}
+
+.org-admin-designation-ceo .org-admin-designation-icon,
+.org-admin-designation-managing-director .org-admin-designation-icon,
+.org-admin-designation-director .org-admin-designation-icon,
+.org-admin-designation-chairman .org-admin-designation-icon,
+.org-admin-designation-proprietor .org-admin-designation-icon,
+.org-admin-designation-partner .org-admin-designation-icon,
+.org-admin-designation-principal .org-admin-designation-icon,
+.org-admin-designation-trustee .org-admin-designation-icon {
+  background: rgba(20,35,70,.12);
+}
+
+.org-admin-designation-ceo .org-admin-designation-icon { color: #fff1b8; }
+.org-admin-designation-managing-director .org-admin-designation-icon { color: #ffe5f5; }
+.org-admin-designation-director .org-admin-designation-icon { color: #fff0c7; }
+.org-admin-designation-chairman .org-admin-designation-icon { color: #ddfff8; }
+.org-admin-designation-proprietor .org-admin-designation-icon { color: #ffe8c8; }
+.org-admin-designation-partner .org-admin-designation-icon { color: #dffff5; }
+.org-admin-designation-principal .org-admin-designation-icon { color: #ffe6ba; }
+.org-admin-designation-trustee .org-admin-designation-icon { color: #ffe3ef; }
+
+.org-admin-designation-other-cream .org-admin-designation-icon { color: #493b2a; }
+.org-admin-designation-other-graphite .org-admin-designation-icon { color: #f6f7f9; }
+.org-admin-designation-other-chocolate .org-admin-designation-icon { color: #fff4e8; }
+.org-admin-designation-other-chartreuse .org-admin-designation-icon { color: #fffbe8; }
+.org-admin-designation-other-coral .org-admin-designation-icon { color: #4f1f18; }
+.org-admin-designation-other-mauve .org-admin-designation-icon { color: #302934; }
+.org-admin-designation-other-sage .org-admin-designation-icon { color: #29331f; }
+.org-admin-designation-other-magenta .org-admin-designation-icon { color: #fff0ff; }
+
+.org-admin-designation-other-cream {
+  border-color: #c9b890;
+  background: linear-gradient(180deg, #f9f4e7 0%, #e8d8b4 26%, #f2e8cf 56%, #e4d4b4 78%, #c9b890 100%);
+  color: #493b2a;
+  text-shadow: 0 1px 1px rgba(255,255,255,.6);
+}
+
+.org-admin-designation-other-graphite {
+  border-color: #2c333a;
+  background: linear-gradient(180deg, #d8dee5 0%, #71808d 26%, #3c4652 56%, #6c7a86 78%, #2c333a 100%);
+  color: #f6f7f9;
+  text-shadow: 0 1px 2px rgba(25,31,37,.72);
+}
+
+.org-admin-designation-other-chocolate {
+  border-color: #68391f;
+  background: linear-gradient(180deg, #f4d4b8 0%, #c08155 26%, #8a4f2d 56%, #c1845d 78%, #68391f 100%);
+  color: #fff4e8;
+  text-shadow: 0 1px 2px rgba(68,34,17,.72);
+}
+
+.org-admin-designation-other-chartreuse {
+  border-color: #65721d;
+  background: linear-gradient(180deg, #f1f4c8 0%, #b5c65a 26%, #8a9a2d 56%, #bfcc6f 78%, #65721d 100%);
+  color: #fffbe8;
+  text-shadow: 0 1px 2px rgba(48,58,14,.72);
+}
+
+.org-admin-designation-other-coral {
+  border-color: #b54736;
+  background: linear-gradient(180deg, #ffd9ce 0%, #f29a83 28%, #e76f51 56%, #f1a08c 78%, #b54736 100%);
+  color: #4f1f18;
+  text-shadow: 0 1px 1px rgba(255,255,255,.55);
+}
+
+.org-admin-designation-other-mauve {
+  border-color: #655863;
+  background: linear-gradient(180deg, #f1e9ef 0%, #c2b5c5 26%, #9a8c98 56%, #cec3cf 78%, #655863 100%);
+  color: #302934;
+  text-shadow: 0 1px 1px rgba(255,255,255,.55);
+}
+
+.org-admin-designation-other-sage {
+  border-color: #68734f;
+  background: linear-gradient(180deg, #f2f5e9 0%, #c2cead 26%, #a3b18a 56%, #c8d0b1 78%, #68734f 100%);
+  color: #29331f;
+  text-shadow: 0 1px 1px rgba(255,255,255,.55);
+}
+
+.org-admin-designation-other-magenta {
+  border-color: #a21caf;
+  background: linear-gradient(180deg, #fdf4ff 0%, #e879f9 26%, #c026d3 56%, #f0abfc 78%, #a21caf 100%);
+  color: #fff0ff;
+  text-shadow: 0 1px 2px rgba(88,28,135,.72);
+}
+
+.org-admin-action-button {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid;
+  border-radius: 8px;
+  transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+
+.org-admin-view-action {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: #2459a6;
+}
+
+.org-admin-view-action:hover {
+  border-color: #60a5fa;
+  background: #dbeafe;
+  color: #1d4ed8;
+  box-shadow: 0 4px 12px rgba(37,99,235,.14);
+  transform: translateY(-1px);
+}
+
+.org-admin-remove-action:hover {
+  border-color: #f87171;
+  background: #fee2e2;
+  color: #b91c1c;
+  box-shadow: 0 4px 12px rgba(220,38,38,.14);
+}
+
+.org-admin-remove-action {
+  border-color: #fecaca;
+  background: #fff5f5;
 }
 
 @keyframes org-founder-badge-shine {
@@ -530,6 +874,166 @@
 
 .admin-workspace .admin-stat-card h2 {
   font-weight: 800;
+}
+
+.hms-stat-card {
+  position: relative;
+  isolation: isolate;
+  min-height: 150px;
+  overflow: hidden;
+  container-name: hms-stat;
+  container-type: inline-size;
+  box-shadow: 0 8px 24px rgba(37, 70, 170, 0.08);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+.hms-stat-card .hms-stat-label {
+  display: block;
+  overflow: visible;
+  font-size: clamp(12px, 4.2cqw, 15px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@container hms-stat (max-width: 170px) {
+  .hms-stat-content .hms-stat-label {
+    max-width: 100%;
+    font-size: 9px;
+    line-height: 1.15;
+    letter-spacing: .07em;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+
+  .hms-stat-content > span[class*="font-black"] {
+    margin-top: 12px;
+  }
+
+  .hms-stat-content .hms-stat-icon {
+    display: none !important;
+  }
+}
+
+@container hms-stat (min-width: 171px) and (max-width: 260px) {
+  .hms-stat-content .hms-stat-label {
+    max-width: calc(100% - 44px);
+    font-size: clamp(11px, 3.3cqw, 12px);
+    line-height: 1.15;
+    letter-spacing: .07em;
+    white-space: nowrap;
+  }
+
+  .hms-stat-content .hms-stat-icon {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 13px !important;
+  }
+}
+
+.hms-stat-card.hms-stat-narrow {
+  height: 96px;
+  min-height: 96px;
+  align-self: start;
+  padding: 10px !important;
+}
+
+.hms-stat-card.hms-stat-narrow .hms-stat-label {
+  max-width: 100%;
+  font-size: 9px;
+  line-height: 1.15;
+  letter-spacing: .07em;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.hms-stat-card.hms-stat-narrow .hms-stat-icon {
+  display: none !important;
+}
+
+.hms-stat-card.hms-stat-narrow .hms-stat-content > span[class*="font-black"] {
+  margin-top: 8px;
+}
+
+.org-announcement-overview-stat-card {
+  display: flex;
+  height: auto;
+  min-height: 130px;
+  flex-direction: column;
+  padding: 10px !important;
+}
+
+.org-announcement-overview-stat-card.hms-stat-narrow {
+  height: auto;
+  min-height: 130px;
+}
+
+.org-announcement-overview-stat-card .hms-stat-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.hms-stat-card::before {
+  position: absolute;
+  z-index: -1;
+  top: -48px;
+  right: -42px;
+  width: 126px;
+  height: 126px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+  opacity: .10;
+  pointer-events: none;
+}
+
+.hms-stat-card:hover {
+  box-shadow: 0 14px 34px rgba(37, 70, 170, 0.13);
+  transform: translateY(-2px);
+}
+
+.hms-stat-card .hms-stat-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.92);
+  border-radius: 16px;
+  background: rgba(255,255,255,.82);
+  box-shadow: 0 6px 16px rgba(37,70,170,.10);
+}
+
+.hms-stat-blue {
+  border-color: #bfdbfe !important;
+  background: linear-gradient(135deg, #edf6ff 0%, #fff 58%, #dceaff 100%) !important;
+  color: #2563eb;
+}
+
+.hms-stat-green {
+  border-color: #a7e6bf !important;
+  background: linear-gradient(135deg, #effbf4 0%, #fff 58%, #d9f6e5 100%) !important;
+  color: #16a34a;
+}
+
+.hms-stat-orange {
+  border-color: #fdcfa9 !important;
+  background: linear-gradient(135deg, #fff7ed 0%, #fff 58%, #ffe3c8 100%) !important;
+  color: #ea580c;
+}
+
+.hms-stat-purple {
+  border-color: #dcc7fb !important;
+  background: linear-gradient(135deg, #f8f2ff 0%, #fff 58%, #eadcff 100%) !important;
+  color: #7c3aed;
+}
+
+.hms-stat-red {
+  border-color: #fecaca !important;
+  background: linear-gradient(135deg, #fff4f4 0%, #fff 58%, #ffe1e1 100%) !important;
+  color: #dc2626;
 }
 
 .manager-stat-card-panel {
@@ -869,89 +1373,197 @@
   scrollbar-width: thin;
 }
 
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-eye)[aria-label] {
-  width: 32px !important;
-  height: 32px !important;
+:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard) :is(table td, [role="table"] [role="cell"]) button:is([aria-label], [title]):has(> svg:is(
+  .lucide-eye,
+  .lucide-pencil,
+  .lucide-pencil-line,
+  .lucide-edit,
+  .lucide-edit-2,
+  .lucide-edit-3,
+  .lucide-trash,
+  .lucide-trash-2,
+  .lucide-ban,
+  .lucide-play,
+  .lucide-shield-check,
+  .lucide-x,
+  .lucide-circle-x,
+  .lucide-rotate-ccw,
+  .lucide-check,
+  .lucide-circle-check,
+  .lucide-user-x,
+  .lucide-user-round-x,
+  .lucide-user-check,
+  .lucide-user-round-check,
+  .lucide-user-plus,
+  .lucide-user-round-plus,
+  .lucide-power,
+  .lucide-mail-plus,
+  .lucide-ellipsis-vertical,
+  .lucide-more-vertical,
+  .lucide-ellipsis
+)):not([data-status-menu]) {
   display: grid !important;
-  place-items: center !important;
-  border: 1px solid #93c5fd !important;
-  border-radius: 0.75rem !important;
-  padding: 0 !important;
-  background: #fff !important;
-  color: #2563eb !important;
-}
-
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-eye)[aria-label] > svg {
-  width: 16px !important;
-  height: 16px !important;
-}
-
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-eye)[aria-label]:hover {
-  border-color: #60a5fa !important;
-  background: #f8fbff !important;
-  color: #1d4ed8 !important;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.16);
-  transform: translateY(-1px);
-}
-
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-check)[aria-label]:hover {
-  border-color: #22c55e !important;
-  background: #f7fff9 !important;
-  color: #15803d !important;
-  box-shadow: 0 6px 16px rgba(34, 197, 94, 0.16);
-  transform: translateY(-1px);
-}
-
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-x)[aria-label]:hover {
-  border-color: #ef4444 !important;
-  background: #fff8f8 !important;
-  color: #b91c1c !important;
-  box-shadow: 0 6px 16px rgba(239, 68, 68, 0.16);
-  transform: translateY(-1px);
-}
-
-/* Global icon-only table actions: Eye, Approve, Reject, Edit, Delete, Restore. */
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-circle-x),
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-rotate-ccw),
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-check),
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-x),
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-eye),
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-eye-off) {
   width: 32px !important;
   height: 32px !important;
   min-width: 32px !important;
   min-height: 32px !important;
-  display: grid !important;
   place-items: center !important;
-  border-radius: 0.75rem !important;
   padding: 0 !important;
+  border: 1px solid #93c5fd !important;
+  border-radius: 0.75rem !important;
+  background: #eff6ff !important;
+  color: #2563eb !important;
   transition: background 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-eye):hover,
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-rotate-ccw):hover {
-  border-color: #93c5fd !important;
-  background: #eff6ff !important;
-  color: #1d4ed8 !important;
+:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard) :is(table td, [role="table"] [role="cell"]) button:is([aria-label], [title]):has(> svg:is(
+  .lucide-eye,
+  .lucide-pencil,
+  .lucide-pencil-line,
+  .lucide-edit,
+  .lucide-edit-2,
+  .lucide-edit-3,
+  .lucide-trash,
+  .lucide-trash-2,
+  .lucide-ban,
+  .lucide-play,
+  .lucide-shield-check,
+  .lucide-x,
+  .lucide-circle-x,
+  .lucide-rotate-ccw,
+  .lucide-check,
+  .lucide-circle-check,
+  .lucide-user-x,
+  .lucide-user-round-x,
+  .lucide-user-check,
+  .lucide-user-round-check,
+  .lucide-user-plus,
+  .lucide-user-round-plus,
+  .lucide-power,
+  .lucide-mail-plus,
+  .lucide-ellipsis-vertical,
+  .lucide-more-vertical,
+  .lucide-ellipsis
+)):not([data-status-menu]) > svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard) :is(table td, [role="table"] [role="cell"]) button:is([aria-label], [title]):has(> svg:is(
+  .lucide-eye,
+  .lucide-pencil,
+  .lucide-pencil-line,
+  .lucide-edit,
+  .lucide-edit-2,
+  .lucide-edit-3,
+  .lucide-trash,
+  .lucide-trash-2,
+  .lucide-ban,
+  .lucide-play,
+  .lucide-shield-check,
+  .lucide-x,
+  .lucide-circle-x,
+  .lucide-rotate-ccw,
+  .lucide-check,
+  .lucide-circle-check,
+  .lucide-user-x,
+  .lucide-user-round-x,
+  .lucide-user-check,
+  .lucide-user-round-check,
+  .lucide-user-plus,
+  .lucide-user-round-plus,
+  .lucide-power,
+  .lucide-mail-plus,
+  .lucide-ellipsis-vertical,
+  .lucide-more-vertical,
+  .lucide-ellipsis
+)):not([data-status-menu]):hover:not(:disabled) {
+  border-color: #60a5fa !important;
+  background: #dbeafe !important;
+  color: #1e40af !important;
   box-shadow: 0 6px 16px rgba(37, 99, 235, 0.16);
   transform: translateY(-1px);
 }
 
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-check):hover {
+:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard) :is(table td, [role="table"] [role="cell"]) button:is([aria-label], [title]):has(> svg:is(
+  .lucide-pencil,
+  .lucide-pencil-line,
+  .lucide-edit,
+  .lucide-edit-2,
+  .lucide-edit-3
+)):not([data-status-menu]) {
+  border-color: #fed7aa !important;
+  background: #fff7ed !important;
+  color: #c2410c !important;
+}
+
+:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard) :is(table td, [role="table"] [role="cell"]) button:is([aria-label], [title]):has(> svg:is(
+  .lucide-pencil,
+  .lucide-pencil-line,
+  .lucide-edit,
+  .lucide-edit-2,
+  .lucide-edit-3
+)):not([data-status-menu]):hover:not(:disabled) {
+  border-color: #fb923c !important;
+  background: #ffedd5 !important;
+  color: #9a3412 !important;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.16);
+  transform: translateY(-1px);
+}
+
+:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard) :is(table td, [role="table"] [role="cell"]) button:is([aria-label], [title]):has(> svg:is(
+  .lucide-trash,
+  .lucide-trash-2,
+  .lucide-ban,
+  .lucide-x,
+  .lucide-circle-x,
+  .lucide-user-x,
+  .lucide-user-round-x
+)):not([data-status-menu]) {
+  border-color: #fecaca !important;
+  background: #fff5f5 !important;
+  color: #dc2626 !important;
+}
+
+:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard) :is(table td, [role="table"] [role="cell"]) button:is([aria-label], [title]):has(> svg:is(
+  .lucide-play,
+  .lucide-shield-check,
+  .lucide-rotate-ccw,
+  .lucide-check,
+  .lucide-circle-check,
+  .lucide-user-check,
+  .lucide-user-round-check
+)):not([data-status-menu]) {
+  border-color: #bbf7d0 !important;
+  background: #f0fdf4 !important;
+  color: #16a34a !important;
+}
+
+:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard) :is(table td, [role="table"] [role="cell"]) button:is([aria-label], [title]):has(> svg:is(
+  .lucide-trash,
+  .lucide-trash-2,
+  .lucide-ban,
+  .lucide-x,
+  .lucide-circle-x,
+  .lucide-user-x,
+  .lucide-user-round-x
+)):not([data-status-menu]):hover:not(:disabled) {
+  border-color: #f87171 !important;
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  box-shadow: 0 6px 16px rgba(239, 68, 68, 0.16);
+  transform: translateY(-1px);
+}
+
+:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard) :is(table td, [role="table"] [role="cell"]) button:is([aria-label], [title]):has(> svg:is(
+  .lucide-play,
+  .lucide-shield-check,
+  .lucide-rotate-ccw,
+  .lucide-check,
+  .lucide-circle-check,
+  .lucide-user-check,
+  .lucide-user-round-check
+)):not([data-status-menu]):hover:not(:disabled) {
   border-color: #22c55e !important;
   background: #f7fff9 !important;
   color: #15803d !important;
@@ -959,15 +1571,22 @@
   transform: translateY(-1px);
 }
 
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-x):hover,
-:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard)
-  button:has(> svg.lucide-circle-x):hover {
-  border-color: #ef4444 !important;
-  background: #fff8f8 !important;
-  color: #b91c1c !important;
-  box-shadow: 0 6px 16px rgba(239, 68, 68, 0.16);
-  transform: translateY(-1px);
+:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard) :is(table td, [role="table"] [role="cell"]) button:is([aria-label], [title]):has(> svg:is(
+  .lucide-eye,
+  .lucide-user-plus,
+  .lucide-user-round-plus,
+  .lucide-power,
+  .lucide-mail-plus,
+  .lucide-ellipsis-vertical,
+  .lucide-more-vertical,
+  .lucide-ellipsis
+)):not([data-status-menu]):hover:not(:disabled) > svg {
+  color: #1e40af !important;
+  stroke: #1e40af !important;
+}
+
+:is(.employee-panel, .manager-panel, .admin-workspace, .org-dashboard, .system-admin) :is(table td:last-child, [role="table"] [role="cell"]:last-child):has(button) {
+  padding-right: 13px !important;
 }
 
 .admin-workspace main h2 {
@@ -1438,3 +2057,87 @@
     0 0 0 1px rgba(99, 130, 205, 0.16),
     0 8px 20px rgba(37, 70, 170, 0.08);
 }
+
+/* =========================================================
+   Org dashboard – Banner history: header/cell alignment
+   Paste at the VERY END of the global stylesheet
+   ========================================================= */
+
+/* 1. Same scrollbar gutter for header and body so columns never shift */
+.org-dashboard .org-table-header-gutter {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+  scrollbar-color: transparent transparent;
+}
+
+.org-dashboard .org-table-header-gutter::-webkit-scrollbar {
+  width: 8px;
+}
+
+.org-dashboard .org-table-header-gutter::-webkit-scrollbar-thumb,
+.org-dashboard .org-table-header-gutter::-webkit-scrollbar-track {
+  background: transparent;
+  border-color: transparent;
+}
+
+.org-dashboard .org-banner-history-scroll {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* 2. Fixed layout so header table and body table use identical column widths */
+.org-dashboard .org-table-header-gutter table,
+.org-dashboard .org-banner-history-scroll table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+/* 3. Every header + body cell: same padding, centered */
+.org-dashboard .org-table-header-gutter th,
+.org-dashboard .org-banner-history-scroll td {
+  box-sizing: border-box;
+  padding: 10px 12px !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  transform: none !important;
+}
+
+.org-dashboard .org-table-header-gutter th {
+  white-space: nowrap;
+}
+
+/* 4. Title can wrap, but stays centered */
+.org-dashboard .org-banner-history-scroll td:nth-child(2) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 5. Anything inside a cell (thumbnail, pill, likes, buttons) is centered */
+.org-dashboard .org-banner-history-scroll td > div,
+.org-dashboard .org-banner-history-scroll td > span,
+.org-dashboard .org-banner-history-scroll td > img {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.org-dashboard .org-banner-history-scroll td > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* 6. Column widths (must total 100%) */
+.org-dashboard .org-table-header-gutter th:nth-child(1),
+.org-dashboard .org-banner-history-scroll td:nth-child(1) { width: 14%; }
+.org-dashboard .org-table-header-gutter th:nth-child(2),
+.org-dashboard .org-banner-history-scroll td:nth-child(2) { width: 26%; }
+.org-dashboard .org-table-header-gutter th:nth-child(3),
+.org-dashboard .org-banner-history-scroll td:nth-child(3) { width: 22%; }
+.org-dashboard .org-table-header-gutter th:nth-child(4),
+.org-dashboard .org-banner-history-scroll td:nth-child(4) { width: 12%; }
+.org-dashboard .org-table-header-gutter th:nth-child(5),
+.org-dashboard .org-banner-history-scroll td:nth-child(5) { width: 10%; }
+.org-dashboard .org-table-header-gutter th:nth-child(6),
+.org-dashboard .org-banner-history-scroll td:nth-child(6) { width: 16%; }

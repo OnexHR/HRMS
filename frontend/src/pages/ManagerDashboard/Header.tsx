@@ -14,6 +14,7 @@ import {
   Plane,
   Search,
   Settings,
+  ShieldCheck,
   Target,
   Trophy,
   UserPlus,
@@ -26,6 +27,7 @@ import { getProfileImageUrl } from "../../utils/getImageUrl";
 import employeeApi from "../../lib/employeeApi";
 import useMyAttendance from "../../hooks/useMyAttendance";
 import useAttendanceNotifications from "../../hooks/useAttendanceNotifications";
+import { useGlobalNotifications } from "../../hooks/useGlobalNotifications";
 import type { EmployeeUser, ManagerDashboardData } from "../../types/Employee";
 import { profileDisplayName, profileId, readSessionIdentity } from "../../lib/sessionIdentity";
 import { getManagerProfileStorageKey, readManagerProfileEdits } from "./managerProfileStorage";
@@ -117,6 +119,7 @@ const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false 
     error: attendanceNotificationError,
     markAllRead,
   } = useAttendanceNotifications();
+  const globalNotifications = useGlobalNotifications("Manager");
   const [query, setQuery] = React.useState("");
   const [openMenu, setOpenMenu] = React.useState<"search" | "notifications" | null>(null);
   const searchRef = React.useRef<HTMLFormElement>(null);
@@ -317,7 +320,19 @@ const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false 
                         </span>
                       </div>
                     ))}
-                    {notifications.length === 0 && attendanceNotifications.length === 0 ? (
+                    {globalNotifications.map((notification) => (
+                      <div key={notification.id} className="flex items-start gap-3 border-b border-blue-50 px-4 py-3">
+                        <Bell size={15} className="mt-0.5 shrink-0 text-[#1D4ED8]" />
+                        <span className="min-w-0">
+                          <span className="block text-[12px] font-bold text-[#10284A]">{notification.title}</span>
+                          <span className="mt-1 block whitespace-pre-wrap break-words text-[11px] text-[#617492]">{notification.message}</span>
+                          <span className="mt-1 block text-[10px] text-[#8795AA]">
+                            {new Date(notification.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                          </span>
+                        </span>
+                      </div>
+                    ))}
+                    {notifications.length === 0 && attendanceNotifications.length === 0 && globalNotifications.length === 0 ? (
                       <p className="px-4 py-8 text-center text-[12px] text-[#8795AA]">No pending leave requests.</p>
                     ) : (
                       notifications.slice(0, 5).map((request, index) => (
@@ -360,12 +375,15 @@ const Header: React.FC<HeaderProps> = ({ notifications = [], hideBanner = false 
 
             {/* Avatar */}
             <div className="flex h-12 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-2.5 shadow-[0_8px_24px_rgba(37,70,170,0.14)]">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF]">
+              <div className="hms-avatar-glow flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF]">
                 {avatarNode}
               </div>
               <div className="max-w-36 min-w-0 leading-tight">
                 <p className="truncate text-sm font-bold text-[#14226B]">{managerName}</p>
-                <p className="mt-0.5 truncate text-[11px] font-medium text-[#52658F]">ID: {employeeId}</p>
+                <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-[#52658F]">
+                  <ShieldCheck size={12} className="shrink-0 text-[#1D5BFF]" />
+                  <span className="truncate">ID: {employeeId}</span>
+                </p>
               </div>
             </div>
           </div>

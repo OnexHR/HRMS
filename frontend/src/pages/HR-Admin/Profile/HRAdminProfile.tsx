@@ -498,7 +498,7 @@ const HRAdminProfile: React.FC = () => {
             <div className="pointer-events-none absolute -bottom-32 right-24 h-72 w-72 rounded-full bg-white/5" />
             <div className="relative flex flex-col items-center gap-6 sm:flex-row">
               <div className="relative shrink-0">
-                <div className="flex h-[132px] w-[132px] items-center justify-center overflow-hidden rounded-full border-[5px] border-white bg-[#10284A] text-3xl font-bold text-white shadow-xl">
+                <div className="hms-avatar-glow-profile flex h-[132px] w-[132px] items-center justify-center overflow-hidden rounded-full border-[5px] border-white bg-[#10284A] text-3xl font-bold text-white">
                   {avatar ? <img src={avatar} alt={fullName} className="h-full w-full object-cover" /> : getInitials(fullName)}
                 </div>
                 <button

@@ -4,18 +4,24 @@ import { useNavigate } from "react-router-dom";
 import bgImage from "../../assets/landingpagebg.webp";
 import logo from "../../assets/OnexHRLogo.png";
 import Footer from "../../components/Footer";
+import { clearDismissedEventBanners } from "../../lib/eventBannerStorage";
 import OrganizationRegistration from "../Organization Registration module/OrganizationRegistration";
 import "./Landingpage.css";
 
 const apiBase =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ??
   "http://localhost:4000/api/v1";
+const systemAdminDemo = {
+  identifier: "platform.admin@onexhr.demo",
+  password: "Admin@123",
+  token: "frontend-demo-session",
+};
 
-type DemoRole = "admin" | "manager" | "employee";
+type DemoRole = "admin" | "manager" | "employee" | "organization";
 type LoginResponse = {
   data?: {
     accessToken?: string;
-    user?: { id?: string; role?: unknown };
+    user?: { id?: string; email?: string; role?: unknown; name?: string; designation?: string; organizationName?: string; employeeCode?: string };
   };
   error?: { message?: string };
 };
@@ -23,10 +29,17 @@ const roleRoutes: Record<DemoRole, string> = {
   admin: "/admin",
   manager: "/manager",
   employee: "/employee",
+  organization: "/org",
 };
 
-function isDemoRole(role: unknown): role is DemoRole {
-  return typeof role === "string" && Object.hasOwn(roleRoutes, role);
+function normalizedDemoRole(role: unknown): DemoRole | null {
+  if (typeof role !== "string") return null;
+  const normalized = role.trim().toLowerCase().replace(/[\s_-]+/g, "");
+  if (["admin", "hradmin"].includes(normalized)) return "admin";
+  if (normalized === "manager") return "manager";
+  if (["employee", "emp"].includes(normalized)) return "employee";
+  if (["organization", "organizationadmin", "orgadmin", "founder"].includes(normalized)) return "organization";
+  return null;
 }
 
 /* ---------- tiny inline icons (no extra library needed) ---------- */
@@ -89,22 +102,24 @@ const wavePath = (y: number, amp: number) =>
 type WaveProps = {
   id: string;
   className: string;
-  from: string;
-  to: string;
   y: number;
   amp: number;
+  fill: string;
+  gradient?: { from: string; to: string };
 };
 
-const Wave = ({ id, className, from, to, y, amp }: WaveProps) => (
+const Wave = ({ id, className, y, amp, fill, gradient }: WaveProps) => (
   <div className={`lp-wave ${className}`}>
     <svg viewBox="0 0 2880 400" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={from} />
-          <stop offset="100%" stopColor={to} />
-        </linearGradient>
-      </defs>
-      <path d={wavePath(y, amp)} fill={`url(#${id})`} />
+      {gradient && (
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={gradient.from} />
+            <stop offset="100%" stopColor={gradient.to} />
+          </linearGradient>
+        </defs>
+      )}
+      <path d={wavePath(y, amp)} fill={gradient ? `url(#${id})` : fill} />
     </svg>
   </div>
 );
@@ -126,6 +141,21 @@ export default function Landingpage() {
     setSigningIn(true);
 
     try {
+      if (
+        identifier.trim().toLowerCase() === systemAdminDemo.identifier &&
+        password === systemAdminDemo.password
+      ) {
+        clearDismissedEventBanners();
+        sessionStorage.removeItem("hrms.demo.accessToken");
+        sessionStorage.removeItem("hrms.demo.user");
+        localStorage.removeItem("employeeToken");
+        localStorage.removeItem("token");
+        localStorage.setItem("onexhr.systemAdmin.accessToken", systemAdminDemo.token);
+        setPassword("");
+        navigate("/system-admin/dashboard");
+        return;
+      }
+
       const response = await fetch(`${apiBase}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -133,21 +163,59 @@ export default function Landingpage() {
       });
       const result = await response.json() as LoginResponse;
       if (!response.ok) {
-        throw new Error(result.error?.message ?? "Unable to sign in.");
+        if (response.status !== 401 && response.status !== 503) {
+          throw new Error(result.error?.message ?? "Unable to sign in.");
+        }
+
+        const systemAdminResponse = await fetch(`${apiBase}/system-admin/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier, password }),
+        });
+        const systemAdminResult = await systemAdminResponse.json() as LoginResponse;
+        if (!systemAdminResponse.ok) {
+          const message =
+            systemAdminResponse.status === 401 && response.status === 401
+              ? result.error?.message
+              : systemAdminResult.error?.message;
+          throw new Error(message ?? "Unable to sign in.");
+        }
+
+        const systemAdminToken = systemAdminResult.data?.accessToken;
+        if (systemAdminResult.data?.user?.role !== "SYSTEM_ADMIN" || !systemAdminToken) {
+          throw new Error("The System Admin sign-in response is invalid.");
+        }
+
+        clearDismissedEventBanners();
+        sessionStorage.removeItem("hrms.demo.accessToken");
+        sessionStorage.removeItem("hrms.demo.user");
+        localStorage.removeItem("employeeToken");
+        localStorage.removeItem("token");
+        localStorage.setItem("onexhr.systemAdmin.accessToken", systemAdminToken);
+        setPassword("");
+        navigate("/system-admin/dashboard");
+        return;
       }
 
       const user = result.data?.user;
       const accessToken = result.data?.accessToken;
-      if (!user?.id || !isDemoRole(user.role) || !accessToken) {
+      const demoRole = normalizedDemoRole(user?.role);
+      if (!user?.id || !demoRole || !accessToken) {
         throw new Error("The sign-in response is invalid.");
       }
 
+      clearDismissedEventBanners();
       sessionStorage.setItem("hrms.demo.accessToken", accessToken);
-      sessionStorage.setItem("hrms.demo.user", JSON.stringify(user));
+      sessionStorage.setItem("hrms.demo.user", JSON.stringify({
+        ...user,
+        role: demoRole,
+        sourceRole: user.role,
+      }));
+      localStorage.removeItem("onexhr.systemAdmin.accessToken");
       localStorage.setItem("employeeToken", accessToken);
       localStorage.setItem("token", accessToken);
       setPassword("");
-      navigate(roleRoutes[user.role]);
+      navigate(roleRoutes[demoRole]);
     } catch (error) {
       setSignInError(error instanceof Error ? error.message : "Unable to sign in.");
     } finally {
@@ -162,12 +230,12 @@ export default function Landingpage() {
 
       {/* moving waves (behind all content) */}
       <div className="lp-waves lp-waves--top" aria-hidden="true">
-        <Wave id="lpg-top" className="lp-wave--top-1" from="#7fb6ff" to="#2f7bff" y={150} amp={70} />
+        <Wave id="lpg-top" className="lp-wave--top-1" fill="#7fb6ff" gradient={{ from: "#7fb6ff", to: "#2f7bff" }} y={150} amp={70} />
       </div>
       <div className="lp-waves lp-waves--bottom" aria-hidden="true">
-        <Wave id="lpg-1" className="lp-wave--1" from="#8fc2ff" to="#3b8cff" y={110} amp={60} />
-        <Wave id="lpg-2" className="lp-wave--2" from="#2f86ff" to="#0b57d0" y={130} amp={80} />
-        <Wave id="lpg-3" className="lp-wave--3" from="#0b5ce0" to="#062a78" y={150} amp={55} />
+        <Wave id="lpg-1" className="lp-wave--1" fill="#3b8cff" y={110} amp={60} />
+        <Wave id="lpg-2" className="lp-wave--2" fill="#0b57d0" y={130} amp={80} />
+        <Wave id="lpg-3" className="lp-wave--3" fill="#1048a0" y={150} amp={55} />
       </div>
 
       <main className="lp-main">
