@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Check, Eye, EyeOff, Loader2, Lock } from "lucide-react";
+import ForgotPasswordButton from "../../../components/ForgotPasswordButton";
 import { useChangePassword } from "../../../hooks/useChangePassword";
 
 const PASSWORD_REGEX =
@@ -58,7 +59,8 @@ const ChangePasswordSettings: React.FC = () => {
   const canSubmit =
     currentPassword.length > 0 &&
     PASSWORD_REGEX.test(newPassword) &&
-    confirmPassword.length > 0 &&
+    confirmPassword === newPassword &&
+    newPassword !== currentPassword &&
     !loading;
   const hasPasswordInput = Boolean(currentPassword || newPassword || confirmPassword);
 
@@ -152,11 +154,12 @@ const ChangePasswordSettings: React.FC = () => {
       {success && <p role="status" className="mt-3 text-sm text-green-700">Password updated successfully.</p>}
 
       <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <ForgotPasswordButton theme="hrAdmin" />
         <button
           type="button"
           onClick={handleSubmit}
           disabled={!canSubmit}
-          className="employee-primary-action flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition"
+          className="employee-primary-action password-submit-button flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition"
         >
           {loading && <Loader2 size={17} className="animate-spin" />}
           {loading ? "Updating..." : "Update Password"}

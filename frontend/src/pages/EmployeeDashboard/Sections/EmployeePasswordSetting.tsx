@@ -11,6 +11,7 @@ import {
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
 import Footer2 from "../../../components/Footer2";
+import ForgotPasswordButton from "../../../components/ForgotPasswordButton";
 import { useChangePassword } from "../../../hooks/useChangePassword";
 import AppearanceSettings from "../../HR-Admin/Settings/AppearanceSettings";
 import Integrations from "../../HR-Admin/Settings/Integrations";
@@ -83,7 +84,8 @@ const EmployeePasswordSettings: React.FC<{ managerMode?: boolean }> = ({ manager
   const canSubmit =
     currentPassword.length > 0 &&
     isPasswordValid &&
-    confirmPassword.length > 0 &&
+    confirmPassword === newPassword &&
+    newPassword !== currentPassword &&
     !loading;
   const hasPasswordInput = Boolean(
     currentPassword || newPassword || confirmPassword,
@@ -219,11 +221,12 @@ const EmployeePasswordSettings: React.FC<{ managerMode?: boolean }> = ({ manager
               {success && <p className="mt-3 text-sm text-green-600">Password updated successfully.</p>}
 
               <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <ForgotPasswordButton theme={managerMode ? "manager" : "employee"} />
                 <button
                   type="button"
                   onClick={handleSubmit}
                   disabled={!canSubmit}
-                  className="employee-primary-action flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition"
+                  className="employee-primary-action password-submit-button flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition"
                 >
                   {loading && <Loader2 size={17} className="animate-spin" />}
                   {loading ? "Updating..." : "Update Password"}

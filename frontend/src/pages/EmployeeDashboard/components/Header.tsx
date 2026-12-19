@@ -6,6 +6,7 @@ import employeeApi from "../../../lib/employeeApi";
 import { profileDisplayName, profileId, readSessionIdentity } from "../../../lib/sessionIdentity";
 import type { AttendanceToday, EmployeeUser } from "../../../types/Employee";
 import useAttendanceNotifications from "../../../hooks/useAttendanceNotifications";
+import { useGlobalNotifications } from "../../../hooks/useGlobalNotifications";
 
 // Resolves the R2 key to a signed URL whenever the signed-in employee changes,
 // so a picture uploaded on the profile screen appears here without a reload.
@@ -84,6 +85,7 @@ const Header: React.FC<{
     error: notificationError,
     markAllRead,
   } = useAttendanceNotifications();
+  const globalNotifications = useGlobalNotifications("Employee");
 
   React.useEffect(() => {
     let active = true;
@@ -190,7 +192,7 @@ const Header: React.FC<{
               {notificationsOpen && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-[min(320px,90vw)] overflow-hidden rounded-xl border border-blue-100 bg-white shadow-xl">
                   <div className="flex items-center justify-between border-b border-blue-50 px-4 py-3">
-                    <p className="text-sm font-bold text-[#14226B]">Attendance Notifications</p>
+                    <p className="text-sm font-bold text-[#14226B]">Notifications</p>
                     {unreadCount > 0 && (
                       <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">
                         {unreadCount} new
@@ -201,29 +203,43 @@ const Header: React.FC<{
                     {notificationError && (
                       <p role="alert" className="px-4 py-3 text-xs text-rose-600">{notificationError}</p>
                     )}
-                    {notifications.length === 0 ? (
-                      <p className="px-4 py-8 text-center text-xs text-gray-500">No attendance updates.</p>
+                    {notifications.length === 0 && globalNotifications.length === 0 ? (
+                      <p className="px-4 py-8 text-center text-xs text-gray-500">No new notifications.</p>
                     ) : (
-                      notifications.map((notification) => (
-                        <div
-                          key={notification.id}
-                          className="flex items-start gap-3 border-b border-blue-50 px-4 py-3 last:border-0"
-                        >
-                          <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${notification.unread ? "bg-rose-500" : "bg-slate-300"}`} />
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold capitalize text-[#14226B]">
-                              Your attendance was updated to {notification.status.replaceAll("_", " ")}.
-                            </p>
-                            <p className="mt-1 text-[11px] text-gray-500">
-                              {new Date(`${notification.date}T00:00:00`).toLocaleDateString("en-US", {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              })}
-                            </p>
+                      <>
+                        {globalNotifications.map((notification) => (
+                          <div key={notification.id} className="flex items-start gap-3 border-b border-blue-50 px-4 py-3">
+                            <Bell size={15} className="mt-0.5 shrink-0 text-[#1D4ED8]" />
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#14226B]">{notification.title}</p>
+                              <p className="mt-1 whitespace-pre-wrap break-words text-[11px] text-gray-600">{notification.message}</p>
+                              <p className="mt-1 text-[10px] text-gray-400">
+                                {new Date(notification.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      ))
+                        ))}
+                        {notifications.map((notification) => (
+                          <div
+                            key={notification.id}
+                            className="flex items-start gap-3 border-b border-blue-50 px-4 py-3 last:border-0"
+                          >
+                            <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${notification.unread ? "bg-rose-500" : "bg-slate-300"}`} />
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold capitalize text-[#14226B]">
+                                Your attendance was updated to {notification.status.replaceAll("_", " ")}.
+                              </p>
+                              <p className="mt-1 text-[11px] text-gray-500">
+                                {new Date(`${notification.date}T00:00:00`).toLocaleDateString("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                  year: "numeric",
+                                })}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </>
                     )}
                   </div>
                 </div>
@@ -236,7 +252,7 @@ const Header: React.FC<{
             </div>
 
             <div className="flex h-14 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-2.5 shadow-[0_8px_24px_rgba(37,70,170,0.14)]">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF]">
+              <div className="hms-avatar-glow flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF]">
                 {avatarNode}
               </div>
               <div className="max-w-36 min-w-0 leading-tight">

@@ -89,7 +89,19 @@ function load(): OrgData {
       ];
       localStorage.setItem(ANNOUNCEMENT_SEED_MIGRATION_KEY, "1");
       const savedAdmin = { ...defaults.admin, ...parsed.admin };
-      const savedCompany = { ...defaults.company, ...parsed.company };
+      const savedCompany = {
+        ...defaults.company,
+        ...parsed.company,
+        branches: Array.isArray(parsed.company?.branches) ? parsed.company.branches : defaults.company.branches,
+        authorizedRepresentative: {
+          ...defaults.company.authorizedRepresentative,
+          ...parsed.company?.authorizedRepresentative,
+        },
+        companyLogo: parsed.company?.companyLogo ?? defaults.company.companyLogo,
+        registrationDocuments: Array.isArray(parsed.company?.registrationDocuments)
+          ? parsed.company.registrationDocuments
+          : defaults.company.registrationDocuments,
+      };
       const savedPreferences = {
         language: parsed.preferences?.language ?? defaults.preferences.language,
         timeZone: parsed.preferences?.timeZone ?? defaults.preferences.timeZone,
@@ -104,8 +116,16 @@ function load(): OrgData {
         passwordPolicy: savedSecurity.passwordPolicy,
         loginAlerts: savedSecurity.loginAlerts,
       };
-      if (savedAdmin.role !== "Co-founder" && savedAdmin.title === "Co-founder & CEO") {
+      if (savedAdmin.role === "Founder" && savedAdmin.title === "Founder & CEO") {
         savedAdmin.title = defaults.admin.title;
+      } else if (savedAdmin.role !== "Co-founder" && savedAdmin.title === "Co-founder & CEO") {
+        savedAdmin.title = defaults.admin.title;
+      }
+      if (savedCompany.authorizedRepresentative.designation === "Founder & CEO") {
+        savedCompany.authorizedRepresentative.designation = defaults.admin.title;
+      }
+      if (savedCompany.authorizedRepresentative.relationshipWithOrganization === "Founder & CEO") {
+        savedCompany.authorizedRepresentative.relationshipWithOrganization = defaults.admin.title;
       }
       const savedLeaveIds = new Set(savedLeaves.map((leave) => leave.id));
       const savedTaskIds = new Set(savedTasks.map((task) => task.id));
@@ -129,7 +149,15 @@ function load(): OrgData {
         reviews: savedReviews,
         announcements,
         events: savedEvents,
-        coFounders: Array.isArray(parsed.coFounders) ? parsed.coFounders : defaults.coFounders,
+        coFounders: (() => {
+          const savedCoFounders = Array.isArray(parsed.coFounders) ? parsed.coFounders : [];
+          return [
+            ...savedCoFounders,
+            ...defaults.coFounders.filter((coFounder) =>
+              !savedCoFounders.some((savedCoFounder) => savedCoFounder.id === coFounder.id),
+            ),
+          ];
+        })(),
         leaves: [
           ...savedLeaves,
           ...defaults.leaves.filter((leave) =>

@@ -37,17 +37,18 @@ type TimeSelectFieldProps = {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  hideLabel?: boolean;
 };
 
-const TimeSelectField: React.FC<TimeSelectFieldProps> = ({ label, value, onChange }) => {
+const TimeSelectField: React.FC<TimeSelectFieldProps> = ({ label, value, onChange, hideLabel = false }) => {
   const { hour, minute, period } = parseTime(value);
   const triggerClassName =
     "!h-10 !min-w-0 !justify-center !rounded-lg !border-slate-200 !px-2 !py-2 !pr-7 !text-xs !font-semibold !shadow-none";
 
   return (
     <fieldset className="min-w-0">
-      <legend className="text-[12px] font-semibold text-[#4B5F7D]">{label}</legend>
-      <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+      {!hideLabel && <legend className="text-[12px] font-semibold text-[#4B5F7D]">{label}</legend>}
+      <div className={`${hideLabel ? "" : "mt-1.5 "}grid grid-cols-3 gap-1.5`}>
         <StyledSelect
           value={hour}
           placeholder="HH"

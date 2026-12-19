@@ -28,6 +28,14 @@ import LeaveDatePicker from "../EmployeeDashboard/components/LeaveDatePicker";
 import StyledSelect from "../EmployeeDashboard/components/StyledSelect";
 import AdminStatCard from "../HR-Admin/AdminStatCard";
 import { reactionEmoji, useAnnouncementReactionStore } from "../../lib/announcementReactions";
+import TimeSelectField from "../../components/TimeSelectField";
+import {
+  ANNOUNCEMENT_POSTS_CHANGED_EVENT,
+  ANNOUNCEMENT_POSTS_STORAGE_KEY,
+  isAnnouncementForRole,
+  readAnnouncementPosts,
+  type SharedAnnouncementPost,
+} from "../../lib/announcementPosts";
 import { fmtDate, newId, TODAY } from "./data";
 import type { Announcement } from "./data";
 import { resolveActionActor, useOrg } from "./store";
@@ -43,20 +51,22 @@ type FormValues = {
   publishHour: string;
   publishMinute: string;
   publishPeriod: "AM" | "PM" | "";
+  expiresDate: string;
+  expiresTime: string;
   attachmentName: string;
 };
-type FormErrors = Partial<Record<"title" | "message" | "publishDate" | "required", string>>;
+type FormErrors = Partial<Record<"title" | "message" | "publishDate" | "expiresAt" | "required", string>>;
 type DialogState = { type: "view" | "edit" | "delete"; announcement: Announcement } | null;
 
 const CATEGORIES = ["General", "Policy", "HR", "Company", "Events", "Others"];
 const PRIORITIES = ["High", "Medium", "Low"] as const;
-const CATEGORY_TILES: Array<{ name: string; icon: LucideIcon; color: string; bg: string; cardBg: string }> = [
-  { name: "General", icon: Megaphone, color: "text-blue-600", bg: "bg-blue-50", cardBg: "bg-blue-50/70" },
-  { name: "Policy", icon: CalendarDays, color: "text-green-600", bg: "bg-green-50", cardBg: "bg-green-50/70" },
-  { name: "HR", icon: Gift, color: "text-orange-500", bg: "bg-orange-50", cardBg: "bg-orange-50/70" },
-  { name: "Company", icon: AlertCircle, color: "text-blue-600", bg: "bg-blue-50", cardBg: "bg-sky-50/70" },
-  { name: "Events", icon: Star, color: "text-amber-500", bg: "bg-amber-50", cardBg: "bg-amber-50/70" },
-  { name: "Others", icon: BellRing, color: "text-orange-500", bg: "bg-orange-50", cardBg: "bg-rose-50/70" },
+const CATEGORY_TILES: Array<{ name: string; icon: LucideIcon; color: string; bg: string; cardBg: string; hoverStyle: string }> = [
+  { name: "General", icon: Megaphone, color: "text-blue-600", bg: "bg-blue-100", cardBg: "bg-gradient-to-br from-blue-50 via-white to-blue-100", hoverStyle: "hover:border-blue-300 hover:ring-2 hover:ring-blue-100 hover:shadow-[0_8px_20px_rgba(37,99,235,0.2)]" },
+  { name: "Policy", icon: CalendarDays, color: "text-green-600", bg: "bg-green-100", cardBg: "bg-gradient-to-br from-green-50 via-white to-green-100", hoverStyle: "hover:border-green-300 hover:ring-2 hover:ring-green-100 hover:shadow-[0_8px_20px_rgba(22,163,74,0.2)]" },
+  { name: "HR", icon: Gift, color: "text-orange-500", bg: "bg-orange-100", cardBg: "bg-gradient-to-br from-orange-50 via-white to-orange-100", hoverStyle: "hover:border-orange-300 hover:ring-2 hover:ring-orange-100 hover:shadow-[0_8px_20px_rgba(249,115,22,0.2)]" },
+  { name: "Company", icon: AlertCircle, color: "text-blue-600", bg: "bg-cyan-100", cardBg: "bg-gradient-to-br from-cyan-50 via-white to-cyan-100", hoverStyle: "hover:border-cyan-300 hover:ring-2 hover:ring-cyan-100 hover:shadow-[0_8px_20px_rgba(6,182,212,0.2)]" },
+  { name: "Events", icon: Star, color: "text-amber-500", bg: "bg-amber-100", cardBg: "bg-gradient-to-br from-amber-50 via-white to-amber-100", hoverStyle: "hover:border-amber-300 hover:ring-2 hover:ring-amber-100 hover:shadow-[0_8px_20px_rgba(245,158,11,0.2)]" },
+  { name: "Others", icon: BellRing, color: "text-orange-500", bg: "bg-orange-100", cardBg: "bg-gradient-to-br from-rose-50 via-white to-rose-100", hoverStyle: "hover:border-rose-300 hover:ring-2 hover:ring-rose-100 hover:shadow-[0_8px_20px_rgba(244,63,94,0.2)]" },
 ];
 const HOUR_OPTIONS = Array.from({ length: 12 }, (_, index) => {
   const value = String(index + 1).padStart(2, "0");
@@ -66,6 +76,15 @@ const MINUTE_OPTIONS = Array.from({ length: 12 }, (_, index) => {
   const value = String(index * 5).padStart(2, "0");
   return { value, label: value };
 });
+function expiryFormParts(value?: string) {
+  const expiry = value ? new Date(value) : new Date();
+  if (!value) expiry.setDate(expiry.getDate() + 7);
+  if (Number.isNaN(expiry.getTime())) return { expiresDate: "", expiresTime: "23:59" };
+  return {
+    expiresDate: `${expiry.getFullYear()}-${String(expiry.getMonth() + 1).padStart(2, "0")}-${String(expiry.getDate()).padStart(2, "0")}`,
+    expiresTime: `${String(expiry.getHours()).padStart(2, "0")}:${String(expiry.getMinutes()).padStart(2, "0")}`,
+  };
+}
 const DEFAULT_ANNOUNCEMENT_ACTIVITY = [
   { id: "org-announcement-activity-1", title: "New announcement created", description: "New hybrid work policy", user: "Ananya Rao", time: "2 hours ago", icon: Megaphone, color: "text-green-600", bg: "bg-green-50" },
   { id: "org-announcement-activity-2", title: "Announcement updated", description: "Holiday calendar 2027", user: "Meera Iyer", time: "5 hours ago", icon: Pencil, color: "text-blue-600", bg: "bg-blue-50" },
@@ -85,9 +104,57 @@ const INITIAL_FORM: FormValues = {
   publishHour: "",
   publishMinute: "",
   publishPeriod: "",
+  ...expiryFormParts(),
   attachmentName: "",
 };
 const labelClass = "mb-1.5 block text-sm font-semibold text-slate-700";
+
+const PlatformAnnouncements: React.FC = () => {
+  const [posts, setPosts] = React.useState<SharedAnnouncementPost[]>([]);
+  React.useEffect(() => {
+    const refresh = () => {
+      setPosts((readAnnouncementPosts() ?? [])
+        .filter((post) =>
+          isAnnouncementForRole(post.audience, "organization", post.demo) &&
+          (post.status === "Published" ||
+            (post.status === "Scheduled" && Date.parse(post.scheduledAt ?? post.date) <= Date.now())),
+        )
+        .sort((a, b) => Date.parse(b.date) - Date.parse(a.date)));
+    };
+    const refreshForStorage = (event: StorageEvent) => {
+      if (event.key === ANNOUNCEMENT_POSTS_STORAGE_KEY || event.key === null) refresh();
+    };
+    refresh();
+    window.addEventListener(ANNOUNCEMENT_POSTS_CHANGED_EVENT, refresh);
+    window.addEventListener("storage", refreshForStorage);
+    return () => {
+      window.removeEventListener(ANNOUNCEMENT_POSTS_CHANGED_EVENT, refresh);
+      window.removeEventListener("storage", refreshForStorage);
+    };
+  }, []);
+
+  if (!posts.length) return null;
+  return (
+    <section aria-label="Platform announcements" className="rounded-2xl border border-[#DCE6F7] bg-white p-4 shadow-sm sm:p-5">
+      <div className="flex items-center gap-2.5">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#EFF5FF] text-[#1D5BFF]"><Megaphone size={18} /></span>
+        <div><h2 className="text-sm font-extrabold text-[#14226B]">Platform Announcements</h2><p className="text-[11px] text-[#617492]">Updates shared by the OnexHR platform team.</p></div>
+      </div>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {posts.map((post) => (
+          <article key={post.id} className="rounded-xl border border-[#E2EAF7] bg-[#F8FAFD] p-3">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="text-[13px] font-bold text-[#14226B]">{post.title}</h3>
+              <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">{post.category}</span>
+            </div>
+            <p className="mt-1.5 whitespace-pre-wrap text-[12px] leading-5 text-[#52688A]">{post.message}</p>
+            <p className="mt-2 text-[10px] font-semibold text-[#8795AA]">{new Date(post.date).toLocaleDateString()} · {post.audience}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+};
 
 function todayIso() {
   const date = new Date();
@@ -171,6 +238,16 @@ const Announcements: React.FC = () => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
+  React.useEffect(() => {
+    if (!data.announcements.some((item) =>
+      item.status === "Published" && item.expiresAt && Date.parse(item.expiresAt) <= now,
+    )) return;
+    set("announcements", (all) => all.map((item) =>
+      item.status === "Published" && item.expiresAt && Date.parse(item.expiresAt) <= now
+        ? { ...item, status: "Expired" }
+        : item,
+    ));
+  }, [data.announcements, now, set]);
 
   const updateForm = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -180,6 +257,7 @@ const Announcements: React.FC = () => {
       ...(key === "title" ? { title: undefined } : {}),
       ...(key === "message" ? { message: undefined } : {}),
       ...(key === "publishDate" ? { publishDate: undefined } : {}),
+      ...(key === "expiresDate" || key === "expiresTime" ? { expiresAt: undefined } : {}),
     }));
   };
 
@@ -202,6 +280,7 @@ const Announcements: React.FC = () => {
       publishHour: time.hour,
       publishMinute: time.minute,
       publishPeriod: time.period,
+      ...expiryFormParts(announcement.expiresAt),
       attachmentName: announcement.attachmentName ?? "",
     });
     setFormErrors({});
@@ -220,6 +299,12 @@ const Announcements: React.FC = () => {
     if (status !== "Draft" && (!form.category || !form.priority || !form.audience)) {
       errors.required = "Complete the announcement type, priority, and audience first.";
     }
+    const expiresAt = new Date(`${form.expiresDate}T${form.expiresTime}:00`);
+    if (!form.expiresDate || !form.expiresTime || Number.isNaN(expiresAt.getTime())) {
+      errors.expiresAt = "Select a valid expiry date and time.";
+    } else if (expiresAt <= new Date()) {
+      errors.expiresAt = "Choose an expiry time in the future.";
+    }
     if (status === "Scheduled") {
       const hour = Number(form.publishHour);
       const minute = Number(form.publishMinute);
@@ -229,6 +314,9 @@ const Announcements: React.FC = () => {
       const scheduledDate = new Date(`${form.publishDate}T${to24Hour(form)}:00`);
       if (!errors.publishDate && (!form.publishDate || Number.isNaN(scheduledDate.getTime()) || scheduledDate <= new Date())) {
         errors.publishDate = "Choose a future date and time.";
+      }
+      if (!Number.isNaN(scheduledDate.getTime()) && expiresAt <= scheduledDate) {
+        errors.expiresAt = "Expiry must be after the scheduled publish time.";
       }
     }
     setFormErrors(errors);
@@ -243,6 +331,7 @@ const Announcements: React.FC = () => {
       category: form.category || "General",
       audience: form.audience || "All Employees",
       date: status === "Published" ? now : form.publishDate || now,
+      expiresAt: expiresAt.toISOString(),
       time: status === "Scheduled" ? to24Hour(form) : undefined,
       author: current?.author ?? actor.name,
       pinned: current?.pinned ?? false,
@@ -349,14 +438,15 @@ const Announcements: React.FC = () => {
           <p className="mt-1 text-sm text-slate-500">Create, manage, and share important company updates with employees.</p>
         </div>
       </header>
+      <PlatformAnnouncements />
 
       <section className="grid grid-cols-1 items-stretch gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(360px,1fr)]">
         <div className="flex h-full flex-col gap-4">
           <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" aria-label="Announcement overview">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              <AdminStatCard title="Total Announcements" value={data.announcements.length} icon={Megaphone} tone="blue" detail="All announcement records" />
-              <AdminStatCard title="Total Views" value={totalViews.toLocaleString()} icon={Eye} tone="green" detail="Across published posts" />
-              <AdminStatCard title="Active Announcements" value={publishedCount} icon={Users} tone="purple" detail="Currently published" />
+              <AdminStatCard title="Total Announcements" value={data.announcements.length} icon={Megaphone} tone="blue" detail="All announcement records" className="org-announcement-overview-stat-card" />
+              <AdminStatCard title="Total Views" value={totalViews.toLocaleString()} icon={Eye} tone="green" detail="Across published posts" className="org-announcement-overview-stat-card" />
+              <AdminStatCard title="Active Announcements" value={publishedCount} icon={Users} tone="purple" detail="Currently published" className="org-announcement-overview-stat-card" />
             </div>
           </div>
           <section aria-label="Announcement status counts" className="mt-auto rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -369,9 +459,9 @@ const Announcements: React.FC = () => {
           </section>
         </div>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" aria-label="Announcement categories">
+        <section className="flex min-h-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-[0_8px_28px_rgba(37,70,170,0.08)]" aria-label="Announcement categories">
           <h2 className="mb-3 text-lg font-bold text-slate-900">Announcement Categories</h2>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-3">
             {categories.map(({ name, count }) => {
               const tile = CATEGORY_TILES.find((category) => category.name === name)!;
               const Icon = tile.icon;
@@ -382,11 +472,14 @@ const Announcements: React.FC = () => {
                   key={name}
                   aria-pressed={selected}
                   onClick={() => setCategoryFilter(selected ? null : name)}
-                  className={`flex flex-col items-center justify-center rounded-lg border p-2.5 transition hover:border-blue-300 hover:shadow-sm ${tile.cardBg} ${selected ? "border-blue-400 ring-2 ring-blue-100" : "border-slate-200"}`}
+                  className={`group relative isolate flex flex-col items-center justify-center overflow-hidden rounded-lg border p-2.5 text-center shadow-sm transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-100 ${tile.cardBg} ${tile.hoverStyle} ${selected ? "border-blue-400 ring-2 ring-blue-100 shadow-md" : "border-slate-200"}`}
                 >
-                  <span className={`mb-1.5 rounded-md p-2 ${tile.bg}`}><Icon className={`h-5 w-5 ${tile.color}`} /></span>
-                  <span className="text-sm font-semibold text-slate-800">{name}</span>
-                  <span className="text-xs text-slate-500">({count})</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-8 h-20 w-20 rounded-full bg-white/55 transition-transform duration-300 group-hover:scale-125" />
+                  <span className={`relative mb-1.5 rounded-md p-2 shadow-sm ring-1 ring-white/70 ${tile.bg}`}>
+                    <Icon className={`h-5 w-5 ${tile.color}`} />
+                  </span>
+                  <span className="relative text-base font-semibold text-slate-800">{name}</span>
+                  <span className="relative text-sm text-slate-500">({count})</span>
                 </button>
               );
             })}
@@ -445,6 +538,26 @@ const Announcements: React.FC = () => {
                 <span className="min-w-0 flex-1 truncate text-xs text-slate-500">{form.attachmentName || "No file chosen"}</span>
               </div>
             </div>
+          </div>
+
+          <div className="space-y-0">
+            <label className="mb-1.5 block text-sm font-semibold text-slate-700">Announcement expires *</label>
+            <div className="grid max-w-3xl grid-cols-1 items-start gap-4 sm:grid-cols-2">
+              <LeaveDatePicker
+                value={form.expiresDate}
+                min={todayIso()}
+                onChange={(date) => updateForm("expiresDate", date)}
+                label="Announcement expiry date"
+                triggerClassName="!border-blue-300"
+              />
+              <TimeSelectField
+                label="Time (12-hour)"
+                value={form.expiresTime}
+                onChange={(expiresTime) => updateForm("expiresTime", expiresTime)}
+                hideLabel
+              />
+            </div>
+            {formErrors.expiresAt && <p className="mt-2 text-sm text-red-600" role="alert">{formErrors.expiresAt}</p>}
           </div>
 
           {formErrors.required && <p role="alert" className="text-sm text-red-600">{formErrors.required}</p>}
@@ -616,6 +729,7 @@ const Announcements: React.FC = () => {
 
       {dialog && (
         <AnnouncementDialog
+          key={`${dialog.type}-${dialog.announcement.id}`}
           state={dialog}
           onClose={() => setDialog(null)}
           onEdit={(announcement) => setDialog({ type: "edit", announcement })}
@@ -748,7 +862,7 @@ function AnnouncementDialog({ state, onClose, onEdit, onDelete, onSaveEdit }: {
   onClose: () => void;
   onEdit: (announcement: Announcement) => void;
   onDelete: (announcement: Announcement) => void;
-  onSaveEdit: (announcement: Announcement, values: Pick<Announcement, "title" | "body" | "category" | "audience" | "date" | "status">) => void;
+  onSaveEdit: (announcement: Announcement, values: Pick<Announcement, "title" | "body" | "category" | "audience" | "date" | "status" | "expiresAt">) => void;
 }) {
   const { announcement } = state;
   const isView = state.type === "view";
@@ -760,17 +874,26 @@ function AnnouncementDialog({ state, onClose, onEdit, onDelete, onSaveEdit }: {
     audience: announcement.audience,
     date: announcement.date,
     status: announcement.status,
+    ...expiryFormParts(announcement.expiresAt),
   });
-  React.useEffect(() => {
-    setEditForm({
-      title: announcement.title,
-      body: announcement.body,
-      category: announcement.category,
-      audience: announcement.audience,
-      date: announcement.date,
-      status: announcement.status,
+  const [expiryError, setExpiryError] = React.useState("");
+  const saveEdit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const expiresAt = new Date(`${editForm.expiresDate}T${editForm.expiresTime}:00`);
+    if (!editForm.expiresDate || !editForm.expiresTime || Number.isNaN(expiresAt.getTime()) || expiresAt <= new Date()) {
+      setExpiryError("Choose a valid expiry date and time in the future.");
+      return;
+    }
+    onSaveEdit(announcement, {
+      title: editForm.title,
+      body: editForm.body,
+      category: editForm.category,
+      audience: editForm.audience,
+      date: editForm.date,
+      status: editForm.status,
+      expiresAt: expiresAt.toISOString(),
     });
-  }, [announcement]);
+  };
 
   return (
     <div
@@ -797,6 +920,7 @@ function AnnouncementDialog({ state, onClose, onEdit, onDelete, onSaveEdit }: {
                 ["Category", announcement.category],
                 ["Audience", announcement.audience],
                 ["Date", fmtDate(announcement.date)],
+                ["Expires", announcement.expiresAt ? fmtDate(announcement.expiresAt) : "Not set"],
                 ["Status", announcement.status],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl border border-blue-100 bg-white p-3.5 shadow-sm">
@@ -816,7 +940,7 @@ function AnnouncementDialog({ state, onClose, onEdit, onDelete, onSaveEdit }: {
             </div>
           </div>
         ) : isEdit ? (
-          <form onSubmit={(event) => { event.preventDefault(); onSaveEdit(announcement, editForm); }} className="min-h-0 space-y-4 overflow-y-auto bg-[#F5F7FF] p-4 sm:p-6">
+          <form onSubmit={saveEdit} className="min-h-0 space-y-4 overflow-y-auto bg-[#F5F7FF] p-4 sm:p-6">
             <label className="block">
               <span className="mb-1.5 block text-sm font-semibold text-slate-700">Title</span>
               <input required value={editForm.title} onChange={(event) => setEditForm({ ...editForm, title: event.target.value })} className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
@@ -838,6 +962,19 @@ function AnnouncementDialog({ state, onClose, onEdit, onDelete, onSaveEdit }: {
                 <span className="mb-1.5 block text-sm font-semibold text-slate-700">Publish Date</span>
                 <LeaveDatePicker value={editForm.date} onChange={(date) => setEditForm({ ...editForm, date })} label="Publish date" triggerClassName="!border-slate-300" />
               </label>
+              <div className="space-y-0 sm:col-span-2">
+                <p className="mb-1.5 text-sm font-semibold text-slate-700">Announcement expires *</p>
+                <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+                  <LeaveDatePicker value={editForm.expiresDate} min={todayIso()} onChange={(expiresDate) => { setEditForm({ ...editForm, expiresDate }); setExpiryError(""); }} label="Announcement expiry date" triggerClassName="!border-slate-300" />
+                  <TimeSelectField
+                    label="Time (12-hour)"
+                    value={editForm.expiresTime}
+                    onChange={(expiresTime) => { setEditForm({ ...editForm, expiresTime }); setExpiryError(""); }}
+                    hideLabel
+                  />
+                </div>
+                {expiryError && <p className="mt-2 text-sm text-red-600" role="alert">{expiryError}</p>}
+              </div>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-semibold text-slate-700">Status</span>
                 <StyledSelect value={editForm.status} onChange={(status) => setEditForm({ ...editForm, status: status as AnnouncementStatus })} options={["Published", "Scheduled", "Draft", "Expired"].map((status) => ({ value: status, label: status }))} ariaLabel="Announcement status" triggerClassName="!rounded-lg !border-slate-300 !py-2.5 !pl-3 !pr-10 !text-sm !font-medium !shadow-none" />

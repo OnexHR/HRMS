@@ -1,13 +1,15 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, BarChart3, Building2, CalendarDays, ClipboardCheck, ClipboardList, Clock3, Crown, History, Megaphone, Paperclip, PartyPopper, PieChart, Plane, UserRound, UserRoundPlus, Users2, Wallet, X, Zap } from "lucide-react";
+import { ArrowRight, BarChart3, Building2, CalendarDays, ClipboardCheck, ClipboardList, Clock3, History, Megaphone, Paperclip, PartyPopper, PieChart, Plane, UserRoundPlus, Users2, Wallet, X, Zap } from "lucide-react";
 import { Card, CardTitle, Legend, LineChart, LinkButton } from "../ManagerDashboard/ui";
 import StyledSelect from "../EmployeeDashboard/components/StyledSelect";
 import { ActivityList, DashStat, DataTable, LeaveRequestActions, MiniFacts, PageShell, PersonCell, QuickTiles, RoleBadge, DonutPanel } from "./Layout";
 import { adminForPerson, getLeaveRequesterGroup, nextBirthdayDate, WEEK_LABELS, WEEK_PRESENT, attendanceFacts, fmtDate, orgPath } from "./data";
 import type { Employee, LeaveRequest } from "./data";
 import { useOrg } from "./store";
+import { DesignationBadge } from "./DesignationBadge";
+import { getDesignationColorMap, getFounderDesignation } from "./designationUtils";
 
 type TrendPeriod = "week" | "month" | "last3months";
 const TREND_PERIOD_OPTIONS = [
@@ -286,6 +288,9 @@ const Home: React.FC = () => {
   });
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const primaryDesignation = getFounderDesignation(data.admin.title || data.admin.role, data.admin.role);
+  const secondaryDesignation = data.admin.secondaryTitle || "";
+  const designationColors = getDesignationColorMap([primaryDesignation, secondaryDesignation]);
 
   return (
     <PageShell
@@ -296,7 +301,18 @@ const Home: React.FC = () => {
       actions={
         <div className="relative flex shrink-0 flex-col items-center gap-2">
           <RoleBadge label="Organization Admin" icon={Building2} />
-          <RoleBadge label={data.admin.role} icon={data.admin.role === "Founder" ? Crown : UserRound} variant={data.admin.role === "Founder" ? "founder" : "standard"} />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <DesignationBadge
+              designation={primaryDesignation}
+              customColor={designationColors.get(primaryDesignation)}
+            />
+            {secondaryDesignation && (
+              <DesignationBadge
+                designation={secondaryDesignation}
+                customColor={designationColors.get(secondaryDesignation)}
+              />
+            )}
+          </div>
         </div>
       }
     >

@@ -11,6 +11,7 @@ type AdminStatCardProps = {
   tone: AdminStatTone
   detail?: React.ReactNode
   detailClassName?: string
+  className?: string
 }
 
 const tones: Record<AdminStatTone, string> = {
@@ -21,7 +22,7 @@ const tones: Record<AdminStatTone, string> = {
   slate: 'bg-[#F1F5F9] border-slate-200 text-slate-600',
 }
 
-const AdminStatCard: React.FC<AdminStatCardProps> = ({ title, value, icon: Icon, tone, detail, detailClassName }) => (
+const AdminStatCard: React.FC<AdminStatCardProps> = ({ title, value, icon: Icon, tone, detail, detailClassName, className }) => (
   <UnifiedStatCard
     label={title}
     value={value}
@@ -29,6 +30,7 @@ const AdminStatCard: React.FC<AdminStatCardProps> = ({ title, value, icon: Icon,
     tone={tones[tone]}
     detail={detail}
     detailClassName={detailClassName}
+    className={className}
   />
 )
 

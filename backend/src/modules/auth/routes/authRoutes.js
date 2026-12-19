@@ -39,6 +39,8 @@ router.post('/login', async (req, res) => {
     {
       role: account.role,
       organizationId: env.organizationId,
+      name: account.name || undefined,
+      designation: account.designation || undefined,
       ...(account.employeeCode ? { employeeCode: account.employeeCode } : {}),
     },
     env.jwtSecret,
@@ -51,7 +53,16 @@ router.post('/login', async (req, res) => {
       accessToken,
       tokenType: 'Bearer',
       expiresIn: env.jwtExpiresIn,
-      user: { id: account.id, role: account.role },
+      user: {
+        id: account.id,
+        role: account.role,
+        name: account.name || undefined,
+        designation: account.designation || undefined,
+        organizationName: account.role === 'organization'
+          ? (process.env.ORGANIZATION_NAME || account.name)
+          : undefined,
+        ...(account.employeeCode ? { employeeCode: account.employeeCode } : {}),
+      },
     },
   })
 })

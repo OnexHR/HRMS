@@ -22,6 +22,11 @@ type StyledSelectProps = {
   menuWidth?: number;
   maxMenuHeight?: number;
   ariaLabel: string;
+  name?: string;
+  theme?: "default" | "system-admin";
+  renderOption?: (option: SelectOption, selected: boolean) => React.ReactNode;
+  renderValue?: (option: SelectOption | undefined, placeholder?: string) => React.ReactNode;
+  menuPlacement?: "auto" | "top" | "bottom";
 };
 
 type MenuPosition = {
@@ -38,6 +43,7 @@ function getMenuPosition(
   disableMenuScroll = false,
   menuWidth?: number,
   maxMenuHeight?: number,
+  menuPlacement: "auto" | "top" | "bottom" = "auto",
 ): MenuPosition {
   const height = Math.min(optionCount * 42 + 16, maxMenuHeight ?? Number.POSITIVE_INFINITY);
   if (boundary) {
@@ -53,8 +59,17 @@ function getMenuPosition(
     );
 
     if (disableMenuScroll) {
-      const maxHeight = Math.min(height, Math.max(0, boundary.height - inset * 2));
-      const preferredTop = roomBelow >= height ? rect.bottom + gap : rect.top - gap - maxHeight;
+      const openBelow = menuPlacement === "bottom"
+        || (menuPlacement === "top"
+          ? roomAbove < height && roomBelow > roomAbove
+          : roomBelow < height);
+      const availableHeight = menuPlacement === "top"
+        ? openBelow ? roomBelow : roomAbove
+        : menuPlacement === "bottom"
+          ? roomBelow
+        : boundary.height - inset * 2;
+      const maxHeight = Math.min(height, Math.max(0, availableHeight));
+      const preferredTop = openBelow ? rect.bottom + gap : rect.top - gap - maxHeight;
       const top = Math.max(
         boundary.top + inset,
         Math.min(preferredTop, boundary.bottom - inset - maxHeight),
@@ -63,9 +78,13 @@ function getMenuPosition(
       return { top, left, width, maxHeight };
     }
 
-    const openBelow = roomBelow >= height || roomBelow >= roomAbove;
-    const maxHeight = Math.max(0, openBelow ? roomBelow : roomAbove);
-    const menuHeight = Math.min(height, maxHeight);
+    const openBelow = menuPlacement === "bottom"
+      || (menuPlacement === "top"
+        ? roomAbove < height && roomBelow > roomAbove
+        : roomBelow >= height || roomBelow >= roomAbove);
+    const availableHeight = openBelow ? roomBelow : roomAbove;
+    const maxHeight = Math.min(height, Math.max(0, availableHeight));
+    const menuHeight = maxHeight;
 
     return {
       top: openBelow ? rect.bottom + gap : rect.top - gap - menuHeight,
@@ -75,14 +94,24 @@ function getMenuPosition(
     };
   }
 
-  const top =
-    rect.bottom + height + 8 > window.innerHeight
+  const topMenuHeight = Math.min(height, Math.max(0, rect.top - 8));
+  const bottomMenuHeight = Math.min(height, Math.max(0, window.innerHeight - rect.bottom - 8));
+  const top = menuPlacement === "bottom"
+    ? rect.bottom + 8
+    : menuPlacement === "top"
+      ? Math.max(8, rect.top - topMenuHeight - 8)
+    : rect.bottom + height + 8 > window.innerHeight
       ? Math.max(8, rect.top - height - 8)
       : rect.bottom + 8;
   const width = Math.min(menuWidth ?? rect.width, window.innerWidth - 16);
   const preferredLeft = menuWidth ? rect.right - width : rect.left;
   const left = Math.max(8, Math.min(preferredLeft, window.innerWidth - width - 8));
-  return { top, left, width, maxHeight: height };
+  return {
+    top,
+    left,
+    width,
+    maxHeight: menuPlacement === "top" ? topMenuHeight : menuPlacement === "bottom" ? bottomMenuHeight : height,
+  };
 }
 
 const StyledSelect: React.FC<StyledSelectProps> = ({
@@ -100,6 +129,11 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
   menuWidth,
   maxMenuHeight = 226,
   ariaLabel,
+  name,
+  theme = "default",
+  renderOption,
+  renderValue,
+  menuPlacement = "auto",
 }) => {
   const [open, setOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<MenuPosition>({
@@ -119,6 +153,11 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
     })
     .map((className) => className.replace(/^!/, ""))
     .join(" ");
+  const systemAdminTheme = theme === "system-admin";
+  const menuNeedsScroll = options.length * 42 + 16 > menuPosition.maxHeight;
+  const menuOverflowClass = systemAdminTheme
+    ? menuNeedsScroll ? "overflow-y-auto" : "overflow-y-hidden"
+    : "overflow-y-auto";
 
   useEffect(() => {
     if (!open || disabled) return;
@@ -135,6 +174,7 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
             disableMenuScroll,
             menuWidth,
             maxMenuHeight,
+            menuPlacement,
           ),
         );
       }
@@ -145,11 +185,8 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
         setOpen(false);
     };
     const handleScroll = (event: Event) => {
-      if (menuBoundaryRef?.current?.contains(event.target as Node)) {
-        setOpen(false);
-        return;
-      }
-      updatePosition();
+      if (menuRef.current?.contains(event.target as Node)) return;
+      setOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -173,10 +210,12 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
     disabled,
     menuWidth,
     maxMenuHeight,
+    menuPlacement,
   ]);
 
   return (
     <div className="relative w-full">
+      {name && <input type="hidden" name={name} value={value} />}
       <button
         ref={triggerRef}
         type="button"
@@ -202,17 +241,18 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
                 disableMenuScroll,
                 menuWidth,
                 maxMenuHeight,
+                menuPlacement,
               ),
             );
           }
           setOpen(true);
         }}
-        className={`org-styled-select relative flex w-full items-center gap-3 rounded-xl border border-blue-100 bg-white py-3 pl-4 pr-11 text-left text-sm font-semibold text-[#14226B] shadow-sm outline-none transition hover:border-blue-200 focus-visible:border-[#1D5BFF] focus-visible:ring-4 focus-visible:ring-blue-100 ${open ? "ring-4 ring-blue-100" : ""} ${invalid ? "!border-rose-500" : ""} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 disabled:opacity-70 ${normalizedTriggerClassName}`}
+        className={`org-styled-select relative flex w-full items-center gap-3 rounded-xl border border-blue-100 bg-white py-3 pl-4 pr-11 text-left text-sm font-semibold text-[#14226B] shadow-sm outline-none transition hover:border-blue-200 focus-visible:border-[#1D5BFF] focus-visible:ring-4 focus-visible:ring-blue-100 ${open && !systemAdminTheme ? "ring-4 ring-blue-100" : ""} ${invalid ? "!border-rose-500" : ""} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 disabled:opacity-70 ${systemAdminTheme ? "system-admin-select-trigger" : ""} ${normalizedTriggerClassName}`}
       >
         {leadingIcon && <span className="shrink-0 text-[#1D4ED8]">{leadingIcon}</span>}
         {!iconOnly && (
           <span className="min-w-0 flex-1 truncate">
-            {selectedOption?.label ?? placeholder ?? value}
+            {renderValue ? renderValue(selectedOption, placeholder) : selectedOption?.label ?? placeholder ?? value}
           </span>
         )}
         {!iconOnly && (
@@ -236,7 +276,7 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
               width: menuPosition.width,
               maxHeight: menuPosition.maxHeight,
             }}
-            className="org-styled-select-menu fixed z-[9999] overflow-y-auto rounded-xl border border-blue-200 bg-white p-2 shadow-[0_20px_50px_rgba(20,34,107,0.28)] ring-1 ring-blue-100"
+            className={`org-styled-select-menu fixed z-[9999] ${menuOverflowClass} rounded-xl border border-blue-200 bg-white p-2 shadow-[0_20px_50px_rgba(20,34,107,0.28)] ring-1 ring-blue-100 ${systemAdminTheme ? "system-admin-select-menu" : ""}`}
           >
             {options.map((option) => (
               <button
@@ -248,13 +288,13 @@ const StyledSelect: React.FC<StyledSelectProps> = ({
                   onChange(option.value);
                   setOpen(false);
                 }}
-                className={`org-styled-select-option flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${
+                className={`org-styled-select-option flex w-full items-center rounded-lg px-3 ${renderOption ? "py-1" : "py-2.5"} text-left text-sm font-medium transition ${
                   value === option.value
                     ? "bg-blue-50 text-[#1D4ED8]"
                     : "text-[#14226B] hover:bg-slate-50"
                 }`}
               >
-                {option.label}
+                {renderOption ? renderOption(option, value === option.value) : option.label}
               </button>
             ))}
           </div>,

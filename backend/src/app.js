@@ -5,6 +5,7 @@ import authRoutes from './modules/auth/routes/authRoutes.js'
 import attendanceRoutes from './modules/attendance/routes/attendanceRoutes.js'
 import organizationRegistrationRoutes from './modules/organization-registration/routes/organizationRegistrationRoutes.js'
 import payrollComplaintRoutes from './modules/payroll-complaints/routes/payrollComplaintRoutes.js'
+import systemAdminRoutes from './modules/system-admin/routes/systemAdminRoutes.js'
 
 /**
  * Express application configuration only.
@@ -39,6 +40,7 @@ app.use('/api/v1/auth', authRoutes)
 app.use('/api/v1/attendance', attendanceRoutes)
 app.use('/api/v1/organization-registration', organizationRegistrationRoutes)
 app.use('/api/v1/payroll-complaints', payrollComplaintRoutes)
+app.use('/api/v1/system-admin', systemAdminRoutes)
 
 app.use((_req, res) => {
   res.status(404).json({

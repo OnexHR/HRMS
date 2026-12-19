@@ -14,10 +14,12 @@ import ManagerDashboard from "./pages/ManagerDashboard/ManagerDashboard";
 import AdminDashboard from "./pages/HR-Admin/AdminDashboard/AdminDashboard";
 import EventBannerOverlay from "./components/EventBannerOverlay";
 import AppToastViewport from "./components/AppToastViewport";
+import NotFound from "./components/NotFound";
 import { readSessionIdentity } from "./lib/sessionIdentity";
 
 // Organization Dashboard (organization super admin) — front-end only, loaded on demand.
 const OrgDashboard = lazy(() => import("./pages/OrgDashboard/OrgDashboard"));
+const SystemAdminApp = lazy(() => import("./pages/SystemAdmin/SystemAdminApp"));
 
 const EmployeePanel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="employee-panel">{children}</div>
@@ -59,7 +61,10 @@ const PanelOverviewRedirect: React.FC = () => {
     ) ?? null;
 
   useEffect(() => {
-    const panelChanged = currentPanelPath !== null && previousPanelPath !== currentPanelPath;
+    const panelChanged =
+      currentPanelPath !== null &&
+      previousPanelPath !== null &&
+      previousPanelPath !== currentPanelPath;
     if (panelChanged && pathname !== currentPanelPath) {
       navigate(currentPanelPath, { replace: true });
     }
@@ -116,6 +121,26 @@ const RequireManager: React.FC<{ children: React.ReactNode }> = ({ children }) =
   return <>{children}</>;
 };
 
+const RequireOrganization: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const location = useLocation();
+  const hasToken = Boolean(
+    localStorage.getItem("employeeToken") ||
+      localStorage.getItem("token") ||
+      sessionStorage.getItem("hrms.demo.accessToken"),
+  );
+  const role = (
+    readStoredRole(sessionStorage, "hrms.demo.user") ||
+    readStoredRole(localStorage, "employee") ||
+    readSessionIdentity().role
+  ).toLowerCase().replace(/[\s_-]+/g, "");
+
+  if (!hasToken) return <Navigate to="/" replace state={{ from: location }} />;
+  if (!["organization", "organizationadmin", "orgadmin", "founder"].includes(role)) {
+    return <Navigate to={role === "admin" ? "/admin" : role === "manager" ? "/manager" : role === "employee" ? "/employee" : "/"} replace />;
+  }
+  return <>{children}</>;
+};
+
 function App() {
   return (
     <BrowserRouter>
@@ -134,11 +159,13 @@ function App() {
         <Route path="/employee/announcements" element={<EmployeePanel><RequireSignIn><Announcements /></RequireSignIn></EmployeePanel>} />
         <Route path="/employee/holidays" element={<EmployeePanel><RequireSignIn><Holidays /></RequireSignIn></EmployeePanel>} />
         <Route path="/employee/salary" element={<EmployeePanel><RequireSignIn><EmployeeSalaryPage /></RequireSignIn></EmployeePanel>} />
-        <Route path="/employee/*" element={<Navigate to="/employee" replace />} />
+        <Route path="/employee/*" element={<RequireSignIn><Navigate to="/error404-not-found" replace /></RequireSignIn>} />
         <Route path="/manager/*" element={<RequireManager><ManagerDashboard /></RequireManager>} />
         <Route path="/admin/*" element={<AdminDashboard />} />
-        <Route path="/org/*" element={<Suspense fallback={null}><OrgDashboard /></Suspense>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="/org/*" element={<RequireOrganization><Suspense fallback={null}><OrgDashboard /></Suspense></RequireOrganization>} />
+        <Route path="/system-admin/*" element={<Suspense fallback={null}><SystemAdminApp /></Suspense>} />
+        <Route path="/error404-not-found" element={<NotFound />} />
+        <Route path="*" element={<Navigate to="/error404-not-found" replace />} />
       </Routes>
     </BrowserRouter>
   );

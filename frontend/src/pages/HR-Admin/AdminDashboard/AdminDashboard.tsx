@@ -59,7 +59,7 @@ const AdminDashboard: React.FC = () => {
             <Route path="/roles-permissions" element={<RolesPermissions />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/help-support" element={<HelpSupport />} />
-            <Route path="*" element={<Navigate to="/admin" replace />} />
+            <Route path="*" element={<Navigate to="/error404-not-found" replace />} />
           </Routes>
         </div>
         <Footer2 />
