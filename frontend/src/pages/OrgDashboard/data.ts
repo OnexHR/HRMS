@@ -33,7 +33,7 @@ export type NavItem = { path: string; label: string; icon: LucideIcon; descripti
 export const ORG_ROOT = "/org";
 export const NAV: NavItem[] = [
   { path: "", label: "Overview", icon: LayoutDashboard, description: "Organization overview" },
-  { path: "co-founders", label: "Co-Founders", icon: Users2, description: "Manage co-founders with organization-wide access" },
+  { path: "co-founders", label: "Organization Admins", icon: Users2, description: "Manage organization administrators with organization-wide access" },
   { path: "employees", label: "Employee Management", icon: Users2, description: "Directory, onboarding and exits" },
   { path: "admins", label: "HR & Managers", icon: UserCog, description: "Invite and manage HR admins and managers" },
   { path: "tasks", label: "Assign Work", icon: ListChecks, description: "Assign and track work for HR admins" },
@@ -77,9 +77,22 @@ export type Admin = {
   reportingTo?: string; reportingAdminId?: string; image?: string; teamSize?: number;
 };
 export type OrganizationAdminRole = "Founder" | "Co-founder";
+export type OrganizationAdminDesignation =
+  | "Founder"
+  | "Co-Founder"
+  | "CEO"
+  | "Managing Director"
+  | "Director"
+  | "Chairman"
+  | "Proprietor"
+  | "Partner"
+  | "Principal"
+  | "Trustee"
+  | "Other";
 export type CoFounder = {
   id: string; name: string; email: string; phone: string; title: string; role: "Co-founder";
   access: "Organization Admin"; addedAt: string;
+  secondaryTitle?: string;
   personalEmail?: string; officePhone?: string; companyName?: string; companyEmail?: string; website?: string;
 };
 export type RequestStatus = "Pending" | "Approved" | "Rejected";
@@ -172,13 +185,13 @@ export type PayrollRun = {
 export type Review = { employeeId: string; cycle: string; rating: number | null; goals: number; goalsDone: number; status: "Completed" | "In Review" | "Not Started" };
 export type Announcement = {
   id: string; title: string; body: string; category: string;
-  audience: string; date: string; eventDate?: string; author: string; pinned: boolean;
+  audience: string; date: string; eventDate?: string; expiresAt?: string; author: string; pinned: boolean;
   status: "Published" | "Scheduled" | "Draft" | "Expired";
   priority?: "High" | "Medium" | "Low"; views?: number; time?: string; attachmentName?: string;
 };
 export type OrgEventStatus = "Scheduled" | "Published" | "In Progress" | "Completed" | "Cancelled";
 export type OrgEvent = {
-  id: string; title: string; description: string; date: string; startTime: string; endTime: string;
+  id: string; title: string; description: string; date: string; endDate?: string; startTime: string; endTime: string;
   location: string; audience: string; status: OrgEventStatus; createdAt: string; updatedAt?: string;
   link?: string;
 };
@@ -197,13 +210,52 @@ export type Holiday = {
 };
 export type Activity = { id: string; text: string; time: string; tone: "blue" | "green" | "orange" | "purple" | "red" };
 export type Integration = { name: string; description: string; connected: boolean };
+export type OrgRegistrationBranch = {
+  branchName: string;
+  branchAddress: string;
+  country: string;
+  state: string;
+  city: string;
+  postalCode: string;
+  contactNumber: string;
+  email: string;
+};
+export type OrgRegistrationDocumentField =
+  | "companyLogo"
+  | "registrationCertificate"
+  | "gstCertificate"
+  | "supportingDocuments"
+  | "additionalDocuments"
+  | "otherDocument";
+export type OrgRegistrationDocument = {
+  id: string;
+  fieldName: OrgRegistrationDocumentField;
+  displayTitle?: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+  uploadedAt: string;
+  blobId: string;
+  verificationStatus: "Pending Review" | "Verified" | "Rejected";
+};
 
 export type OrgData = {
   company: {
     name: string; legalName: string; industry: string; size: string; website: string; email: string;
     phone: string; supportPhone: string; address: string; gstin: string; pan: string; founded: string;
+    organizationType: string; registrationNumber: string; taxIdentificationNumber: string;
+    country: string; state: string; city: string; postalCode: string; description: string;
+    registrationId: string; registrationStatus: string; declarationAccepted: boolean;
+    branches: OrgRegistrationBranch[];
+    authorizedRepresentative: {
+      fullName: string; designation: string; officialEmail: string; mobileNumber: string;
+      relationshipWithOrganization: string;
+      emailVerified: boolean; mobileVerified: boolean;
+    };
+    companyLogo: OrgRegistrationDocument | null;
+    registrationDocuments: OrgRegistrationDocument[];
   };
-  admin: { name: string; email: string; personalEmail: string; phone: string; title: string; role: OrganizationAdminRole; image?: string };
+  admin: { name: string; email: string; personalEmail: string; phone: string; title: string; secondaryTitle?: string; role: OrganizationAdminRole; image?: string };
   coFounders: CoFounder[];
   locations: Array<{ name: string; address: string; employees: number; primary: boolean }>;
   plan: { name: string; seats: number; price: number; renewal: string };
@@ -370,9 +422,133 @@ export function seed(): OrgData {
       supportPhone: "",
       address: "4th Floor, Prestige Tech Park, Outer Ring Road, Bengaluru, Karnataka 560103",
       gstin: "29ABCDE1234F1Z5", pan: "ABCDE1234F", founded: "2019",
+      organizationType: "Private Limited Company",
+      registrationNumber: "U72900KA2019PTC123456",
+      taxIdentificationNumber: "29ABCDE1234F1Z5",
+      country: "India",
+      state: "Karnataka",
+      city: "Bengaluru",
+      postalCode: "560103",
+      description: "Technology services and workforce solutions.",
+      registrationId: "ONX-DEMO-0001",
+      registrationStatus: "Approved",
+      declarationAccepted: true,
+      branches: [],
+      authorizedRepresentative: {
+        fullName: "Ananya Rao",
+        designation: "Founder",
+        relationshipWithOrganization: "Founder",
+        officialEmail: "admin@acmetech.in",
+        mobileNumber: "+91 98450 12345",
+        emailVerified: true,
+        mobileVerified: true,
+      },
+      companyLogo: null,
+      registrationDocuments: [],
     },
-    admin: { name: "Ananya Rao", email: "admin@acmetech.in", personalEmail: "", phone: "+91 98450 12345", title: "Founder & CEO", role: "Founder" },
-    coFounders: [],
+    admin: { name: "Ananya Rao", email: "admin@acmetech.in", personalEmail: "", phone: "+91 98450 12345", title: "Founder", role: "Founder" },
+    coFounders: [
+      {
+        id: "COF-DEMO-01",
+        name: "Kabir Sethi",
+        email: "kabir@bluepeak.example",
+        phone: "+91 91234 56781",
+        title: "Co-Founder",
+        role: "Co-founder",
+        access: "Organization Admin",
+        addedAt: "2026-12-02T10:10:00.000Z",
+      },
+      {
+        id: "COF-DEMO-02",
+        name: "Meera Iyer",
+        email: "meera@acmetech.in",
+        phone: "+91 98765 43210",
+        title: "CEO",
+        role: "Co-founder",
+        access: "Organization Admin",
+        addedAt: "2026-12-05T10:10:00.000Z",
+      },
+      {
+        id: "COF-DEMO-03",
+        name: "Rohan Kapoor",
+        email: "rohan@acmetech.in",
+        phone: "+91 99888 77665",
+        title: "Managing Director",
+        role: "Co-founder",
+        access: "Organization Admin",
+        addedAt: "2026-12-08T10:10:00.000Z",
+      },
+      {
+        id: "COF-DEMO-04",
+        name: "Aditi Verma",
+        email: "aditi@acmetech.in",
+        phone: "+91 98765 43211",
+        title: "Director",
+        role: "Co-founder",
+        access: "Organization Admin",
+        addedAt: "2026-12-10T10:10:00.000Z",
+      },
+      {
+        id: "COF-DEMO-05",
+        name: "Nikhil Shah",
+        email: "nikhil@acmetech.in",
+        phone: "+91 98765 43212",
+        title: "Chairman",
+        role: "Co-founder",
+        access: "Organization Admin",
+        addedAt: "2026-12-11T10:10:00.000Z",
+      },
+      {
+        id: "COF-DEMO-07",
+        name: "Sameer Nair",
+        email: "sameer@acmetech.in",
+        phone: "+91 98765 43214",
+        title: "Proprietor",
+        role: "Co-founder",
+        access: "Organization Admin",
+        addedAt: "2026-12-13T10:10:00.000Z",
+      },
+      {
+        id: "COF-DEMO-08",
+        name: "Tara Bose",
+        email: "tara@acmetech.in",
+        phone: "+91 98765 43215",
+        title: "Partner",
+        role: "Co-founder",
+        access: "Organization Admin",
+        addedAt: "2026-12-14T10:10:00.000Z",
+      },
+      {
+        id: "COF-DEMO-09",
+        name: "Isha Roy",
+        email: "isha@acmetech.in",
+        phone: "+91 98765 43216",
+        title: "Principal",
+        role: "Co-founder",
+        access: "Organization Admin",
+        addedAt: "2026-12-15T10:10:00.000Z",
+      },
+      {
+        id: "COF-DEMO-10",
+        name: "Rehan Ali",
+        email: "rehan@acmetech.in",
+        phone: "+91 98765 43217",
+        title: "Trustee",
+        role: "Co-founder",
+        access: "Organization Admin",
+        addedAt: "2026-12-16T10:10:00.000Z",
+      },
+      {
+        id: "COF-DEMO-11",
+        name: "Anaya Sen",
+        email: "anaya@acmetech.in",
+        phone: "+91 98765 43218",
+        title: "Strategic Advisor",
+        role: "Co-founder",
+        access: "Organization Admin",
+        addedAt: "2026-12-17T10:10:00.000Z",
+      },
+    ],
     locations: [
       { name: "Bengaluru HQ", address: "Prestige Tech Park, Outer Ring Road", employees: 13, primary: true },
       { name: "Mumbai", address: "One BKC, Bandra Kurla Complex", employees: 7, primary: false },

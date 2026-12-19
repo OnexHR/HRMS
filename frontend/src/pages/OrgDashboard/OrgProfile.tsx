@@ -17,8 +17,31 @@ import {
   UserRound,
 } from "lucide-react";
 import { Card, CardTitle, PrimaryButton } from "../ManagerDashboard/ui";
-import { RoleBadge, Switch } from "./Layout";
+import { RoleBadge, Switch, TextField } from "./Layout";
 import { getOrgPreferenceUserId, getOrgTheme, type OrgTheme, setOrgTheme, useOrg } from "./store";
+import { isOrganizationFounder } from "../../lib/sessionIdentity";
+import StyledSelect from "../EmployeeDashboard/components/StyledSelect";
+import {
+  DesignationBadge,
+  NoAdditionalDesignationBadge,
+} from "./DesignationBadge";
+import { ADMIN_DESIGNATIONS, getDesignationColorMap, getFounderDesignation } from "./designationUtils";
+
+function secondaryDesignationFormValue(title: string | undefined) {
+  if (!title) return { secondaryDesignation: "", customSecondaryDesignation: "" };
+  if (ADMIN_DESIGNATIONS.includes(title)) {
+    return { secondaryDesignation: title, customSecondaryDesignation: "" };
+  }
+  return { secondaryDesignation: "Other", customSecondaryDesignation: title };
+}
+
+function primaryDesignationFormValue(title: string) {
+  const designations = ["Founder", ...ADMIN_DESIGNATIONS];
+  if (designations.includes(title) && title !== "Other") {
+    return { designation: title, customDesignation: "" };
+  }
+  return { designation: "Other", customDesignation: title };
+}
 
 const OrgProfile: React.FC = () => {
   const { data, set, log } = useOrg();
@@ -28,7 +51,7 @@ const OrgProfile: React.FC = () => {
   const [saved, setSaved] = React.useState(false);
   const [pictureError, setPictureError] = React.useState("");
   const pictureInputRef = React.useRef<HTMLInputElement | null>(null);
-  const [form, setForm] = React.useState({
+  const [form, setForm] = React.useState(() => ({
     name: data.admin.name,
     personalEmail: data.admin.personalEmail,
     phone: data.admin.phone,
@@ -37,9 +60,18 @@ const OrgProfile: React.FC = () => {
     email: data.company.email,
     website: data.company.website,
     supportPhone: data.company.supportPhone,
-  });
+    ...primaryDesignationFormValue(getFounderDesignation(data.admin.title || data.admin.role, data.admin.role)),
+    ...secondaryDesignationFormValue(data.admin.secondaryTitle),
+  }));
   const [errors, setErrors] = React.useState<Partial<Record<keyof typeof form, string>>>({});
-  const isFounder = data.admin.role === "Founder";
+  const isFounderProfile = data.admin.role === "Founder";
+  const canEditDesignations = isFounderProfile && isOrganizationFounder(data.admin);
+  const primaryDesignation = getFounderDesignation(data.admin.title || data.admin.role, data.admin.role);
+  const designationColors = getDesignationColorMap([
+    primaryDesignation,
+    data.admin.secondaryTitle ?? "",
+    ...data.coFounders.flatMap((coFounder) => [coFounder.title, coFounder.secondaryTitle ?? ""]),
+  ]);
 
   const handlePictureSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -91,6 +123,8 @@ const OrgProfile: React.FC = () => {
       email: data.company.email,
       website: data.company.website,
       supportPhone: data.company.supportPhone,
+      ...primaryDesignationFormValue(getFounderDesignation(data.admin.title || data.admin.role, data.admin.role)),
+      ...secondaryDesignationFormValue(data.admin.secondaryTitle),
     });
     setErrors({});
     setEditing(true);
@@ -103,6 +137,14 @@ const OrgProfile: React.FC = () => {
 
   const saveChanges = () => {
     const nextErrors: typeof errors = {};
+    const requestedPrimaryTitle = form.designation === "Other"
+      ? form.customDesignation.trim()
+      : form.designation;
+    const requestedSecondaryTitle = form.secondaryDesignation === "Other"
+      ? form.customSecondaryDesignation.trim()
+      : form.secondaryDesignation;
+    const primaryTitle = canEditDesignations ? requestedPrimaryTitle : data.admin.title;
+    const secondaryTitle = canEditDesignations ? requestedSecondaryTitle : data.admin.secondaryTitle ?? "";
     if (!form.name.trim()) nextErrors.name = "Enter your name.";
     if (!form.companyName.trim()) nextErrors.companyName = "Enter the organization name.";
     if (!/^\+?[\d\s-]{10,15}$/.test(form.phone.trim())) {
@@ -114,8 +156,17 @@ const OrgProfile: React.FC = () => {
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       nextErrors.email = "Enter a valid email address.";
     }
+    if (canEditDesignations && form.designation === "Other" && !form.customDesignation.trim()) {
+      nextErrors.customDesignation = "Enter the designation.";
+    }
     if (form.supportPhone.trim() && !/^\+?[\d\s-]{10,15}$/.test(form.supportPhone.trim())) {
       nextErrors.supportPhone = "Use 10–15 digits, e.g. +91 98450 12345.";
+    }
+    if (canEditDesignations && form.secondaryDesignation === "Other" && !form.customSecondaryDesignation.trim()) {
+      nextErrors.customSecondaryDesignation = "Enter the additional designation.";
+    }
+    if (canEditDesignations && secondaryTitle && secondaryTitle.toLowerCase() === primaryTitle.toLowerCase()) {
+      nextErrors.secondaryDesignation = "Choose a different additional designation.";
     }
     if (!/^\+?[\d\s-]{10,15}$/.test(form.officePhone.trim())) {
       nextErrors.officePhone = "Use 10–15 digits, e.g. +91 98450 12345.";
@@ -128,6 +179,8 @@ const OrgProfile: React.FC = () => {
       name: form.name.trim(),
       personalEmail: form.personalEmail.trim(),
       phone: form.phone.trim(),
+      title: canEditDesignations ? primaryTitle : admin.title,
+      secondaryTitle: canEditDesignations ? secondaryTitle || undefined : admin.secondaryTitle,
     }));
     set("company", (company) => ({
       ...company,
@@ -137,7 +190,15 @@ const OrgProfile: React.FC = () => {
       website: form.website.trim(),
       supportPhone: form.supportPhone.trim(),
     }));
-    log("Updated the organization admin profile and contact details");
+    const designationChanged = canEditDesignations && (
+      data.admin.title !== primaryTitle ||
+      (data.admin.secondaryTitle ?? "") !== secondaryTitle
+    );
+    log(
+      designationChanged
+        ? `Updated the founder designation to ${primaryTitle} and additional designation to ${secondaryTitle || "none"}`
+        : "Updated the organization admin profile and contact details",
+    );
     setSaved(true);
     window.setTimeout(() => {
       setSaved(false);
@@ -155,12 +216,11 @@ const OrgProfile: React.FC = () => {
             label="Organization Admin"
             icon={Building2}
             variant="standard"
-            hideIcon
           />
         </div>
         <div className="relative flex items-center gap-4 sm:gap-6">
           <div className="relative h-[112px] w-[112px] shrink-0">
-            <div className="grid h-full w-full place-items-center overflow-hidden rounded-full border-[5px] border-white/95 bg-[#10284A] shadow-xl">
+            <div className="hms-avatar-glow-profile grid h-full w-full place-items-center overflow-hidden rounded-full border-[5px] border-white/95 bg-[#10284A]">
               {data.admin.image ? (
                 <img src={data.admin.image} alt={`${data.admin.name} profile`} className="h-full w-full object-cover" />
               ) : (
@@ -190,8 +250,18 @@ const OrgProfile: React.FC = () => {
               <h2 className="break-words text-[22px] font-extrabold tracking-tight !text-white sm:text-[26px]" style={{ color: "#FFFFFF" }}>{data.admin.name}</h2>
               <BadgeCheck size={24} strokeWidth={2.8} className="shrink-0 fill-[#0EA5E9] text-white" aria-label="Verified organization founder" />
             </div>
-            <div className="mt-2">
-              <RoleBadge label={data.admin.role} icon={isFounder ? Crown : UserRound} variant={isFounder ? "founder" : "standard"} />
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <RoleBadge
+                label={primaryDesignation}
+                icon={isFounderProfile ? Crown : UserRound}
+                variant={isFounderProfile ? "founder" : "standard"}
+              />
+              {data.admin.secondaryTitle && (
+                <DesignationBadge
+                  designation={data.admin.secondaryTitle}
+                  customColor={designationColors.get(data.admin.secondaryTitle)}
+                />
+              )}
             </div>
             <button
               type="button"
@@ -259,6 +329,95 @@ const OrgProfile: React.FC = () => {
             <ProfileField label="Website" value={editing ? form.website : data.company.website} icon={Globe} editing={editing} onChange={update("website")} />
           </div>
         </div>
+        {editing && (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="text-[12px] font-semibold text-[#4B5F7D]">Designation *</span>
+              <StyledSelect
+                value={form.designation}
+                onChange={(value) => {
+                  update("designation")(value);
+                  if (value !== "Other") update("customDesignation")("");
+                  setErrors((current) => ({ ...current, customDesignation: undefined }));
+                }}
+                options={["Founder", ...ADMIN_DESIGNATIONS].map((designation) => ({ value: designation, label: designation }))}
+                ariaLabel="Founder designation"
+                menuPlacement="bottom"
+                disabled={!canEditDesignations}
+                renderValue={(option) => option
+                  ? <DesignationBadge designation={option.label} customColor={designationColors.get(option.label)} />
+                  : "Choose designation"}
+                renderOption={(option, selected) => (
+                  <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                    <DesignationBadge designation={option.label} customColor={designationColors.get(option.label)} />
+                    {selected && <Check size={15} className="shrink-0 text-blue-700" />}
+                  </span>
+                )}
+              />
+            </label>
+            <TextField
+              label={`Other designation title${form.designation === "Other" ? " *" : ""}`}
+              value={form.customDesignation}
+              onChange={(value) => {
+                update("customDesignation")(value);
+                setErrors((current) => ({ ...current, customDesignation: undefined }));
+              }}
+              placeholder={form.designation === "Other" ? "Enter designation title" : "Choose Other to enable"}
+              error={form.designation === "Other" ? errors.customDesignation : undefined}
+              inputClassName="!h-[54px]"
+              disabled={!canEditDesignations || form.designation !== "Other"}
+            />
+          </div>
+        )}
+        {editing && canEditDesignations && (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="text-[12px] font-semibold text-[#4B5F7D]">Additional designation (optional)</span>
+              <StyledSelect
+                value={form.secondaryDesignation}
+                onChange={(value) => {
+                  update("secondaryDesignation")(value);
+                  if (value !== "Other") update("customSecondaryDesignation")("");
+                  setErrors((current) => ({
+                    ...current,
+                    secondaryDesignation: undefined,
+                    customSecondaryDesignation: undefined,
+                  }));
+                }}
+                options={[
+                  { value: "", label: "No designation" },
+                  ...ADMIN_DESIGNATIONS.map((designation) => ({ value: designation, label: designation })),
+                ]}
+                ariaLabel="Founder additional designation"
+                menuPlacement="bottom"
+                renderValue={(option) => option?.value
+                  ? <DesignationBadge designation={option.label} customColor={designationColors.get(option.label)} />
+                  : <NoAdditionalDesignationBadge />}
+                renderOption={(option, selected) => (
+                  <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                    {option.value
+                      ? <DesignationBadge designation={option.label} customColor={designationColors.get(option.label)} />
+                      : <NoAdditionalDesignationBadge />}
+                    {selected && <Check size={15} className="shrink-0 text-blue-700" />}
+                  </span>
+                )}
+              />
+              {errors.secondaryDesignation && <p className="mt-1 text-[11px] font-semibold text-red-600">{errors.secondaryDesignation}</p>}
+            </label>
+            <TextField
+              label={`Other additional designation title${form.secondaryDesignation === "Other" ? " *" : ""}`}
+              value={form.customSecondaryDesignation}
+              onChange={(value) => {
+                update("customSecondaryDesignation")(value);
+                setErrors((current) => ({ ...current, customSecondaryDesignation: undefined }));
+              }}
+              placeholder={form.secondaryDesignation === "Other" ? "Enter additional designation title" : "Choose Other to enable"}
+              error={form.secondaryDesignation === "Other" ? errors.customSecondaryDesignation : undefined}
+              inputClassName="!h-[54px]"
+              disabled={form.secondaryDesignation !== "Other"}
+            />
+          </div>
+        )}
         <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-[12px] leading-5 text-[#52688A]">
           <LockKeyhole size={15} className="mt-0.5 shrink-0 text-blue-700" />
           <p>Sign-in email changes are handled by OnexHR support.</p>
@@ -310,14 +469,42 @@ const OrgProfile: React.FC = () => {
             </div>
             <div className="rounded-2xl border border-[#D6E0EE] bg-[#FFFFFF] p-4">
               <p className="text-[12px] font-extrabold text-[#14226B]">Founders &amp; Co-founders</p>
-              <div className="mt-2 divide-y divide-[#EDF1F7]">
+              <div
+                role="region"
+                aria-label="Founders and co-founders"
+                tabIndex={0}
+                className="mt-2 max-h-[88px] divide-y divide-[#EDF1F7] overflow-y-auto pr-1 [scrollbar-color:#C9D8F0_transparent] [scrollbar-width:thin]"
+              >
                 {[
-                  { name: data.admin.name, role: "Founder", badgeVariant: "founder" as const },
-                  ...data.coFounders.map((coFounder) => ({ name: coFounder.name, role: "Co-founder", badgeVariant: "coFounder" as const })),
-                ].map(({ role, name, badgeVariant }) => (
-                  <div key={`${role}-${name}`} className="flex items-center justify-between gap-2.5 py-2">
+                  {
+                    name: data.admin.name,
+                    primaryDesignation,
+                    secondaryDesignation: data.admin.secondaryTitle,
+                    isFounder: true,
+                  },
+                  ...data.coFounders.map((coFounder) => ({
+                    name: coFounder.name,
+                    primaryDesignation: coFounder.title || coFounder.role,
+                    secondaryDesignation: coFounder.secondaryTitle,
+                    isFounder: false,
+                  })),
+                ].map(({ name, primaryDesignation, secondaryDesignation, isFounder: founder }) => (
+                  <div key={`${primaryDesignation}-${name}`} className="flex items-center justify-between gap-2.5 py-2">
                     <span className="min-w-0 truncate text-[12px] font-bold text-[#14226B]">{name}</span>
-                    <RoleBadge label={role} icon={Crown} variant={badgeVariant} />
+                    <span className="flex flex-wrap items-center justify-end gap-1">
+                      {founder
+                        ? <RoleBadge label={primaryDesignation} icon={Crown} variant="founder" />
+                        : <DesignationBadge
+                          designation={primaryDesignation}
+                          customColor={designationColors.get(primaryDesignation)}
+                        />}
+                      {secondaryDesignation && (
+                        <DesignationBadge
+                          designation={secondaryDesignation}
+                          customColor={designationColors.get(secondaryDesignation)}
+                        />
+                      )}
+                    </span>
                   </div>
                 ))}
               </div>

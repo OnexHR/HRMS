@@ -32,6 +32,7 @@ type EventForm = {
   title: string;
   description: string;
   date: string;
+  endDate: string;
   startTime: string;
   endTime: string;
   location: string;
@@ -43,6 +44,7 @@ const EMPTY_FORM: EventForm = {
   title: "",
   description: "",
   date: "",
+  endDate: "",
   startTime: "",
   endTime: "",
   location: "",
@@ -508,12 +510,13 @@ function EventFormModal({ event, today, departments, onClose, onSave }: {
     title: event.title,
     description: event.description,
     date: event.date,
+    endDate: event.endDate ?? event.date,
     startTime: event.startTime,
     endTime: event.endTime,
     location: event.location,
     audience: event.audience,
     link: event.link ?? "",
-  } : EMPTY_FORM);
+  } : { ...EMPTY_FORM });
   const formRef = React.useRef<HTMLFormElement>(null);
   const [error, setError] = React.useState<string | null>(null);
   const update = (key: keyof EventForm) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
@@ -530,6 +533,14 @@ function EventFormModal({ event, today, departments, onClose, onSave }: {
       setError("Choose an event date.");
       return;
     }
+    if (!form.endDate) {
+      setError("Choose an end date.");
+      return;
+    }
+    if (form.endDate < form.date) {
+      setError("The end date must be on or after the event date.");
+      return;
+    }
     if (!event && form.date < today) {
       setError("Choose today or a future date to schedule an event.");
       return;
@@ -538,7 +549,7 @@ function EventFormModal({ event, today, departments, onClose, onSave }: {
       setError("Choose both a start and end time.");
       return;
     }
-    if (form.startTime && form.endTime && form.endTime <= form.startTime) {
+    if (form.endDate === form.date && form.startTime && form.endTime && form.endTime <= form.startTime) {
       setError("The end time must be later than the start time.");
       return;
     }
@@ -569,20 +580,32 @@ function EventFormModal({ event, today, departments, onClose, onSave }: {
           <TextField className="sm:col-span-2" label="Event name" value={form.title} onChange={update("title")} placeholder="e.g. Quarterly town hall" />
           <TextAreaField className="sm:col-span-2" label="Description" value={form.description} onChange={update("description")} placeholder="Share event details with attendees" />
           <TextField className="sm:col-span-2" label="Event link (optional)" type="url" value={form.link} onChange={update("link")} placeholder="https://example.com/event" />
-          <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-2">
             <label className="block text-[12px] font-semibold text-[#4B5F7D]">
-              Event date
+              Start date
               <div className="mt-1.5">
                 <LeaveDatePicker
                   value={form.date}
                   min={event && event.date < today ? undefined : today}
                   onChange={update("date")}
-                  label="Event date"
+                  label="Event start date"
                   triggerClassName="!h-10 !rounded-lg !border-slate-200 !px-3 !py-2 !text-xs !font-medium !shadow-none"
                 />
               </div>
             </label>
             <TimeSelectField label="Start time" value={form.startTime} onChange={update("startTime")} />
+            <label className="block text-[12px] font-semibold text-[#4B5F7D]">
+              End date
+              <div className="mt-1.5">
+                <LeaveDatePicker
+                  value={form.endDate}
+                  min={form.date || (event && event.date < today ? undefined : today)}
+                  onChange={update("endDate")}
+                  label="Event end date"
+                  triggerClassName="!h-10 !rounded-lg !border-slate-200 !px-3 !py-2 !text-xs !font-medium !shadow-none"
+                />
+              </div>
+            </label>
             <TimeSelectField label="End time" value={form.endTime} onChange={update("endTime")} />
           </div>
           <label className="block text-[12px] font-semibold text-[#4B5F7D] sm:col-span-2">

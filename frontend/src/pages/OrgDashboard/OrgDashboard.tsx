@@ -12,7 +12,7 @@ import Footer2 from "../../components/Footer2";
 
 const PAGES: Record<string, React.LazyExoticComponent<React.FC>> = {
   "": lazy(() => import("./Home")),
-  "co-founders": lazy(() => import("./CoFounders")),
+  "co-founders": lazy(() => import("./OrganizationAdmins")),
   employees: lazy(() => import("./Employees")),
   admins: lazy(() => import("./Admins")),
   departments: lazy(() => import("./Departments")),
@@ -77,7 +77,7 @@ const OrgDashboardFrame: React.FC = () => {
                 const Page = PAGES[path];
                 return path ? <Route key={path} path={path} element={<Page />} /> : <Route key="home" index element={<Page />} />;
               })}
-              <Route path="*" element={<Navigate to="/org" replace />} />
+              <Route path="*" element={<Navigate to="/error404-not-found" replace />} />
             </Routes>
           </Suspense>
         </div>

@@ -29,6 +29,7 @@ export type Announcement = {
   expiresAt?: string | null;
   expired: boolean;
   sharedPost?: boolean;
+  source?: "system-admin" | "hr-admin";
 };
 
 const CARD =
@@ -299,10 +300,12 @@ const AllAnnouncements: React.FC<{ announcements: Announcement[]; loading?: bool
                   {selectedAnnouncement.message || "No additional details provided."}
                 </p>
               </div>
-              <AnnouncementReactions
-                announcement={selectedAnnouncement}
-                mode="employee"
-              />
+              {selectedAnnouncement.source !== "system-admin" && (
+                <AnnouncementReactions
+                  announcement={selectedAnnouncement}
+                  mode="employee"
+                />
+              )}
             </div>
           </section>
         </div>,

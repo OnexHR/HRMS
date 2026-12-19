@@ -8,6 +8,9 @@ export type EventBanner = {
   createdAt: string;
   createdBy: string;
   createdByUserKey?: string;
+  audience?: string;
+  source?: "system-admin" | "organization";
+  demo?: boolean;
   likedBy?: string[];
   supersededAt?: string;
   deletedAt?: string;
@@ -15,6 +18,7 @@ export type EventBanner = {
 
 export const EVENT_BANNERS_STORAGE_KEY = "hrms.org.event-banners-v1";
 export const EVENT_BANNERS_UPDATED_EVENT = "hrms:event-banners-updated";
+const DISMISSALS_PREFIX = "hrms.org.event-banner-dismissals:";
 
 export function getEventBannerUserKey() {
   const storedUser =
@@ -56,7 +60,10 @@ const isEventBanner = (value: unknown): value is EventBanner => {
     typeof banner.imageDataUrl === "string" &&
     typeof banner.expiresAt === "string" &&
     typeof banner.createdAt === "string" &&
-    typeof banner.createdBy === "string"
+    typeof banner.createdBy === "string" &&
+    (banner.audience === undefined || typeof banner.audience === "string") &&
+    (banner.source === undefined || banner.source === "system-admin" || banner.source === "organization") &&
+    (banner.demo === undefined || typeof banner.demo === "boolean")
   );
 };
 
@@ -82,12 +89,12 @@ export function writeEventBanners(banners: EventBanner[]) {
 }
 
 function dismissalKey(userKey: string) {
-  return `hrms.org.event-banner-dismissals:${encodeURIComponent(userKey)}`;
+  return `${DISMISSALS_PREFIX}${encodeURIComponent(userKey)}`;
 }
 
 export function readDismissedEventBanners(userKey: string): string[] {
   try {
-    const stored = window.localStorage.getItem(dismissalKey(userKey));
+    const stored = window.sessionStorage.getItem(dismissalKey(userKey));
     if (!stored) return [];
     const parsed: unknown = JSON.parse(stored);
     return Array.isArray(parsed)
@@ -102,9 +109,18 @@ export function readDismissedEventBanners(userKey: string): string[] {
 export function dismissEventBanner(userKey: string, bannerId: string) {
   const dismissed = readDismissedEventBanners(userKey);
   if (!dismissed.includes(bannerId)) {
-    window.localStorage.setItem(
+    window.sessionStorage.setItem(
       dismissalKey(userKey),
       JSON.stringify([...dismissed, bannerId]),
     );
+  }
+}
+
+export function clearDismissedEventBanners() {
+  for (let index = window.sessionStorage.length - 1; index >= 0; index -= 1) {
+    const key = window.sessionStorage.key(index);
+    if (key?.startsWith(DISMISSALS_PREFIX)) {
+      window.sessionStorage.removeItem(key);
+    }
   }
 }

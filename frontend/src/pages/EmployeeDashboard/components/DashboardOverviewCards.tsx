@@ -5,6 +5,7 @@ import {
   ANNOUNCEMENT_POSTS_CHANGED_EVENT,
   ANNOUNCEMENT_POSTS_STORAGE_KEY,
   readAnnouncementPosts,
+  isAnnouncementForRole,
   type SharedAnnouncementPost,
 } from "../../../lib/announcementPosts";
 import { ORG_DEMO_STORAGE_KEY, readOrgDashboardEvents } from "../../../lib/orgTaskDemo";
@@ -109,7 +110,7 @@ const UpcomingEventsCard: React.FC = () => {
   );
 };
 
-const LatestAnnouncementsCard: React.FC<{ announcementsPath: string }> = ({ announcementsPath }) => {
+const LatestAnnouncementsCard: React.FC<{ announcementsPath: string; audienceRole: string }> = ({ announcementsPath, audienceRole }) => {
   const navigate = useNavigate();
   const [announcements, setAnnouncements] = React.useState<SharedAnnouncementPost[]>(
     () => readAnnouncementPosts() ?? [],
@@ -122,14 +123,20 @@ const LatestAnnouncementsCard: React.FC<{ announcementsPath: string }> = ({ anno
     };
     window.addEventListener(ANNOUNCEMENT_POSTS_CHANGED_EVENT, refresh);
     window.addEventListener("storage", refreshForStorage);
+    const timer = window.setInterval(refresh, 60_000);
     return () => {
       window.removeEventListener(ANNOUNCEMENT_POSTS_CHANGED_EVENT, refresh);
       window.removeEventListener("storage", refreshForStorage);
+      window.clearInterval(timer);
     };
   }, []);
 
   const latest = [...announcements]
-    .filter((announcement) => announcement.status !== "Draft")
+    .filter((announcement) =>
+      (announcement.status === "Published" ||
+        (announcement.status === "Scheduled" && Date.parse(announcement.scheduledAt ?? announcement.date) <= Date.now())) &&
+      isAnnouncementForRole(announcement.audience, audienceRole, announcement.demo),
+    )
     .sort((first, second) => second.date.localeCompare(first.date));
 
   return (
@@ -181,6 +188,7 @@ type DashboardOverviewCardsProps = {
   meetings?: React.ComponentProps<typeof MeetingSummary>["meetings"];
   loading?: boolean;
   announcementsPath: string;
+  audienceRole?: string;
   recentActivityCard?: React.ReactNode;
 };
 
@@ -189,11 +197,12 @@ const DashboardOverviewCards: React.FC<DashboardOverviewCardsProps> = ({
   meetings,
   loading,
   announcementsPath,
+  audienceRole = "employee",
   recentActivityCard,
 }) => (
   <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-2">
     <UpcomingEventsCard />
-    <LatestAnnouncementsCard announcementsPath={announcementsPath} />
+    <LatestAnnouncementsCard announcementsPath={announcementsPath} audienceRole={audienceRole} />
     {recentActivityCard ?? <RecentActivity activities={activities} loading={loading} />}
     <MeetingSummary meetings={meetings} loading={loading} />
   </div>

@@ -6,15 +6,15 @@ import mongoose from 'mongoose'
 import multer from 'multer'
 import { env } from '../../../config/env.js'
 import { OrganizationRegistration } from '../models/OrganizationRegistration.js'
+import { registrationUploadDirectory } from '../registrationUploadDirectory.js'
 
 const router = express.Router()
 const otpStore = new Map()
 
-const uploadDir = path.resolve(process.cwd(), 'uploads/registrations')
-fs.mkdirSync(uploadDir, { recursive: true })
+fs.mkdirSync(registrationUploadDirectory, { recursive: true })
 
 const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, uploadDir),
+  destination: (_req, _file, cb) => cb(null, registrationUploadDirectory),
   filename: (_req, file, cb) => {
     const safeName = path.basename(file.originalname).replace(/[^a-zA-Z0-9._-]/g, '_')
     cb(null, `${Date.now()}-${crypto.randomBytes(8).toString('hex')}-${safeName}`)

@@ -1,4 +1,5 @@
 import React from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowUpRight,
   CalendarClock,
@@ -8,6 +9,7 @@ import {
   ImagePlus,
   Megaphone,
   Pencil,
+  Search,
   Trash2,
   Upload,
   X,
@@ -22,6 +24,7 @@ import {
   TextField,
 } from "./Layout";
 import TimeSelectField from "../../components/TimeSelectField";
+import StyledSelect from "../EmployeeDashboard/components/StyledSelect";
 import {
   EVENT_BANNERS_UPDATED_EVENT,
   getEventBannerUserKey,
@@ -36,6 +39,7 @@ type BannerDraft = {
   title: string;
   description: string;
   link: string;
+  audience: string;
   expiresDate: string;
   expiresTime: string;
   imageDataUrl: string;
@@ -64,6 +68,7 @@ const blankDraft = (): BannerDraft => {
     title: "",
     description: "",
     link: "",
+    audience: "All Audiences",
     expiresDate: defaultExpiry.slice(0, 10),
     expiresTime: defaultExpiry.slice(11, 16),
     imageDataUrl: "",
@@ -101,8 +106,12 @@ function bannerStatus(banner: EventBanner, now: number): keyof typeof statusClas
   return Date.parse(banner.expiresAt) > now ? "Live" : "Expired";
 }
 
+function readOrganizationBanners() {
+  return readEventBanners().filter((banner) => banner.source !== "system-admin");
+}
+
 const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
-  const [banners, setBanners] = React.useState<EventBanner[]>(readEventBanners);
+  const [banners, setBanners] = React.useState<EventBanner[]>(readOrganizationBanners);
   const [formOpen, setFormOpen] = React.useState(false);
   const [form, setForm] = React.useState<BannerDraft>(blankDraft);
   const [editingBanner, setEditingBanner] = React.useState<EventBanner | null>(null);
@@ -114,7 +123,9 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
   const [successMessage, setSuccessMessage] = React.useState("");
   const [error, setError] = React.useState("");
   const [actionError, setActionError] = React.useState("");
-  const [now, setNow] = React.useState(Date.now());
+  const [now, setNow] = React.useState(() => Date.now());
+  const [historySearch, setHistorySearch] = React.useState("");
+  const [audienceFilter, setAudienceFilter] = React.useState("__all__");
   const formRef = React.useRef<HTMLFormElement>(null);
   const userKey = React.useMemo(() => getEventBannerUserKey(), []);
 
@@ -131,17 +142,19 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
 
   React.useEffect(() => {
     const refresh = () => {
-      setBanners(readEventBanners());
+      setBanners(readOrganizationBanners());
       setNow(Date.now());
     };
     refresh();
     window.addEventListener(EVENT_BANNERS_UPDATED_EVENT, refresh);
     window.addEventListener("storage", refresh);
-    const timer = window.setInterval(refresh, 60_000);
+    const refreshTimer = window.setInterval(refresh, 60_000);
+    const clockTimer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => {
       window.removeEventListener(EVENT_BANNERS_UPDATED_EVENT, refresh);
       window.removeEventListener("storage", refresh);
-      window.clearInterval(timer);
+      window.clearInterval(refreshTimer);
+      window.clearInterval(clockTimer);
     };
   }, []);
 
@@ -161,9 +174,16 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
   const liveBannerCount = banners.filter(
     (banner) => !banner.supersededAt && !banner.deletedAt && Date.parse(banner.expiresAt) > now,
   ).length;
-  const history = [...banners].sort(
-    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
-  );
+  const history = [...banners]
+    .filter((banner) => {
+      const query = historySearch.trim().toLowerCase();
+      const matchesSearch =
+        !query || `${banner.title} ${banner.description ?? ""}`.toLowerCase().includes(query);
+      const matchesAudience =
+        audienceFilter === "__all__" || (banner.audience ?? "All audiences") === audienceFilter;
+      return matchesSearch && matchesAudience;
+    })
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const originalExpiry = editingBanner
     ? localDateTimeValue(new Date(editingBanner.expiresAt))
     : "";
@@ -172,6 +192,7 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
       (form.title !== editingBanner.title ||
         form.description !== editingBanner.description ||
         form.link !== (editingBanner.link ?? "") ||
+        form.audience !== (editingBanner.audience ?? "All audiences") ||
         form.expiresDate !== originalExpiry.slice(0, 10) ||
         form.expiresTime !== originalExpiry.slice(11, 16) ||
         form.imageDataUrl !== editingBanner.imageDataUrl),
@@ -229,11 +250,14 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
           description: form.description.trim(),
           imageDataUrl: form.imageDataUrl,
           link: link || undefined,
+          audience: form.audience,
           expiresAt: expiresAt.toISOString(),
           createdBy,
           createdByUserKey: getEventBannerUserKey(),
+          source: "organization",
           deletedAt: undefined,
           supersededAt: undefined,
+          likedBy: editingBanner.likedBy ?? [],
         }
       : {
           id: newId("BN"),
@@ -241,22 +265,17 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
           description: form.description.trim(),
           imageDataUrl: form.imageDataUrl,
           link: link || undefined,
+          audience: form.audience,
           expiresAt: expiresAt.toISOString(),
           createdAt: updatedAt,
           createdBy,
           createdByUserKey: getEventBannerUserKey(),
+          source: "organization",
           likedBy: [],
         };
     const nextBanners = editingBanner
       ? currentBanners.map((item) => item.id === editingBanner.id ? banner : item)
-      : [
-          banner,
-          ...currentBanners.map((previous) =>
-            !previous.supersededAt && !previous.deletedAt && Date.parse(previous.expiresAt) > Date.now()
-              ? { ...previous, supersededAt: updatedAt }
-              : previous,
-          ),
-        ];
+      : [banner, ...currentBanners];
     try {
       writeEventBanners(nextBanners);
       setUploading(true);
@@ -282,6 +301,7 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
       title: banner.title,
       description: banner.description,
       link: banner.link ?? "",
+      audience: banner.audience ?? "All audiences",
       expiresDate: expiry.slice(0, 10),
       expiresTime: expiry.slice(11, 16),
       imageDataUrl: banner.imageDataUrl,
@@ -348,7 +368,7 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
         <Card className="flex min-h-[260px] flex-col">
           <CardTitle icon={Megaphone} title="Event Banner" />
           <p className="mt-2 text-[12px] leading-5 text-[#617492]">
-            Upload a banner that appears as an overlay after sign-in. Each person can dismiss it until it expires.
+            Upload a banner that appears after sign-in. Each person can dismiss it until the next login or expiry.
             {liveBannerCount > 0 && ` ${liveBannerCount} live banner${liveBannerCount === 1 ? "" : "s"} in history below.`}
           </p>
           <div className="mt-4 flex min-h-32 flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-blue-200 bg-blue-50/40 px-4 py-5 text-center">
@@ -369,65 +389,102 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
         </Card>
 
         <Card>
-          <CardTitle icon={CalendarClock} title="Banner History" />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle icon={CalendarClock} title="Banner History" />
+            <div className="flex items-center gap-2">
+              <StyledSelect
+                ariaLabel="Filter by audience"
+                value={audienceFilter}
+                options={[
+                  { value: "__all__", label: "All Audiences" },
+                  { value: "Organization Admins", label: "Organization Admins" },
+                  { value: "HR Admins", label: "HR Admins" },
+                  { value: "Managers", label: "Managers" },
+                  { value: "Employees", label: "Employees" },
+                ]}
+                onChange={setAudienceFilter}
+                triggerClassName="!h-9 !w-[185px] !rounded-lg !border-slate-200 !bg-white !px-3 !py-2 !pr-8 !text-xs !font-semibold !text-[#52658F] !shadow-none"
+                menuWidth={220}
+                maxMenuHeight={260}
+              />
+              <label className="org-banner-history-search flex h-9 w-[190px] items-center gap-2 rounded-lg bg-white px-3 text-[#52658F]">
+                <Search size={15} className="text-[#2459A6]" />
+                <input
+                  value={historySearch}
+                  onChange={(event) => setHistorySearch(event.target.value)}
+                  placeholder="Search banner history..."
+                  className="min-w-0 flex-1 bg-transparent text-[12px] outline-none"
+                />
+              </label>
+            </div>
+          </div>
           {actionError && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{actionError}</p>}
           <div className="mt-4 overflow-x-auto rounded-xl border border-[#DCE6F7] bg-white">
             <div className="min-w-[780px]">
               <div className="bg-gradient-to-r from-[#E6EEFF] via-[#F1F5FF] to-[#E6EEFF] pr-2">
                 <table className="w-full table-fixed text-left">
                   <colgroup>
-                    <col className="w-[36%]" />
                     <col className="w-[22%]" />
+                    <col className="w-[15%]" />
+                    <col className="w-[17%]" />
+                    <col className="w-[12%]" />
                     <col className="w-[14%]" />
                     <col className="w-[10%]" />
-                    <col className="w-[18%]" />
+                    <col className="w-[10%]" />
                   </colgroup>
                   <thead>
-                    <tr className="text-[11px] font-extrabold uppercase tracking-wide text-[#14226B]">
-                      <th className="border-b border-[#C9D8F7] px-3 py-3">Banner</th>
-                      <th className="border-b border-[#C9D8F7] px-3 py-3">Expires</th>
-                      <th className="border-b border-[#C9D8F7] px-3 py-3">Status</th>
-                      <th className="border-b border-[#C9D8F7] px-2 py-3 text-center">Likes</th>
-                      <th className="border-b border-[#C9D8F7] px-2 py-3 text-center">Actions</th>
+                    <tr className="h-14 align-middle text-[15px] font-extrabold uppercase tracking-wide text-[#14226B]">
+                      <th className="relative -left-4 border-b border-[#C9D8F7] px-3 py-3 text-center">Banner</th>
+                      <th className="relative -left-[25px] border-b border-[#C9D8F7] px-3 py-3 text-center">Title</th>
+                      <th className="relative left-[17px] border-b border-[#C9D8F7] px-3 py-3 text-center">Expires</th>
+                      <th className="relative left-[8px] border-b border-[#C9D8F7] px-3 py-3 text-center">Status</th>
+                      <th className="relative -left-[21px] border-b border-[#C9D8F7] px-2 py-3 text-center">Audience</th>
+                      <th className="relative -left-[30px] border-b border-[#C9D8F7] px-2 py-3 text-center">Likes</th>
+                      <th className="relative -left-[15px] border-b border-[#C9D8F7] px-2 py-3 text-center">Actions</th>
                     </tr>
                   </thead>
                 </table>
               </div>
-              <div className="org-table-scroll max-h-[280px] overflow-y-auto">
+              <div className="org-table-scroll org-banner-history-scroll max-h-[336px] overflow-y-auto">
                 <table className="w-full table-fixed text-left">
                   <colgroup>
-                    <col className="w-[36%]" />
                     <col className="w-[22%]" />
+                    <col className="w-[15%]" />
+                    <col className="w-[17%]" />
+                    <col className="w-[12%]" />
                     <col className="w-[14%]" />
                     <col className="w-[10%]" />
-                    <col className="w-[18%]" />
+                    <col className="w-[10%]" />
                   </colgroup>
                   <tbody>
                     {history.map((banner) => {
                       const status = bannerStatus(banner, now);
                       const actionsEnabled = status === "Live";
                       return (
-                        <tr key={banner.id} className="h-14 border-b border-[#EAF0F8] last:border-0">
-                          <td className="px-3 py-2">
-                            <div className="flex min-w-0 items-center gap-2">
+                        <tr key={banner.id} className="h-14 border-b border-[#EAF0F8] last:border-0 align-middle">
+                          <td className="px-3 py-3 align-middle text-center">
+                            <div className="flex min-w-0 items-center justify-center gap-2">
                               <img src={banner.imageDataUrl} alt="" className="h-9 w-12 shrink-0 rounded-md object-cover" />
-                              <span className="truncate text-xs font-semibold text-[#10284A]" title={banner.title}>{banner.title}</span>
                             </div>
                           </td>
-                          <td className="px-3 py-2 text-[11px] text-slate-500">{formatDate(banner.expiresAt)}</td>
-                          <td className="px-3 py-2">
-                            <span className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ring-1 ${statusClass[status]}`}>
+                          <td className="relative -left-[25px] h-14 px-3 py-3 align-middle text-center text-[16px] font-semibold text-[#10284A]" title={banner.title}>{banner.title}</td>
+                          <td className="relative -left-[15px] h-14 px-3 py-3 align-middle text-center text-[14px] text-slate-500">{formatDate(banner.expiresAt)}</td>
+                          <td className="relative -left-[18px] px-3 py-3 align-middle text-center">
+                            <span className={`inline-flex rounded-full px-2 py-1 text-[13px] font-bold ring-1 ${statusClass[status]}`}>
                               {status}
                             </span>
                           </td>
-                          <td className="px-2 py-2 text-center">
+                          <td className="relative -left-[21px] px-2 py-3 align-middle text-center text-[14px] font-semibold text-[#52658F]">
+                            {banner.audience ?? "All audiences"}
+                          </td>
+                          <td className="relative -left-[30px] px-2 py-3 align-middle text-center">
                             <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600">
                               <Heart size={13} className={banner.likedBy?.length ? "fill-current" : ""} />
                               {banner.likedBy?.length ?? 0}
                             </span>
                           </td>
-                          <td className="px-2 py-2">
-                            <div className="flex items-center justify-center gap-1">
+                          <td className="px-2 py-3 align-middle">
+                            <div className="relative -left-[18px] flex items-center justify-center gap-1">
                               <button
                                 type="button"
                                 aria-label={`View ${banner.title}`}
@@ -463,7 +520,13 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
                       );
                     })}
                     {history.length === 0 && (
-                      <tr><td colSpan={5} className="h-20 text-center text-xs text-slate-500">Uploaded banners will appear here.</td></tr>
+                      <tr>
+                        <td colSpan={7} className="h-20 text-center text-xs text-slate-500">
+                          {historySearch || audienceFilter !== "__all__"
+                            ? "No banners match your filters."
+                            : "Uploaded banners will appear here."}
+                        </td>
+                      </tr>
                     )}
                   </tbody>
                 </table>
@@ -533,19 +596,40 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
                 onChange={(title) => setForm((current) => ({ ...current, title }))}
                 placeholder="e.g. Annual company gathering"
               />
-              <TextAreaField
-                label="Details"
-                value={form.description}
-                onChange={(description) => setForm((current) => ({ ...current, description }))}
-                placeholder="Add the event details people should know"
-              />
-              <TextField
-                label="Event link (optional)"
-                type="url"
-                value={form.link}
-                onChange={(link) => setForm((current) => ({ ...current, link }))}
-                placeholder="https://example.com/event"
-              />
+              <div className="space-y-2">
+                <TextAreaField
+                  label="Details"
+                  value={form.description}
+                  onChange={(description) => setForm((current) => ({ ...current, description }))}
+                  placeholder="Add the event details people should know"
+                  rows={3}
+                />
+                <TextField
+                  label="Event link (optional)"
+                  type="url"
+                  value={form.link}
+                  onChange={(link) => setForm((current) => ({ ...current, link }))}
+                  placeholder="https://example.com/event"
+                />
+              </div>
+              <div className="org-banner-audience-field">
+                <span className="block text-[12px] font-semibold text-[#4B5F7D]">Target audience</span>
+                <StyledSelect
+                  ariaLabel="Target audience"
+                  value={form.audience}
+                  options={[
+                    { value: "All audiences", label: "All audiences" },
+                    { value: "Organization Admins", label: "Organization Admins" },
+                    { value: "HR Admins", label: "HR Admins" },
+                    { value: "Managers", label: "Managers" },
+                    { value: "Employees", label: "Employees" },
+                  ]}
+                  onChange={(audience) => setForm((current) => ({ ...current, audience }))}
+                  triggerClassName="mt-1.5 !h-10 !w-full !rounded-lg !border-slate-200 !px-3 !py-2 !pr-8 !text-xs !font-medium !shadow-none"
+                  menuWidth={320}
+                  maxMenuHeight={280}
+                />
+              </div>
               <label className="block text-[12px] font-semibold text-[#4B5F7D]">
                 Banner image
                 <span className="mt-1 block text-[11px] font-normal text-slate-500">
@@ -570,7 +654,7 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
               )}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="block text-[12px] font-semibold text-[#4B5F7D]">
-                  Expiry date
+                  Expiry date *
                   <div className="mt-1.5">
                     <LeaveDatePicker
                       value={form.expiresDate}
@@ -582,13 +666,13 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
                   </div>
                 </label>
                 <TimeSelectField
-                  label="Expiry time"
+                  label="Expiry time *"
                   value={form.expiresTime}
                   onChange={(expiresTime) => setForm((current) => ({ ...current, expiresTime }))}
                 />
               </div>
               <p className="text-[11px] text-slate-500">
-                The banner disappears automatically at expiry. A new banner replaces the current one and keeps it in history.
+                Choose when this event banner expires. It appears on each login until it expires or is dismissed for that login.
               </p>
             </fieldset>
           </form>
@@ -596,142 +680,148 @@ const EventBannerManager: React.FC<{ createdBy: string }> = ({ createdBy }) => {
       )}
       {viewingBanner && (
         <div
-          className="fixed inset-0 z-[120] grid place-items-center overflow-y-auto bg-[#071533]/65 p-4 backdrop-blur-sm"
-          onMouseDown={() => setViewingBanner(null)}
+          className={`fixed inset-0 z-[120] grid place-items-center overflow-y-auto p-4 ${previewDetailsOpen ? "bg-transparent" : "bg-[#071533]/65 backdrop-blur-sm"}`}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setViewingBanner(null);
+          }}
         >
           <section
             role="dialog"
             aria-modal="true"
             aria-label="Event banner preview"
             onMouseDown={(event) => event.stopPropagation()}
-            className="relative my-auto w-fit max-w-[90vw] rounded-3xl bg-transparent md:max-w-3xl"
+            className="relative my-auto w-fit max-w-[94vw] overflow-hidden rounded-2xl bg-white shadow-[0_28px_90px_-24px_rgba(15,23,42,0.65)]"
           >
-            <div className="relative inline-block max-w-full overflow-hidden rounded-2xl">
-              <img
-                src={viewingBanner.imageDataUrl}
-                alt="Event banner"
-                className="block h-auto max-h-[70vh] max-w-full w-auto rounded-2xl object-contain"
-              />
+            <header className="flex items-center justify-between gap-4 bg-gradient-to-r from-[#0B1F4D] via-[#123A85] to-[#1D5BFF] px-4 py-3 text-white sm:px-5">
+              <p className="min-w-0 truncate text-sm font-bold">
+                Posted by {viewingBanner.createdBy || "Org Admin"}
+              </p>
               <button
                 type="button"
-                aria-label="Close event banner preview"
+                aria-label="Close announcement banner preview"
                 onClick={() => setViewingBanner(null)}
-                className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-xl border border-white/70 bg-white/90 text-slate-600 shadow-md transition hover:bg-white hover:text-slate-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/25 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
               >
-                <X size={20} />
+                <X size={19} />
               </button>
-              {previewLikeError && (
-                <p role="alert" className="absolute bottom-14 right-3 z-10 rounded-lg bg-white px-3 py-2 text-xs font-medium text-rose-600 shadow-md">
-                  {previewLikeError}
-                </p>
-              )}
-              <div className="absolute bottom-3 right-3 z-10 flex items-center gap-2">
-                <button
-                  type="button"
-                  aria-expanded={previewDetailsOpen}
-                  aria-controls="event-banner-preview-details"
-                  onClick={() => setPreviewDetailsOpen(true)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-3.5 text-xs font-bold text-white shadow-md shadow-blue-950/25 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
+            </header>
+            <img
+              src={viewingBanner.imageDataUrl}
+              alt={viewingBanner.title}
+              className="block h-auto max-h-[72vh] max-w-[94vw] w-auto object-contain"
+            />
+            {previewLikeError && (
+              <p role="alert" className="absolute bottom-14 right-3 z-10 rounded-lg bg-white/95 px-3 py-2 text-xs font-medium text-rose-600 shadow-md">
+                {previewLikeError}
+              </p>
+            )}
+            <div className="absolute bottom-3 right-3 z-10 flex items-center gap-2">
+              <button
+                type="button"
+                aria-expanded={previewDetailsOpen}
+                aria-controls="event-banner-preview-details"
+                onClick={() => setPreviewDetailsOpen(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-3.5 text-xs font-bold text-white shadow-md transition hover:brightness-110"
+              >
+                View details <ArrowUpRight size={14} />
+              </button>
+              <button
+                type="button"
+                aria-label={viewingBanner.likedBy?.includes(userKey) ? "Remove love reaction" : "Love this event banner"}
+                aria-pressed={viewingBanner.likedBy?.includes(userKey) ?? false}
+                onClick={togglePreviewLike}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold shadow-sm transition ${
+                  viewingBanner.likedBy?.includes(userKey)
+                    ? "border-rose-200 bg-rose-50 text-rose-600"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                }`}
+              >
+                <Heart size={15} className={viewingBanner.likedBy?.includes(userKey) ? "fill-current" : ""} />
+                {viewingBanner.likedBy?.length ?? 0}
+              </button>
+            </div>
+            {previewDetailsOpen && createPortal(
+              <div
+                className="fixed inset-0 z-[130] grid place-items-center overflow-y-auto bg-[#071533]/65 p-4 backdrop-blur-md"
+                onMouseDown={(event) => {
+                  if (event.target === event.currentTarget) setPreviewDetailsOpen(false);
+                }}
+              >
+                <section
+                  id="event-banner-preview-details"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="event-banner-preview-title"
+                  onMouseDown={(event) => event.stopPropagation()}
+                  className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/80 bg-white shadow-[0_28px_90px_-24px_rgba(15,23,42,0.65)]"
                 >
-                  View details
-                  <ArrowUpRight size={14} />
-                </button>
-                <button
-                  type="button"
-                  aria-label={viewingBanner.likedBy?.includes(userKey) ? "Remove love reaction" : "Love this event banner"}
-                  aria-pressed={viewingBanner.likedBy?.includes(userKey) ?? false}
-                  onClick={togglePreviewLike}
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold shadow-md transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-100 ${
-                    viewingBanner.likedBy?.includes(userKey)
-                      ? "border-rose-200 bg-rose-50 text-rose-600"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-                  }`}
-                >
-                  <Heart size={15} className={viewingBanner.likedBy?.includes(userKey) ? "fill-current" : ""} />
-                  {viewingBanner.likedBy?.length ?? 0}
-                </button>
-              </div>
-              {previewDetailsOpen && (
-                <div
-                  className="fixed inset-0 z-[130] grid place-items-center overflow-y-auto bg-[#071533]/65 p-4 backdrop-blur-sm"
-                  onMouseDown={(event) => {
-                    if (event.target === event.currentTarget) setPreviewDetailsOpen(false);
-                  }}
-                >
-                  <section
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="event-banner-preview-title"
-                    onMouseDown={(event) => event.stopPropagation()}
-                    className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-white/80 bg-white shadow-[0_28px_90px_-24px_rgba(15,23,42,0.65)]"
-                  >
-                    <header className="flex shrink-0 items-start justify-between gap-4 bg-gradient-to-r from-[#0B1F4D] via-[#123A85] to-[#1D5BFF] px-5 py-4 text-white sm:px-7">
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10">
-                          <CalendarClock size={19} />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">Event details</p>
-                          <h2 id="event-banner-preview-title" className="mt-0.5 truncate text-lg font-extrabold tracking-tight !text-white sm:text-xl">
-                            {viewingBanner.title}
-                          </h2>
-                        </div>
+                  <header className="flex shrink-0 items-start justify-between gap-4 bg-gradient-to-r from-[#0B1F4D] via-[#123A85] to-[#1D5BFF] px-5 py-4 text-white sm:px-7">
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10">
+                        <CalendarClock size={19} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">Event details</p>
+                        <h2 id="event-banner-preview-title" className="mt-0.5 truncate text-lg font-extrabold tracking-tight !text-white sm:text-xl">
+                          {viewingBanner.title}
+                        </h2>
                       </div>
-                      <button
-                        type="button"
-                        aria-label="Close event details"
-                        onClick={() => setPreviewDetailsOpen(false)}
-                        className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10 text-white transition hover:bg-white/20"
-                      >
-                        <X size={18} />
-                      </button>
-                    </header>
-                    <div className="min-h-0 space-y-4 overflow-y-auto bg-[#F5F7FF] px-5 py-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-blue-700">
-                          Organization event
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                          <Clock3 size={14} />
-                          Until {formatDate(viewingBanner.expiresAt)}
-                        </span>
-                      </div>
-                      <div className="rounded-2xl border border-blue-100 bg-white p-4">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-[#617492]">Details</p>
-                        <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
-                          {viewingBanner.description || "No details provided."}
-                        </p>
-                      </div>
-                      {viewingBanner.link && isSafeEventLink(viewingBanner.link) && (
-                        <div className="rounded-2xl border border-blue-100 bg-white p-4">
-                          <p className="text-[11px] font-bold uppercase tracking-wide text-[#617492]">Event link</p>
-                          <a
-                            href={viewingBanner.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-2 inline-flex items-center gap-2 break-all text-sm font-semibold text-blue-700 underline decoration-blue-200 underline-offset-4 hover:text-blue-900"
-                          >
-                            Open event link <ArrowUpRight size={15} />
-                          </a>
-                        </div>
-                      )}
-                      <p className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500">
-                        <CalendarClock size={14} />
-                        Posted by {viewingBanner.createdBy}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Close event details"
+                      onClick={() => setPreviewDetailsOpen(false)}
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/20 bg-white/10 text-white transition hover:bg-white/20"
+                    >
+                      <X size={18} />
+                    </button>
+                  </header>
+                  <div className="min-h-0 space-y-4 overflow-y-auto bg-[#F5F7FF] px-5 py-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-blue-700">
+                        Organization event
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                        <Clock3 size={14} />
+                        Until {formatDate(viewingBanner.expiresAt)}
+                      </span>
+                    </div>
+                    <div className="rounded-2xl border border-blue-100 bg-white p-4">
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-[#617492]">Details</p>
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                        {viewingBanner.description || "No details provided."}
                       </p>
                     </div>
-                  </section>
-                </div>
-              )}
-            </div>
+                    {viewingBanner.link && isSafeEventLink(viewingBanner.link) && (
+                      <div className="rounded-2xl border border-blue-100 bg-white p-4">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-[#617492]">Event link</p>
+                        <a
+                          href={viewingBanner.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-2 inline-flex items-center gap-2 break-all text-sm font-semibold text-blue-700 underline decoration-blue-200 underline-offset-4 hover:text-blue-900"
+                        >
+                          Open event link <ArrowUpRight size={15} />
+                        </a>
+                      </div>
+                    )}
+                    <p className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500">
+                      <CalendarClock size={14} />
+                      Posted by {viewingBanner.createdBy}
+                    </p>
+                  </div>
+                </section>
+              </div>,
+              document.body,
+            )}
           </section>
         </div>
       )}
       {bannerToDelete && (
         <ConfirmationModal
           eyebrow="Banner confirmation"
-          subtitle="Remove event banner"
-          message={<>Remove “{bannerToDelete.title}” from the active event banner? It will remain in banner history.</>}
+          subtitle="Remove announcement banner"
+          message={<>Remove “{bannerToDelete.title}” from the active announcement banners? It will remain in banner history.</>}
           confirmLabel="Remove banner"
           icon={Trash2}
           danger

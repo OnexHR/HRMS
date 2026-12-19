@@ -1,24 +1,33 @@
 import React from "react";
 import {
-  Bell, Building, Building2, CalendarDays, Check, ChevronDown, Clock3, CreditCard, Download, FileClock, Globe2, KeyRound, LifeBuoy, LockKeyhole,
-  Mail, MapPin, Pencil, Phone, Plug, Plus, RotateCcw, Save, Settings as SettingsIcon, ShieldCheck, Smartphone, Users, Wallet,
-  Trash2,
+  Bell, Building, Building2, CalendarDays, Check, ChevronDown, Clock3, CreditCard, Download, Eye, FileCheck2, FileClock,
+  FileText, Globe2, KeyRound, LifeBuoy, LockKeyhole, Mail, MapPin, Pencil, Phone, Plug, Plus, RotateCcw,
+  Save, Settings as SettingsIcon, ShieldCheck, Smartphone, UploadCloud, Users, Wallet, Trash2,
 } from "lucide-react";
+import ForgotPasswordButton from "../../components/ForgotPasswordButton";
 import { Card, CardTitle, Pill, PrimaryButton, downloadCsv } from "../ManagerDashboard/ui";
 import StyledSelect, { type SelectOption } from "../EmployeeDashboard/components/StyledSelect";
-import { DataTable, KeyValues, Modal, ModalButtons, MiniFacts, PageShell, SearchBox, SmallButton, TextField, ToggleRow } from "./Layout";
+import {
+  DataTable, KeyValues, Modal, ModalButtons, MiniFacts, PageShell, SearchBox, SelectField, SmallButton, TextAreaField,
+  TextField, ToggleRow,
+} from "./Layout";
 import ConfirmationModal from "../../components/ConfirmationModal";
 import IntegrationsSettings from "../../components/IntegrationsSettings";
 import type { IntegrationItem } from "../../components/IntegrationsSettings";
 import { fmtDate, inr } from "./data";
-import type { OrgData } from "./data";
+import { newId } from "./data";
+import type { OrgData, OrgRegistrationDocument, OrgRegistrationDocumentField, OrgRegistrationBranch } from "./data";
 import { useOrg, useTab } from "./store";
+import {
+  deleteOrganizationDocument, readOrganizationDocument, saveOrganizationDocument,
+} from "./organizationDocumentStore";
 
 const TABS = [
   ["general", "General", SettingsIcon], ["organization", "Organization", Building], ["billing", "Plan & Billing", Wallet], ["security", "Security", LockKeyhole],
   ["notifications", "Notifications", Bell], ["integrations", "Integrations", Plug], ["audit", "Audit Log", FileClock], ["help", "Help & Support", LifeBuoy],
 ] as const;
 type TabId = (typeof TABS)[number][0];
+const ORGANIZATION_REGISTRATION_API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ?? "http://localhost:4000/api/v1";
 
 const Settings: React.FC = () => {
   const [tab, setTab] = useTab(TABS.map((t) => t[0]), "general" as TabId);
@@ -302,6 +311,7 @@ function Organization() {
           )}
         </section>
       </Card>
+      <RegistrationDocumentsPanel />
       {editing && <CompanyForm onClose={() => setEditing(false)} />}
       {adding && <LocationForm onClose={() => setAdding(false)} />}
       {removingLocation && (
@@ -320,39 +330,748 @@ function Organization() {
   );
 }
 
+const REGISTRATION_DOCUMENTS: Array<{
+  fieldName: OrgRegistrationDocumentField;
+  label: string;
+  accept: string;
+  maxSize: number;
+  required?: boolean;
+}> = [
+  { fieldName: "companyLogo", label: "Company logo", accept: "image/png,image/jpeg", maxSize: 2 * 1024 * 1024 },
+  { fieldName: "registrationCertificate", label: "Company registration certificate", accept: "application/pdf,image/png,image/jpeg", maxSize: 5 * 1024 * 1024, required: true },
+  { fieldName: "gstCertificate", label: "GST certificate", accept: "application/pdf,image/png,image/jpeg", maxSize: 5 * 1024 * 1024 },
+  { fieldName: "supportingDocuments", label: "Supporting documents", accept: "application/pdf,image/png,image/jpeg", maxSize: 5 * 1024 * 1024 },
+  { fieldName: "additionalDocuments", label: "Additional documents", accept: "application/pdf,image/png,image/jpeg", maxSize: 5 * 1024 * 1024 },
+];
+
+function documentSizeLabel(size: number) {
+  return size >= 1024 * 1024 ? `${(size / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} KB`;
+}
+
+function RegistrationDocumentsPanel() {
+  const { data, set, log, notify } = useOrg();
+  const [uploadingField, setUploadingField] = React.useState<OrgRegistrationDocumentField | null>(null);
+  const [error, setError] = React.useState("");
+  const [preview, setPreview] = React.useState<{ name: string; mimeType: string; url: string } | null>(null);
+  const [addingOtherDocument, setAddingOtherDocument] = React.useState(false);
+  const [editingOtherDocumentId, setEditingOtherDocumentId] = React.useState<string | null>(null);
+  const [otherDocumentTitle, setOtherDocumentTitle] = React.useState("");
+  const [otherDocumentFile, setOtherDocumentFile] = React.useState<File | null>(null);
+  const [otherDocumentError, setOtherDocumentError] = React.useState("");
+
+  React.useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview.url);
+  }, [preview]);
+
+  const currentDocument = (fieldName: OrgRegistrationDocumentField) => (
+    fieldName === "companyLogo"
+      ? data.company.companyLogo
+      : data.company.registrationDocuments.find((item) => item.fieldName === fieldName) ?? null
+  );
+
+  function openOtherDocumentModal(item?: OrgRegistrationDocument) {
+    setEditingOtherDocumentId(item?.id ?? null);
+    setOtherDocumentTitle(item?.displayTitle ?? "");
+    setOtherDocumentFile(null);
+    setOtherDocumentError("");
+    setAddingOtherDocument(true);
+  }
+
+  async function uploadDocument(fieldName: OrgRegistrationDocumentField, file: File) {
+    const definition = REGISTRATION_DOCUMENTS.find((item) => item.fieldName === fieldName);
+    if (!definition) return;
+    if (!definition.accept.split(",").includes(file.type)) {
+      setError(`${definition.label}: choose a supported PDF, PNG or JPG file.`);
+      return;
+    }
+    if (file.size > definition.maxSize) {
+      setError(`${definition.label}: file exceeds the ${definition.maxSize / (1024 * 1024)} MB limit.`);
+      return;
+    }
+
+    setUploadingField(fieldName);
+    setError("");
+    const oldDocument = currentDocument(fieldName);
+    const blobId = newId("FILE");
+    try {
+      await saveOrganizationDocument(blobId, file);
+      const uploaded: OrgRegistrationDocument = {
+        id: newId("DOC"),
+        fieldName,
+        originalName: file.name,
+        mimeType: file.type,
+        size: file.size,
+        uploadedAt: new Date().toISOString(),
+        blobId,
+        verificationStatus: "Pending Review",
+      };
+      set("company", (company) => fieldName === "companyLogo"
+        ? { ...company, companyLogo: uploaded }
+        : {
+          ...company,
+          registrationDocuments: [
+            ...company.registrationDocuments.filter((item) => item.fieldName !== fieldName),
+            uploaded,
+          ],
+        });
+      if (oldDocument) {
+        try {
+          await deleteOrganizationDocument(oldDocument.blobId);
+        } catch (cleanupError) {
+          setError(cleanupError instanceof Error
+            ? `Uploaded successfully, but the previous local file could not be removed: ${cleanupError.message}`
+            : "Uploaded successfully, but the previous local file could not be removed.");
+        }
+      }
+      log(`${oldDocument ? "Replaced" : "Uploaded"} ${definition.label.toLowerCase()}`);
+      notify(`${definition.label} ${oldDocument ? "replaced" : "uploaded"} and marked for review.`);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Could not save this document.";
+      setError(message);
+      notify(message, "danger");
+    } finally {
+      setUploadingField(null);
+    }
+  }
+
+  async function previewDocument(item: OrgRegistrationDocument) {
+    try {
+      const file = await readOrganizationDocument(item.blobId);
+      if (!file) throw new Error("This local document is missing. Upload it again.");
+      setPreview({ name: item.originalName, mimeType: item.mimeType, url: URL.createObjectURL(file) });
+      setError("");
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Could not preview this document.";
+      setError(message);
+      notify(message, "danger");
+    }
+  }
+
+  async function addOtherDocument() {
+    const title = otherDocumentTitle.trim();
+    const editingDocument = editingOtherDocumentId
+      ? data.company.registrationDocuments.find((item) => item.id === editingOtherDocumentId)
+      : undefined;
+    if (!title || !otherDocumentFile) {
+      setOtherDocumentError("Enter a document title and choose a file.");
+      return;
+    }
+    if (!["application/pdf", "image/png", "image/jpeg"].includes(otherDocumentFile.type)) {
+      setOtherDocumentError("Choose a PDF, PNG or JPG file.");
+      return;
+    }
+    if (otherDocumentFile.size > 5 * 1024 * 1024) {
+      setOtherDocumentError("The document exceeds the 5 MB limit.");
+      return;
+    }
+    if (data.company.registrationDocuments.some(
+      (item) => item.id !== editingOtherDocumentId
+        && item.fieldName === "otherDocument"
+        && item.displayTitle?.toLowerCase() === title.toLowerCase(),
+    )) {
+      setOtherDocumentError("A document with this title already exists. Replace or rename it.");
+      return;
+    }
+
+    setUploadingField("otherDocument");
+    setOtherDocumentError("");
+    const blobId = newId("FILE");
+    try {
+      await saveOrganizationDocument(blobId, otherDocumentFile);
+      const uploaded: OrgRegistrationDocument = {
+        id: editingDocument?.id ?? newId("DOC"),
+        fieldName: "otherDocument",
+        displayTitle: title,
+        originalName: otherDocumentFile.name,
+        mimeType: otherDocumentFile.type,
+        size: otherDocumentFile.size,
+        uploadedAt: new Date().toISOString(),
+        blobId,
+        verificationStatus: "Pending Review",
+      };
+      set("company", (company) => ({
+        ...company,
+        registrationDocuments: editingDocument
+          ? company.registrationDocuments.map((item) => item.id === editingDocument.id ? uploaded : item)
+          : [...company.registrationDocuments, uploaded],
+      }));
+      if (editingDocument) {
+        try {
+          await deleteOrganizationDocument(editingDocument.blobId);
+        } catch (cleanupError) {
+          setOtherDocumentError(cleanupError instanceof Error
+            ? `Replacement uploaded, but the previous local file could not be removed: ${cleanupError.message}`
+            : "Replacement uploaded, but the previous local file could not be removed.");
+        }
+      }
+      log(`${editingDocument ? "Replaced" : "Uploaded"} additional document: ${title}`);
+      notify(`${title} ${editingDocument ? "replaced" : "uploaded"} and marked for review.`);
+      setAddingOtherDocument(false);
+      setEditingOtherDocumentId(null);
+      setOtherDocumentTitle("");
+      setOtherDocumentFile(null);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Could not save this document.";
+      setOtherDocumentError(message);
+      notify(message, "danger");
+    } finally {
+      setUploadingField(null);
+    }
+  }
+
+  async function downloadDocument(item: OrgRegistrationDocument) {
+    try {
+      const file = await readOrganizationDocument(item.blobId);
+      if (!file) throw new Error("This local document is missing. Upload it again.");
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = item.originalName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setError("");
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Could not download this document.";
+      setError(message);
+      notify(message, "danger");
+    }
+  }
+
+  return (
+    <>
+      <Card className="xl:col-span-2">
+        <CardTitle
+          icon={FileCheck2}
+          title="Registration Documents & Verification"
+          action={(
+            <button
+              type="button"
+              onClick={() => openOtherDocumentModal()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-3 text-[11px] font-bold text-white shadow-sm transition hover:brightness-110"
+            ><Plus size={14} />Add Other Document</button>
+          )}
+        />
+        <p className="mt-1 text-[12px] text-[#617492]">
+          Upload or replace organization documents here. Replacements are marked pending review. Demo files stay in this browser.
+        </p>
+        <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+          {REGISTRATION_DOCUMENTS.map((definition) => {
+            const item = currentDocument(definition.fieldName);
+            const isUploading = uploadingField === definition.fieldName;
+            return (
+              <article key={definition.fieldName} className="relative min-w-0 rounded-xl border border-[#DCE6F7] bg-[#F8FAFD] p-3.5">
+                {item && (
+                  <span className="absolute right-3 top-3 inline-flex h-6 items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 text-[10px] font-bold text-emerald-700">
+                    Uploaded
+                  </span>
+                )}
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white text-[#1D5BFF] shadow-sm">
+                    {definition.fieldName === "companyLogo" ? <Building2 size={18} /> : <FileText size={18} />}
+                  </span>
+                  <div className={`min-w-0 flex-1 ${item ? "pr-16" : ""}`}>
+                    <h3 className="text-[12px] font-bold text-[#14226B]">{definition.label}{definition.required ? <span className="ml-1 text-rose-600">*</span> : null}</h3>
+                    <p className="mt-1 break-all text-[11px] text-[#617492]">{item?.originalName ?? "No file uploaded"}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-[#71819B]">
+                      {item
+                        ? <>
+                          <span>{documentSizeLabel(item.size)}</span>
+                          <span>·</span>
+                          <span>{fmtDate(item.uploadedAt)}</span>
+                          <Pill
+                            text={item.verificationStatus}
+                            tone={item.verificationStatus === "Verified" ? "green" : item.verificationStatus === "Rejected" ? "red" : "orange"}
+                          />
+                        </>
+                        : <span>{definition.fieldName === "companyLogo" ? "PNG or JPG · max 2 MB" : "PDF, PNG or JPG · max 5 MB"}</span>}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {item && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void previewDocument(item)}
+                        className="inline-flex h-10 w-full flex-row flex-nowrap items-center justify-center rounded-xl border border-[#B8C9EF] bg-white px-2 text-[11px] font-bold text-[#1D4ED8] hover:border-[#1D4ED8] hover:bg-[#EEF4FF]"
+                      ><span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Eye size={14} />Preview</span></button>
+                      <button
+                        type="button"
+                        onClick={() => void downloadDocument(item)}
+                        className="inline-flex h-10 w-full flex-row flex-nowrap items-center justify-center rounded-xl border border-[#B8C9EF] bg-white px-2 text-[11px] font-bold text-[#1D4ED8] hover:border-[#1D5BFF] hover:bg-[#EEF4FF]"
+                      ><span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Download size={14} />Download</span></button>
+                    </>
+                  )}
+                  <label className={`flex h-10 w-full ${item ? "" : "sm:col-span-3"} cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#1D5BFF] bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-2 text-[11px] font-bold text-white shadow-sm transition hover:brightness-110 ${uploadingField ? "pointer-events-none opacity-50" : ""}`}>
+                    <UploadCloud size={13} />{isUploading ? "Uploading…" : item ? "Replace file" : "Upload file"}
+                    <input
+                      type="file"
+                      accept={definition.accept}
+                      disabled={Boolean(uploadingField)}
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0];
+                        if (file) void uploadDocument(definition.fieldName, file);
+                        event.currentTarget.value = "";
+                      }}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+        <section className="mt-5 border-t border-[#E5EBF5] pt-4">
+          <h3 className="mb-3 text-[12px] font-extrabold text-[#14226B]">Other documents</h3>
+          {data.company.registrationDocuments.some((item) => item.fieldName === "otherDocument") ? (
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+              {data.company.registrationDocuments
+                .filter((item) => item.fieldName === "otherDocument")
+                .map((item) => (
+                  <article key={item.id} className="relative min-w-0 rounded-xl border border-[#DCE6F7] bg-[#F8FAFD] p-3.5">
+                    <span className="absolute right-3 top-3 inline-flex h-6 items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 text-[10px] font-bold text-emerald-700">
+                      Uploaded
+                    </span>
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-white text-[#1D5BFF] shadow-sm"><FileText size={18} /></span>
+                      <div className="min-w-0 flex-1 pr-16">
+                        <h4 className="text-[12px] font-bold text-[#14226B]">{item.displayTitle}</h4>
+                        <p className="mt-1 break-all text-[11px] text-[#617492]">{item.originalName}</p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-[#71819B]">
+                          <span>{documentSizeLabel(item.size)}</span><span>·</span><span>{fmtDate(item.uploadedAt)}</span>
+                          <Pill text={item.verificationStatus} tone={item.verificationStatus === "Verified" ? "green" : item.verificationStatus === "Rejected" ? "red" : "orange"} />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      <button type="button" onClick={() => void previewDocument(item)} className="inline-flex h-10 w-full flex-row flex-nowrap items-center justify-center rounded-xl border border-[#B8C9EF] bg-white px-2 text-[11px] font-bold text-[#1D4ED8] hover:border-[#1D5BFF] hover:bg-[#EEF4FF]"><span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Eye size={14} />Preview</span></button>
+                      <button type="button" onClick={() => void downloadDocument(item)} className="inline-flex h-10 w-full flex-row flex-nowrap items-center justify-center rounded-xl border border-[#B8C9EF] bg-white px-2 text-[11px] font-bold text-[#1D4ED8] hover:border-[#1D5BFF] hover:bg-[#EEF4FF]"><span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Download size={14} />Download</span></button>
+                      <button type="button" onClick={() => openOtherDocumentModal(item)} className="inline-flex h-10 w-full flex-row flex-nowrap items-center justify-center rounded-xl border border-[#1D5BFF] bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-2 text-[11px] font-bold text-white shadow-sm hover:brightness-110"><span className="inline-flex items-center gap-1.5 whitespace-nowrap"><UploadCloud size={14} />Replace file</span></button>
+                    </div>
+                  </article>
+                ))}
+            </div>
+          ) : <p className="text-[11px] text-[#71819B]">No other documents added yet.</p>}
+        </section>
+        {error && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700">{error}</p>}
+      </Card>
+      {preview && (
+        <Modal
+          title={preview.name}
+          icon={FileText}
+          onClose={() => setPreview(null)}
+          xl={preview.mimeType === "application/pdf"}
+          large={preview.mimeType !== "application/pdf"}
+          footer={(
+            <div className="flex justify-end">
+              <button type="button" onClick={() => setPreview(null)} className="h-10 rounded-lg bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-4 text-[12px] font-bold text-white">
+                Close preview
+              </button>
+            </div>
+          )}
+        >
+          {preview.mimeType === "application/pdf"
+            ? <iframe title={preview.name} src={preview.url} className="h-[min(70vh,780px)] w-full rounded-xl border border-[#DCE6F7]" />
+            : <img src={preview.url} alt={preview.name} className="mx-auto max-h-[min(70vh,780px)] max-w-full rounded-xl object-contain" />}
+        </Modal>
+      )}
+      {addingOtherDocument && (
+        <Modal
+          title={editingOtherDocumentId ? "Replace Other Document" : "Add Other Document"}
+          icon={FileText}
+          onClose={() => {
+            setAddingOtherDocument(false);
+            setEditingOtherDocumentId(null);
+            setOtherDocumentTitle("");
+            setOtherDocumentFile(null);
+            setOtherDocumentError("");
+          }}
+          wide
+          footer={(
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setAddingOtherDocument(false);
+                  setEditingOtherDocumentId(null);
+                  setOtherDocumentTitle("");
+                  setOtherDocumentFile(null);
+                  setOtherDocumentError("");
+                }}
+                className="flex h-10 min-w-[140px] items-center justify-center rounded-xl border border-[#D6DEEC] bg-white px-4 text-[12px] font-bold text-[#617492]"
+              >Cancel</button>
+              <button
+                type="button"
+                disabled={!otherDocumentTitle.trim() || !otherDocumentFile || uploadingField === "otherDocument"}
+                onClick={() => void addOtherDocument()}
+                className="flex h-10 min-w-[140px] items-center justify-center gap-2 rounded-xl border border-[#1D5BFF] bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-4 text-[12px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              ><UploadCloud size={14} />{uploadingField === "otherDocument" ? "Uploading…" : editingOtherDocumentId ? "Replace document" : "Upload document"}</button>
+            </div>
+          )}
+        >
+          <div className="space-y-4">
+            <p className="text-[12px] leading-5 text-[#617492]">Give the document a clear title, then choose a PDF, PNG or JPG file (maximum 5 MB).</p>
+            <TextField
+              label="Document title"
+              value={otherDocumentTitle}
+              onChange={setOtherDocumentTitle}
+              placeholder="e.g. Proof of registered office"
+            />
+            <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#B8C9EF] bg-[#F8FAFD] px-4 py-5 text-center transition hover:border-[#1D5BFF] hover:bg-[#F0F5FF]">
+              <UploadCloud size={22} className="text-[#1D5BFF]" />
+              <span className="text-[12px] font-bold text-[#14226B]">{otherDocumentFile?.name ?? (editingOtherDocumentId ? "Choose a replacement file" : "Choose a document to upload")}</span>
+              <span className="text-[10px] text-[#71819B]">PDF, PNG or JPG · max 5 MB</span>
+              <input
+                type="file"
+                accept="application/pdf,image/png,image/jpeg"
+                onChange={(event) => {
+                  setOtherDocumentFile(event.currentTarget.files?.[0] ?? null);
+                  setOtherDocumentError("");
+                  event.currentTarget.value = "";
+                }}
+                className="sr-only"
+              />
+            </label>
+            {otherDocumentError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700">{otherDocumentError}</p>}
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
+
 function CompanyForm({ onClose }: { onClose: () => void }) {
   const { data, set, log, notify } = useOrg();
   const [form, setForm] = React.useState<OrgData["company"]>(data.company);
   const [errors, setErrors] = React.useState<Partial<Record<keyof OrgData["company"], string>>>({});
+  const [branchError, setBranchError] = React.useState("");
+  const [representativeError, setRepresentativeError] = React.useState("");
+  const [otpTarget, setOtpTarget] = React.useState<"email" | "mobile" | null>(null);
+  const [otp, setOtp] = React.useState("");
+  const [otpMessage, setOtpMessage] = React.useState("");
+  const [otpLoading, setOtpLoading] = React.useState(false);
+  const [countdown, setCountdown] = React.useState(0);
+  React.useEffect(() => {
+    if (countdown <= 0) return;
+    const timer = window.setTimeout(() => setCountdown((value) => value - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [countdown]);
+  const sendOtp = async (channel: "email" | "mobile") => {
+    const destination = channel === "email"
+      ? form.authorizedRepresentative.officialEmail
+      : form.authorizedRepresentative.mobileNumber;
+    if (!destination) return;
+    setOtpLoading(true);
+    setOtpMessage("");
+    try {
+      const response = await fetch(`${ORGANIZATION_REGISTRATION_API}/organization-registration/otp/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channel, destination }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error?.message ?? "Unable to send OTP.");
+      setOtpTarget(channel);
+      setOtp("");
+      setCountdown(30);
+      setOtpMessage(result.data?.developmentOtp ? `Development OTP: ${result.data.developmentOtp}` : "OTP sent successfully.");
+    } catch (cause) {
+      setOtpMessage(cause instanceof Error ? cause.message : "Unable to send OTP.");
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+  const verifyOtp = async (event?: React.SyntheticEvent) => {
+    event?.preventDefault();
+    if (!otpTarget) return;
+    const destination = otpTarget === "email"
+      ? form.authorizedRepresentative.officialEmail
+      : form.authorizedRepresentative.mobileNumber;
+    setOtpLoading(true);
+    setOtpMessage("");
+    try {
+      const response = await fetch(`${ORGANIZATION_REGISTRATION_API}/organization-registration/otp/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channel: otpTarget, destination, otp }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error?.message ?? "Invalid OTP.");
+      setForm((current) => ({
+        ...current,
+        authorizedRepresentative: {
+          ...current.authorizedRepresentative,
+          ...(otpTarget === "email" ? { emailVerified: true } : { mobileVerified: true }),
+        },
+      }));
+      setOtpTarget(null);
+      setOtp("");
+    } catch (cause) {
+      setOtpMessage(cause instanceof Error ? cause.message : "Verification failed.");
+    } finally {
+      setOtpLoading(false);
+    }
+  };
   const f = (key: keyof OrgData["company"]) => (v: string) => setForm((x) => ({ ...x, [key]: v }));
+  const updateRepresentative = (key: keyof OrgData["company"]["authorizedRepresentative"], value: string) => {
+    setForm((current) => ({
+      ...current,
+      authorizedRepresentative: {
+        ...current.authorizedRepresentative,
+        [key]: value,
+        ...(key === "officialEmail" ? { emailVerified: false } : {}),
+        ...(key === "mobileNumber" ? { mobileVerified: false } : {}),
+      },
+    }));
+  };
+  const updateBranch = (index: number, key: keyof OrgRegistrationBranch, value: string) => {
+    setForm((current) => ({
+      ...current,
+      branches: current.branches.map((branch, branchIndex) => (
+        branchIndex === index ? { ...branch, [key]: value } : branch
+      )),
+    }));
+  };
   const submit = () => {
     const e: typeof errors = {};
+    let repError = "";
     if (!form.name.trim()) e.name = "Enter the company name.";
     if (!form.legalName.trim()) e.legalName = "Enter the registered legal name.";
+    if (!form.organizationType.trim()) e.organizationType = "Select the organization type.";
+    if (!form.industry.trim()) e.industry = "Enter the industry.";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = "Enter a valid email.";
-    if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(form.gstin.trim().toUpperCase())) e.gstin = "GSTIN is 15 characters, e.g. 29ABCDE1234F1Z5.";
-    if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(form.pan.trim().toUpperCase())) e.pan = "PAN is 10 characters, e.g. ABCDE1234F.";
+    if (!/^\+?[\d\s()-]{8,20}$/.test(form.phone.trim())) e.phone = "Enter a valid contact number.";
+    if (!form.address.trim()) e.address = "Enter the registered address.";
+    if (!form.country.trim()) e.country = "Enter the country.";
+    if (!form.state.trim()) e.state = "Enter the state or province.";
+    if (!form.city.trim()) e.city = "Enter the city.";
+    if (!form.postalCode.trim()) e.postalCode = "Enter the postal code.";
+    if (!form.authorizedRepresentative.fullName.trim()) repError = "Enter the authorized representative's name.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.authorizedRepresentative.officialEmail.trim())) {
+      repError = "Enter a valid authorized representative email.";
+    }
+    if (!/^\+?[\d\s()-]{8,20}$/.test(form.authorizedRepresentative.mobileNumber.trim())) {
+      repError = "Enter a valid authorized representative mobile number.";
+    }
+    if (!form.authorizedRepresentative.emailVerified) repError = "Authorized representative email verification is required.";
+    if (!form.authorizedRepresentative.mobileVerified) repError = "Authorized representative mobile verification is required.";
+    if (!form.declarationAccepted) repError = "Accept the organization registration declaration.";
+    if (!form.registrationDocuments.some((item) => item.fieldName === "registrationCertificate")) {
+      repError = "Company registration certificate is required.";
+    }
+    const gstin = form.gstin.trim().toUpperCase();
+    const pan = form.pan.trim().toUpperCase();
+    if (gstin && !/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) e.gstin = "GSTIN format is invalid.";
+    if (pan && !/^[A-Z]{5}\d{4}[A-Z]$/.test(pan)) e.pan = "PAN format is invalid.";
+    const invalidBranch = form.branches.some((branch) => (
+      !branch.branchName.trim()
+      || !branch.branchAddress.trim()
+      || !branch.country.trim()
+      || !branch.state.trim()
+      || !branch.city.trim()
+      || !branch.postalCode.trim()
+      || (branch.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(branch.email.trim()))
+    ));
+    setBranchError(invalidBranch ? "Complete each branch's name, address, location and valid contact email before saving." : "");
+    setRepresentativeError(repError);
     setErrors(e);
-    if (Object.keys(e).length) return;
-    set("company", () => ({ ...form, gstin: form.gstin.trim().toUpperCase(), pan: form.pan.trim().toUpperCase() }));
-    log("Updated company information");
-    notify("Company information saved.");
+    if (Object.keys(e).length || invalidBranch || repError) return;
+    set("company", () => ({ ...form, gstin, pan, taxIdentificationNumber: form.taxIdentificationNumber.trim().toUpperCase() }));
+    log("Updated organization registration details");
+    notify("Organization registration details saved.");
     onClose();
   };
   return (
-    <Modal title="Edit Company Information" icon={Building2} onClose={onClose} wide footer={<ModalButtons onCancel={onClose} onSubmit={submit} submitLabel="Save Changes" />}>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <TextField label="Company name" value={form.name} onChange={f("name")} error={errors.name} />
-        <TextField label="Legal name" value={form.legalName} onChange={f("legalName")} error={errors.legalName} />
-        <TextField label="Industry" value={form.industry} onChange={f("industry")} />
-        <TextField label="Website" value={form.website} onChange={f("website")} />
-        <TextField label="Email" value={form.email} onChange={f("email")} error={errors.email} />
-        <TextField label="Phone" value={form.phone} onChange={f("phone")} />
-        <TextField className="sm:col-span-2" label="Registered address" value={form.address} onChange={f("address")} />
-        <TextField label="GSTIN" value={form.gstin} onChange={f("gstin")} error={errors.gstin} />
-        <TextField label="PAN" value={form.pan} onChange={f("pan")} error={errors.pan} />
+    <>
+    <Modal
+      title="Edit Organization & Registration Details"
+      icon={Building2}
+      onClose={onClose}
+      xl
+      footer={<ModalButtons onCancel={onClose} onSubmit={submit} submitLabel="Save all details" />}
+    >
+      <div className="space-y-6">
+        <section>
+          <h3 className="mb-3 text-sm font-extrabold text-[#14226B]">Organization details</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <TextField label="Organization name" value={form.name} onChange={f("name")} error={errors.name} />
+            <TextField label="Legal name" value={form.legalName} onChange={f("legalName")} />
+            <SelectField label="Organization type" value={form.organizationType} onChange={f("organizationType")} options={["Private Limited Company", "Public Limited Company", "LLP", "Partnership", "Sole Proprietorship", "Startup", "NGO", "Government Organization", "Other"]} error={errors.organizationType} />
+            <TextField label="Industry" value={form.industry} onChange={f("industry")} error={errors.industry} />
+            <SelectField label="Organization size" value={form.size} onChange={f("size")} options={["1–10 employees", "11–50 employees", "51–200 employees", "201–500 employees", "501–1,000 employees", "1,000+ employees"]} />
+            <TextField label="Founded" value={form.founded} onChange={f("founded")} />
+            <TextField label="Website" value={form.website} onChange={f("website")} type="url" />
+            <TextField label="Company registration number" value={form.registrationNumber} onChange={f("registrationNumber")} />
+            <TextField label="Tax identification number" value={form.taxIdentificationNumber} onChange={f("taxIdentificationNumber")} />
+            <TextField label="GSTIN" value={form.gstin} onChange={f("gstin")} error={errors.gstin} />
+            <TextField label="PAN" value={form.pan} onChange={f("pan")} error={errors.pan} />
+            <TextAreaField className="sm:col-span-2 xl:col-span-3" label="Organization description" value={form.description} onChange={f("description")} />
+          </div>
+        </section>
+
+        <section>
+          <h3 className="mb-3 text-sm font-extrabold text-[#14226B]">Official contact & registered address</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <TextField label="Official email" value={form.email} onChange={f("email")} error={errors.email} type="email" />
+            <TextField label="Contact number" value={form.phone} onChange={f("phone")} error={errors.phone} type="tel" />
+            <TextField label="Support phone" value={form.supportPhone} onChange={f("supportPhone")} type="tel" />
+            <TextField className="sm:col-span-2 xl:col-span-3" label="Registered office address" value={form.address} onChange={f("address")} error={errors.address} />
+            <TextField label="Country" value={form.country} onChange={f("country")} error={errors.country} />
+            <TextField label="State / Province" value={form.state} onChange={f("state")} error={errors.state} />
+            <TextField label="City" value={form.city} onChange={f("city")} error={errors.city} />
+            <TextField label="Postal code" value={form.postalCode} onChange={f("postalCode")} error={errors.postalCode} />
+          </div>
+        </section>
+
+        <section>
+          <h3 className="mb-3 text-sm font-extrabold text-[#14226B]">Authorized representative</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <TextField
+              label="Full name"
+              value={form.authorizedRepresentative.fullName}
+              onChange={(value) => setForm((current) => ({
+                ...current,
+                authorizedRepresentative: { ...current.authorizedRepresentative, fullName: value },
+              }))}
+            />
+            <TextField
+              label="Designation"
+              value={form.authorizedRepresentative.designation}
+              onChange={(value) => setForm((current) => ({
+                ...current,
+                authorizedRepresentative: { ...current.authorizedRepresentative, designation: value },
+              }))}
+            />
+            <TextField
+              label="Relationship with Organization"
+              value={form.authorizedRepresentative.relationshipWithOrganization}
+              onChange={(value) => setForm((current) => ({
+                ...current,
+                authorizedRepresentative: { ...current.authorizedRepresentative, relationshipWithOrganization: value },
+              }))}
+            />
+            <TextField
+              label={`Official email · ${form.authorizedRepresentative.emailVerified ? "Verified" : "Needs reverification"}`}
+              value={form.authorizedRepresentative.officialEmail}
+              onChange={(value) => updateRepresentative("officialEmail", value)}
+              type="email"
+            />
+            <TextField
+              label={`Mobile number · ${form.authorizedRepresentative.mobileVerified ? "Verified" : "Needs reverification"}`}
+              value={form.authorizedRepresentative.mobileNumber}
+              onChange={(value) => updateRepresentative("mobileNumber", value)}
+              type="tel"
+            />
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {(["email", "mobile"] as const).map((channel) => {
+              const verified = channel === "email"
+                ? form.authorizedRepresentative.emailVerified
+                : form.authorizedRepresentative.mobileVerified;
+              return (
+                <div key={channel} className="flex items-center justify-between gap-3 rounded-xl border border-[#DCE6F7] bg-[#F8FAFD] p-3">
+                  <div>
+                    <p className="text-[12px] font-bold text-[#14226B]">{channel === "email" ? "Email verification" : "Mobile verification"}</p>
+                    <p className={`mt-1 text-[10px] font-bold ${verified ? "text-emerald-700" : "text-amber-700"}`}>{verified ? "Verified" : "Verification required"}</p>
+                  </div>
+                  <button type="button" disabled={otpLoading || countdown > 0} onClick={() => void sendOtp(channel)} className="h-9 rounded-lg border border-[#1D5BFF] px-3 text-[11px] font-bold text-[#1D5BFF] disabled:opacity-50">
+                    {countdown > 0 ? `Resend (${countdown}s)` : verified ? "Verify again" : "Send OTP"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-[11px] text-[#617492]">
+            Changing the representative email or mobile number clears its verified status; a new verification is then required.
+          </p>
+          {representativeError && <p role="alert" className="mt-1 text-[11px] font-semibold text-rose-700">{representativeError}</p>}
+        </section>
+
+        <section>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-extrabold text-[#14226B]">Branches / additional offices</h3>
+            <button
+              type="button"
+              onClick={() => setForm((current) => ({
+                ...current,
+                branches: [...current.branches, {
+                  branchName: "", branchAddress: "", country: current.country, state: "", city: "",
+                  postalCode: "", contactNumber: "", email: "",
+                }],
+              }))}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-3 text-[11px] font-bold text-white"
+            ><Plus size={14} />Add branch</button>
+          </div>
+          <div className="space-y-3">
+            {form.branches.map((branch, index) => (
+              <article key={`branch-${index}`} className="rounded-xl border border-[#DCE6F7] bg-[#F8FAFD] p-3">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <strong className="text-xs text-[#14226B]">{branch.branchName || `Branch ${index + 1}`}</strong>
+                  <button
+                    type="button"
+                    onClick={() => setForm((current) => ({
+                      ...current,
+                      branches: current.branches.filter((_, branchIndex) => branchIndex !== index),
+                    }))}
+                    aria-label={`Remove branch ${index + 1}`}
+                    className="grid h-8 w-8 place-items-center rounded-lg border border-rose-200 bg-white text-rose-700"
+                  ><Trash2 size={14} /></button>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  <TextField label="Branch name" value={branch.branchName} onChange={(value) => updateBranch(index, "branchName", value)} />
+                  <TextField label="Branch address" value={branch.branchAddress} onChange={(value) => updateBranch(index, "branchAddress", value)} />
+                  <TextField label="Country" value={branch.country} onChange={(value) => updateBranch(index, "country", value)} />
+                  <TextField label="State / Province" value={branch.state} onChange={(value) => updateBranch(index, "state", value)} />
+                  <TextField label="City" value={branch.city} onChange={(value) => updateBranch(index, "city", value)} />
+                  <TextField label="Postal code" value={branch.postalCode} onChange={(value) => updateBranch(index, "postalCode", value)} />
+                  <TextField label="Contact number" value={branch.contactNumber} onChange={(value) => updateBranch(index, "contactNumber", value)} type="tel" />
+                  <TextField label="Email" value={branch.email} onChange={(value) => updateBranch(index, "email", value)} type="email" />
+                </div>
+              </article>
+            ))}
+            {!form.branches.length && <p className="text-[11px] text-[#71819B]">No registration branches added.</p>}
+          </div>
+          {branchError && <p role="alert" className="mt-2 text-[11px] font-semibold text-rose-700">{branchError}</p>}
+        </section>
+
+        <section className="rounded-xl border border-[#DCE6F7] bg-[#F8FAFD] p-3">
+          <label className="flex items-start gap-2.5 text-[12px] leading-5 text-[#40577A]">
+            <input
+              type="checkbox"
+              checked={form.declarationAccepted}
+              onChange={(event) => setForm((current) => ({ ...current, declarationAccepted: event.target.checked }))}
+              className="mt-1 accent-[#1D5BFF]"
+            />
+            <span>I hereby declare that all the information provided is true, accurate and complete to the best of my knowledge.</span>
+          </label>
+          <p className="mt-2 text-[10px] text-[#71819B]">
+            Registration ID: {form.registrationId} · Status: {form.registrationStatus}
+          </p>
+        </section>
       </div>
     </Modal>
+    {otpTarget && (
+      <Modal
+        title={`${otpTarget === "email" ? "Email" : "Mobile"} verification`}
+        icon={otpTarget === "email" ? Mail : Smartphone}
+        onClose={() => { setOtpTarget(null); setOtp(""); setOtpMessage(""); }}
+        footer={(
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => { setOtpTarget(null); setOtp(""); setOtpMessage(""); }} className="h-10 rounded-xl border border-[#D6DEEC] px-4 text-[12px] font-bold text-[#617492]">Cancel</button>
+            <button type="button" disabled={!otp.trim() || otpLoading} onClick={(event) => void verifyOtp(event)} className="h-10 rounded-xl bg-gradient-to-r from-[#0B1F4D] to-[#1D5BFF] px-4 text-[12px] font-bold text-white disabled:opacity-50">Verify OTP</button>
+          </div>
+        )}
+      >
+        <form onSubmit={(event) => void verifyOtp(event)} className="space-y-3">
+          <p className="text-[12px] text-[#617492]">Enter the OTP sent to {otpTarget === "email" ? form.authorizedRepresentative.officialEmail : form.authorizedRepresentative.mobileNumber}.</p>
+          <input inputMode="numeric" maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))} placeholder="000000" className="h-12 w-full rounded-xl border border-[#C9D7EF] px-4 text-center text-xl tracking-[0.55em]" />
+          {otpMessage && <p className="text-[11px] font-semibold text-[#40577A]">{otpMessage}</p>}
+        </form>
+      </Modal>
+    )}
+    </>
   );
 }
 
@@ -494,8 +1213,9 @@ function Security() {
             </ul>
           </div>
           <div className="flex justify-end gap-2">
+            <ForgotPasswordButton theme="orgAdmin" />
             <button type="button" onClick={cancelPasswordChange} className="h-10 rounded-lg border border-[#DCE6F7] bg-white px-4 text-[13px] font-bold text-[#40577A] transition hover:bg-[#F8FAFD]">Cancel</button>
-            <button type="button" onClick={changePassword} disabled={!canUpdatePassword} className={`flex h-10 items-center gap-2 rounded-lg px-4 text-[13px] font-bold transition ${canUpdatePassword ? "bg-[#1F63E8] text-white hover:bg-[#1850C0]" : "cursor-not-allowed bg-gray-300 text-gray-500"}`}><LockKeyhole size={15} />Update Password</button>
+            <button type="button" onClick={changePassword} disabled={!canUpdatePassword} className="password-submit-button employee-primary-action flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-bold transition"><LockKeyhole size={15} />Update Password</button>
           </div>
         </div>
       </Card>

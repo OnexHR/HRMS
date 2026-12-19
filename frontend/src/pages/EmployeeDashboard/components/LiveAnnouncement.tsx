@@ -71,12 +71,14 @@ const LiveAnnouncement: React.FC<{ announcement?: Announcement | null; loading?:
                 </div>
               </div>
             </div>
-            <div className="mt-4">
-              <AnnouncementReactions
-                announcement={announcement}
-                mode="employee"
-              />
-            </div>
+            {announcement.source !== "system-admin" && (
+              <div className="mt-4">
+                <AnnouncementReactions
+                  announcement={announcement}
+                  mode="employee"
+                />
+              </div>
+            )}
           </div>
         )}
       </div>

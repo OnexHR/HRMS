@@ -9,10 +9,14 @@ import logo from "../../assets/OnexHRLogo.png";
 import { Avatar, Donut, Pager } from "../ManagerDashboard/ui";
 import LeaveDatePicker from "../EmployeeDashboard/components/LeaveDatePicker";
 import { NAV, ORG_ROOT, SHORTCUTS, orgPath } from "./data";
-import { resolveActionActor, useOrg } from "./store";
+import { useOrg } from "./store";
 import UnifiedStatCard from "../../components/UnifiedStatCard";
 import StyledSelect from "../EmployeeDashboard/components/StyledSelect";
 import { useSidebarScroll } from "../../hooks/useSidebarScroll";
+import { readSessionIdentity } from "../../lib/sessionIdentity";
+import { getFounderDesignation } from "./designationUtils";
+import { useSynchronizedBadgeShine } from "./useSynchronizedBadgeShine";
+import { useGlobalNotifications } from "../../hooks/useGlobalNotifications";
 
 /* ---------- navigation ---------- */
 export function Sidebar() {
@@ -77,9 +81,64 @@ export function Sidebar() {
 /* ---------- top bar ---------- */
 export function Header() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const { data, nameOf } = useOrg();
-  const actor = React.useMemo(() => resolveActionActor(data), [data, pathname]);
+  const globalNotifications = useGlobalNotifications("Organization Admin");
+  const sessionIdentity = readSessionIdentity();
+  const identityName =
+    sessionIdentity.fullName ||
+    sessionIdentity.name ||
+    `${sessionIdentity.firstName ?? ""} ${sessionIdentity.lastName ?? ""}`.trim();
+  const usableIdentityName = ["organization", "organization admin"].includes(identityName.toLowerCase())
+    ? ""
+    : identityName;
+  const identityEmail = sessionIdentity.email?.toLowerCase();
+  const identityDesignation = sessionIdentity.designation || sessionIdentity.title || "";
+  const founderByEmail = Boolean(identityEmail && data.admin.email.toLowerCase() === identityEmail);
+  const founderByName = Boolean(
+    usableIdentityName && data.admin.name.toLowerCase() === usableIdentityName.toLowerCase(),
+  );
+  const sessionRole = (sessionIdentity.sourceRole || sessionIdentity.role)?.toLowerCase().replace(/[\s_-]+/g, "") || "";
+  const isFounderSession =
+    founderByEmail ||
+    founderByName ||
+    sessionRole.includes("founder") ||
+    identityDesignation.toLowerCase().includes("founder");
+  const isOrganizationAdminSession =
+    ["organizationadmin", "orgadmin", "cofounder"].includes(sessionRole);
+  const adminById = sessionIdentity.id
+    ? data.coFounders.find((admin) => admin.id === sessionIdentity.id)
+    : undefined;
+  const adminByDatabaseId = sessionIdentity._id
+    ? data.coFounders.find((admin) => admin.id === sessionIdentity._id)
+    : undefined;
+  const adminByEmail = identityEmail
+    ? data.coFounders.find((admin) => admin.email.toLowerCase() === identityEmail)
+    : undefined;
+  const adminByName = usableIdentityName
+    ? data.coFounders.find((admin) => admin.name.toLowerCase() === usableIdentityName.toLowerCase())
+    : undefined;
+  const userAddedAdmins = data.coFounders.filter((admin) => !admin.id.startsWith("COF-DEMO-"));
+  const currentOrganizationAdmin =
+    adminById ??
+    adminByDatabaseId ??
+    adminByEmail ??
+    adminByName ??
+    (isOrganizationAdminSession && userAddedAdmins.length === 1 ? userAddedAdmins[0] : undefined);
+  const activeProfile = isFounderSession || !currentOrganizationAdmin ? data.admin : currentOrganizationAdmin;
+  const organizationName =
+    sessionIdentity.organizationName ||
+    data.company.name ||
+    "Organization";
+  const adminDisplayName =
+    activeProfile.name ||
+    usableIdentityName ||
+    sessionIdentity.email?.split("@")[0] ||
+    organizationName;
+  const primaryDesignation = activeProfile === data.admin
+    ? getFounderDesignation(activeProfile.title, activeProfile.role)
+    : activeProfile.title || identityDesignation || "Organization Admin";
+  const secondaryDesignation = activeProfile.secondaryTitle || "";
+  const profileDesignation = [primaryDesignation, secondaryDesignation].filter(Boolean).join(" & ");
   const [query, setQuery] = React.useState("");
   const [openMenu, setOpenMenu] = React.useState<"search" | "notifications" | null>(null);
   const ref = React.useRef<HTMLElement>(null);
@@ -199,7 +258,7 @@ export function Header() {
                   </span>
                 </div>
                 <div className="max-h-[320px] overflow-y-auto">
-                  {pending.length === 0 && recentLeaveUpdates.length === 0 ? (
+                  {pending.length === 0 && recentLeaveUpdates.length === 0 && globalNotifications.length === 0 ? (
                     <p className="px-4 py-8 text-center text-xs text-slate-500">You're all caught up — no requests are waiting for you.</p>
                   ) : (
                     <>
@@ -226,6 +285,18 @@ export function Header() {
                           </span>
                         </button>
                       ))}
+                      {globalNotifications.map((notification) => (
+                        <div key={notification.id} className="flex items-start gap-3 border-b border-blue-50 px-4 py-3 last:border-0">
+                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-700"><Bell size={15} /></span>
+                          <span className="min-w-0">
+                            <span className="block text-xs font-bold text-[#14226B]">{notification.title}</span>
+                            <span className="mt-1 block whitespace-pre-wrap break-words text-[11px] text-slate-600">{notification.message}</span>
+                            <span className="mt-1 block text-[10px] text-slate-400">
+                              {new Date(notification.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                            </span>
+                          </span>
+                        </div>
+                      ))}
                     </>
                   )}
                 </div>
@@ -238,15 +309,15 @@ export function Header() {
             <span className="text-sm font-semibold text-[#14226B]">{formattedDate}</span>
           </div>
 
-          <div className="flex h-14 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-2.5 shadow-[0_8px_24px_rgba(37,70,170,0.12)]">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF] text-[#1D4ED8]">
+          <div className="flex min-h-14 items-center gap-2.5 rounded-2xl border border-blue-200 bg-white px-2.5 py-1.5 shadow-[0_8px_24px_rgba(37,70,170,0.12)]">
+            <div className="hms-avatar-glow flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E4ECFF] text-[#1D4ED8]">
               <UserRound size={20} />
             </div>
-            <div className="max-w-36 min-w-0 leading-tight">
-              <p className="truncate text-sm font-bold text-[#14226B]">{actor.name}</p>
-              <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-[#52658F]">
+            <div className="max-w-52 min-w-0 leading-tight">
+              <p className="truncate text-sm font-bold text-[#14226B]" title={adminDisplayName}>{adminDisplayName}</p>
+              <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-[11px] font-medium text-[#52658F]">
                 <ShieldCheck size={12} className="shrink-0 text-[#1D5BFF]" />
-                <span className="truncate">{actor.role}</span>
+                <span className="truncate">{profileDesignation}</span>
                 <span className="sr-only">Verified</span>
               </p>
             </div>
@@ -279,6 +350,7 @@ export function PageShell({ title, subtitle, icon: Icon, actions, children }: { 
 }
 
 export function RoleBadge({ label, icon: Icon, variant = "standard", hideIcon = false }: { label: string; icon: React.ElementType; variant?: "standard" | "founder" | "coFounder"; hideIcon?: boolean }) {
+  const shineStyle = useSynchronizedBadgeShine();
   const isFounder = variant === "founder";
   const isCoFounder = variant === "coFounder";
   const badgeClass = isFounder
@@ -292,7 +364,7 @@ export function RoleBadge({ label, icon: Icon, variant = "standard", hideIcon = 
       ? "org-cofounder-badge-icon"
       : "bg-white/20";
   return (
-    <span className={`relative inline-flex items-center gap-1.5 overflow-hidden rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] ring-1 ${badgeClass} ${hideIcon ? "justify-center text-center" : ""}`}>
+    <span style={shineStyle} className={`relative inline-flex items-center gap-1.5 overflow-hidden rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] ring-1 ${badgeClass} ${hideIcon ? "justify-center text-center" : ""}`}>
       {!hideIcon && (
         <span className={`relative z-[1] flex h-5 w-5 items-center justify-center rounded-full ${iconClass}`}>
           <Icon size={12} strokeWidth={2.4} />
@@ -396,7 +468,7 @@ export function FilterRow({ search, filters = [], right }: { search?: { value: s
 
 export type Column<T> = { label: string; render: (row: T) => React.ReactNode; className?: string };
 /** Table in the manager style with built-in paging. `empty` must say why nothing shows. */
-export function DataTable<T>({ rows, columns, rowKey, empty, pageSize = 8, noun = "records", maxHeight, scrollAll = false }: { rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string; empty: string; pageSize?: number; noun?: string; maxHeight?: string; scrollAll?: boolean }) {
+export function DataTable<T>({ rows, columns, rowKey, empty, pageSize = 8, noun = "records", maxHeight, scrollAll = false, bodyTextClassName = "" }: { rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string; empty: string; pageSize?: number; noun?: string; maxHeight?: string; scrollAll?: boolean; bodyTextClassName?: string }) {
   const [page, setPage] = React.useState(1);
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const current = Math.min(page, pages);
@@ -425,7 +497,7 @@ export function DataTable<T>({ rows, columns, rowKey, empty, pageSize = 8, noun 
             <td
               key={column.label || index}
               data-label={column.label}
-              className={`break-words px-1.5 py-2 align-middle [overflow-wrap:anywhere] sm:px-2 sm:py-3 ${column.className ?? ""}`}
+              className={`break-words px-1.5 py-2 align-middle [overflow-wrap:anywhere] sm:px-2 sm:py-3 ${bodyTextClassName} ${column.className ?? ""}`}
             >
               {column.render(row)}
             </td>
@@ -446,8 +518,8 @@ export function DataTable<T>({ rows, columns, rowKey, empty, pageSize = 8, noun 
     <>
       {scrollAll ? (
         <div className="mt-4 min-w-0 overflow-hidden rounded-xl border border-[#DCE6F7] bg-white">
-          <div className="bg-gradient-to-r from-[#E6EEFF] via-[#F1F5FF] to-[#E6EEFF]">
-            <table className={tableClassName} style={{ width: "calc(100% - 10px)" }}>
+          <div className="org-table-header-gutter bg-gradient-to-r from-[#E6EEFF] via-[#F1F5FF] to-[#E6EEFF]">
+            <table className={tableClassName}>
               {header}
             </table>
           </div>
@@ -567,7 +639,7 @@ export function SmallButton({ onClick, children, tone = "blue", disabled, classN
 }
 
 /* ---------- forms + modal ---------- */
-export function Modal({ title, icon: Icon, onClose, children, footer, wide, xl, large }: { title: string; icon?: React.ElementType; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean; xl?: boolean; large?: boolean }) {
+export function Modal({ title, icon: Icon, onClose, children, footer, wide, xl, large, noScroll, boundaryRef }: { title: string; icon?: React.ElementType; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean; xl?: boolean; large?: boolean; noScroll?: boolean; boundaryRef?: React.RefObject<HTMLElement | null> }) {
   React.useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -581,6 +653,7 @@ export function Modal({ title, icon: Icon, onClose, children, footer, wide, xl, 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onMouseDown={onClose}>
       <section
+        ref={boundaryRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -596,7 +669,7 @@ export function Modal({ title, icon: Icon, onClose, children, footer, wide, xl, 
             )}
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-100">Organization Admin</p>
-              <h2 className="mt-0.5 truncate text-lg font-extrabold tracking-tight sm:text-xl">{title}</h2>
+              <h2 className="mt-0.5 truncate text-lg font-extrabold tracking-tight">{title}</h2>
             </div>
           </div>
           <button
@@ -608,7 +681,7 @@ export function Modal({ title, icon: Icon, onClose, children, footer, wide, xl, 
             <X size={18} />
           </button>
         </header>
-        <div className="min-h-0 overflow-y-auto bg-[#F5F7FF] px-5 py-4 [scrollbar-color:#C9D8F0_transparent] [scrollbar-width:thin]">{children}</div>
+        <div className={`min-h-0 bg-[#F5F7FF] px-5 py-4 ${noScroll ? "overflow-hidden" : "overflow-y-auto [scrollbar-color:#C9D8F0_transparent] [scrollbar-width:thin]"}`}>{children}</div>
         {footer && <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-[#EAF0F8] bg-white px-5 py-3">{footer}</div>}
       </section>
     </div>,
@@ -641,8 +714,8 @@ function FieldShell({ label, error, hint, children, className = "" }: { label: s
     </label>
   );
 }
-export function TextField({ label, value, onChange, error, hint, type = "text", placeholder, className }: { label: string; value: string; onChange: (v: string) => void; error?: string; hint?: string; type?: string; placeholder?: string; className?: string }) {
-  return <FieldShell label={label} error={error} hint={hint} className={className}>{type === "date" ? <LeaveDatePicker value={value} onChange={onChange} label={label} /> : <input type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} className={inputCls(error)} />}</FieldShell>;
+export function TextField({ label, value, onChange, error, hint, type = "text", placeholder, className, inputClassName = "", disabled = false }: { label: string; value: string; onChange: (v: string) => void; error?: string; hint?: string; type?: string; placeholder?: string; className?: string; inputClassName?: string; disabled?: boolean }) {
+  return <FieldShell label={label} error={error} hint={hint} className={className}>{type === "date" ? <LeaveDatePicker value={value} onChange={onChange} label={label} /> : <input type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} disabled={disabled} className={`${inputCls(error)} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 ${inputClassName}`} />}</FieldShell>;
 }
 export function SelectField({ label, value, onChange, options, error, className }: { label: string; value: string; onChange: (v: string) => void; options: string[]; error?: string; className?: string }) {
   return (
@@ -651,8 +724,8 @@ export function SelectField({ label, value, onChange, options, error, className 
     </FieldShell>
   );
 }
-export function TextAreaField({ label, value, onChange, error, placeholder, className }: { label: string; value: string; onChange: (v: string) => void; error?: string; placeholder?: string; className?: string }) {
-  return <FieldShell label={label} error={error} className={className}><textarea rows={4} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} className={`${inputCls(error)} h-auto resize-none py-2.5`} /></FieldShell>;
+export function TextAreaField({ label, value, onChange, error, placeholder, className, rows = 4 }: { label: string; value: string; onChange: (v: string) => void; error?: string; placeholder?: string; className?: string; rows?: number }) {
+  return <FieldShell label={label} error={error} className={className}><textarea rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-invalid={Boolean(error)} className={`${inputCls(error)} h-auto resize-none py-2.5`} /></FieldShell>;
 }
 
 /** Switch row (ManagerDashboard/Profile.tsx NotificationToggle). */

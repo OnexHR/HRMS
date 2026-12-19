@@ -9,8 +9,10 @@ import employeeApi from "../../../lib/employeeApi";
 import {
   ANNOUNCEMENT_POSTS_CHANGED_EVENT,
   ANNOUNCEMENT_POSTS_STORAGE_KEY,
+  isAnnouncementForRole,
   readAnnouncementPosts,
 } from "../../../lib/announcementPosts";
+import { readSessionIdentity } from "../../../lib/sessionIdentity";
 
 // Turns whatever the API sends into the shape the two components use.
 // If your backend names a field differently, adjust it here only.
@@ -44,21 +46,31 @@ const normalise = (value: unknown): Announcement => {
     publishedAt,
     expiresAt,
     expired: status === "expired" || (!Number.isNaN(expiresMs) && expiresMs < Date.now()),
+    source:
+      value.source === "system-admin" || value.source === "hr-admin"
+        ? value.source
+        : undefined,
   };
 };
 
-const withSharedAnnouncements = (announcements: Announcement[]) => {
+const withSharedAnnouncements = (announcements: Announcement[], role: string) => {
   const merged = [...announcements];
   const sharedAnnouncements = (readAnnouncementPosts() ?? [])
     .filter(
       (announcement) =>
-        announcement.status === "Published" || announcement.status === "Expired",
+        (announcement.status === "Published" ||
+          announcement.status === "Expired" ||
+          (announcement.status === "Scheduled" &&
+            Date.parse(announcement.scheduledAt ?? announcement.date) <= Date.now())) &&
+        isAnnouncementForRole(announcement.audience, role, announcement.demo),
     )
     .map((announcement) => ({
       ...normalise({
         ...announcement,
         id: String(announcement.id),
         publishedAt: announcement.date,
+        expiresAt: announcement.expiresAt,
+        source: announcement.source,
       }),
       sharedPost: true,
     }));
@@ -153,6 +165,8 @@ const DEMO_ANNOUNCEMENTS: Announcement[] = [
 const Announcements: React.FC<{ managerMode?: boolean }> = ({ managerMode = false }) => {
   const [items, setItems] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
+  const identity = readSessionIdentity();
+  const audienceRole = managerMode ? "manager" : identity.sourceRole || identity.role || "employee";
 
   useEffect(() => {
     let mounted = true;
@@ -164,12 +178,12 @@ const Announcements: React.FC<{ managerMode?: boolean }> = ({ managerMode = fals
         if (!Array.isArray(list)) {
           throw new Error("Announcements API returned an invalid response.");
         }
-        if (mounted) setItems(withSharedAnnouncements(list.map(normalise)));
+        if (mounted) setItems(withSharedAnnouncements(list.map(normalise), audienceRole));
       })
       .catch((loadError: unknown) => {
         if (!mounted) return;
         console.error("Could not load announcements from the API; showing sample announcements.", loadError);
-        setItems(withSharedAnnouncements(DEMO_ANNOUNCEMENTS));
+        setItems(withSharedAnnouncements(DEMO_ANNOUNCEMENTS, audienceRole));
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -178,13 +192,22 @@ const Announcements: React.FC<{ managerMode?: boolean }> = ({ managerMode = fals
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [audienceRole]);
 
   useEffect(() => {
+    const timer = window.setInterval(() => {
+      setItems((current) =>
+        withSharedAnnouncements(
+          current.filter((announcement) => !announcement.sharedPost),
+          audienceRole,
+        ),
+      );
+    }, 60_000);
     const refreshSharedAnnouncements = () => {
       setItems((current) =>
         withSharedAnnouncements(
           current.filter((announcement) => !announcement.sharedPost),
+          audienceRole,
         ),
       );
     };
@@ -205,8 +228,9 @@ const Announcements: React.FC<{ managerMode?: boolean }> = ({ managerMode = fals
         refreshSharedAnnouncements,
       );
       window.removeEventListener("storage", refreshForStorage);
+      window.clearInterval(timer);
     };
-  }, []);
+  }, [audienceRole]);
 
   // Newest active announcement is the "current" one.
   const current = useMemo(() => {

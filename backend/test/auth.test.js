@@ -14,6 +14,8 @@ process.env.DEMO_EMPLOYEE_ID = 'employee.test'
 process.env.DEMO_EMPLOYEE_PASSWORD = 'employee-test-password'
 process.env.ORGANIZATION_ID = 'test-organization'
 process.env.DEMO_EMPLOYEE_CODE = 'EMP001'
+process.env.DEMO_SYSTEMADMIN_ID = 'owner@example.test'
+process.env.DEMO_SYSTEMADMIN_PASSWORD = 'platform-owner-password'
 
 const { app } = await import('../src/app.js')
 
@@ -95,6 +97,53 @@ test('invalid demo credentials are rejected without identifying the account', as
 
   assert.equal(response.status, 401)
   assert.equal(result.error.message, 'Invalid identifier or password.')
+})
+
+test('System Admin authentication is separate from organization admin access', async () => {
+  const loginResponse = await fetch(`${apiRoot}/system-admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'owner@example.test', password: 'platform-owner-password' }),
+  })
+  assert.equal(loginResponse.status, 200)
+  const loginResult = await loginResponse.json()
+  const platformClaims = jwt.verify(loginResult.data.accessToken, process.env.JWT_SECRET)
+  assert.equal(platformClaims.role, 'SYSTEM_ADMIN')
+  assert.equal(platformClaims.scope, 'platform')
+  assert.equal('organizationId' in platformClaims, false)
+
+  const wrongPasswordResponse = await fetch(`${apiRoot}/system-admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'owner@example.test', password: 'wrong-password' }),
+  })
+  assert.equal(wrongPasswordResponse.status, 401)
+
+  const organizationAdminToken = jwt.sign(
+    { role: 'admin', organizationId: 'test-organization' },
+    process.env.JWT_SECRET,
+    { subject: 'admin.test' },
+  )
+  const deniedResponse = await fetch(`${apiRoot}/system-admin/overview`, {
+    headers: { Authorization: `Bearer ${organizationAdminToken}` },
+  })
+  assert.equal(deniedResponse.status, 403)
+
+  const unscopedSystemAdminToken = jwt.sign(
+    { role: 'SYSTEM_ADMIN' },
+    process.env.JWT_SECRET,
+    { subject: 'owner@example.test' },
+  )
+  const deniedUnscopedResponse = await fetch(`${apiRoot}/system-admin/overview`, {
+    headers: { Authorization: `Bearer ${unscopedSystemAdminToken}` },
+  })
+  assert.equal(deniedUnscopedResponse.status, 403)
+
+  const unavailableDataResponse = await fetch(`${apiRoot}/system-admin/overview`, {
+    headers: { Authorization: `Bearer ${loginResult.data.accessToken}` },
+  })
+  assert.equal(unavailableDataResponse.status, 503)
+  assert.equal((await unavailableDataResponse.json()).error.code, 'DATABASE_UNAVAILABLE')
 })
 
 test('CORS preflight allows local Vite origins on alternate ports', async () => {

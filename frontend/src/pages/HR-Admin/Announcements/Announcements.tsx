@@ -37,7 +37,7 @@ const getTodayDate = () => {
 
 const Announcements: React.FC = () => {
   const [announcements, setAnnouncements] = useState(
-    () => readAnnouncementPosts() ?? initialAnnouncements,
+    () => (readAnnouncementPosts() ?? initialAnnouncements).filter((post) => !("demo" in post && post.demo)),
   );
   const [drafts, setDrafts] = useState(initialDraftAnnouncements);
   const [scheduledItems, setScheduledItems] = useState(
@@ -50,7 +50,11 @@ const Announcements: React.FC = () => {
     useState<AnnouncementReviewSource | null>(null);
 
   useEffect(() => {
-    saveAnnouncementPosts(announcements);
+    const savedPosts = readAnnouncementPosts() ?? [];
+    saveAnnouncementPosts([
+      ...announcements,
+      ...savedPosts.filter((post) => post.demo),
+    ]);
   }, [announcements]);
 
   const upsertAnnouncement = (announcement: Announcement) => {
