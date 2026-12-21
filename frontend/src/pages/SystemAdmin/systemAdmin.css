@@ -13797,10 +13797,10 @@
 }
 
 .sa-platform-analytics-page > .sa-platform-analytics-grid {
-  padding: 14px;
-  border: 1.2px solid #e98549;
-  border-radius: 18px;
-  background: #1b1917;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .sa-platform-analytics-page .sa-platform-analytics-card {

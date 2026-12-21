@@ -42,6 +42,7 @@ import EmployeeManagement from "../HR-Admin/EmployeeManagement/EmployeeManagemen
 import EmployeeSalaryPage from "../EmployeeDashboard/Sections/EmployeeSalaryPage";
 import EmployeeTeam from "../EmployeeDashboard/Sections/EmployeeTeam";
 import Worklist from "./Worklist";
+import HelpSupport from "../HR-Admin/HelpSupport";
 
 function formatLeaveDate(value: string) {
   return fmtDate(value.slice(0, 10), false);
@@ -350,6 +351,7 @@ const ManagerDashboard: React.FC = () => {
   const isDashboardPage = managerPath === "/manager";
   const isWorklistPage = managerPath === "/manager/worklist";
   const isAssignTaskPage = managerPath === "/manager/assign-task";
+  const isHelpSupportPage = managerPath === "/manager/help-support";
   const isKnownManagerRoute = [
     isEmployeeManagementPage,
     isMyTeamPage,
@@ -369,14 +371,8 @@ const ManagerDashboard: React.FC = () => {
     isDashboardPage,
     isWorklistPage,
     isAssignTaskPage,
-    managerPath === "/manager/help-support",
+    isHelpSupportPage,
   ].some(Boolean);
-
-  React.useEffect(() => {
-    if (managerPath === "/manager/help-support") {
-      navigate("/manager", { replace: true });
-    }
-  }, [managerPath, navigate]);
 
   const [dashboard, setDashboard] = React.useState<ManagerDashboardData | null>(null);
   const [stats, setStats] = React.useState<TeamAttendanceStats | null>(null);
@@ -491,6 +487,8 @@ const ManagerDashboard: React.FC = () => {
   const dash = loading || !hasAttendanceData;
   const activeSidebarItem = isAssignTaskPage
     ? "assign-task"
+    : isHelpSupportPage
+      ? "help-support"
     : isEmployeeManagementPage
       ? "employee-management"
     : isWorklistPage
@@ -534,6 +532,10 @@ const ManagerDashboard: React.FC = () => {
           <Worklist />
         ) : isAssignTaskPage ? (
           <AssignTask />
+        ) : isHelpSupportPage ? (
+          <div className="flex-1 p-4 pt-5 sm:p-6">
+            <HelpSupport role="manager" />
+          </div>
         ) : isMyTeamPage ? (
           <EmployeeTeam managerMode />
         ) : isSalaryPage ? (

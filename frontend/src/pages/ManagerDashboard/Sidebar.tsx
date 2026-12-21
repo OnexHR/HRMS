@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Clock3,
+  CircleHelp,
   LayoutDashboard,
   LogOut,
   Megaphone,
@@ -44,6 +45,7 @@ type SidebarProps = {
     | "manage-shifts"
     | "goals"
     | "announcements"
+    | "help-support"
     | "profile"
     | "settings";
 };
@@ -74,6 +76,7 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
     { id: "manage-shifts", label: "Manage Shifts", icon: Clock3, to: "/manager/manage-shifts" },
     { id: "profile", label: "Profile", icon: UserRound, to: "/manager/profile" },
     { id: "settings", label: "Settings", icon: Settings, to: "/manager/settings" },
+    { id: "help-support", label: "Help & Support", icon: CircleHelp, to: "/manager/help-support" },
   ] as const;
   const activeAliases: Record<string, string[]> = {
     "team-attendance": ["manage-shifts"],

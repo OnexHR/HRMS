@@ -29,6 +29,7 @@ const PAGES: Record<string, React.LazyExoticComponent<React.FC>> = {
   roles: lazy(() => import("./Roles")),
   profile: lazy(() => import("./OrgProfile")),
   settings: lazy(() => import("./Settings")),
+  "help-support": lazy(() => import("./OrgHelpSupport")),
 };
 
 function PageLoading() {

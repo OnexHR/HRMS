@@ -14,6 +14,7 @@ import {
   CalendarDays,
   ClipboardList,
   LayoutDashboard,
+  LifeBuoy,
   ListChecks,
   Megaphone,
   PartyPopper,
@@ -50,6 +51,7 @@ export const NAV: NavItem[] = [
   { path: "roles", label: "Roles & Permissions", icon: ShieldCheck, description: "Who can do what" },
   { path: "profile", label: "Profile", icon: UserRound, description: "Organization founder profile and contact details" },
   { path: "settings", label: "Settings", icon: Settings, description: "Organization preferences, billing, security and help" },
+  { path: "help-support", label: "Help & Support", icon: LifeBuoy, description: "Organization support and frequently asked questions" },
 ];
 /** Deep links that live inside a page's tabs, so the header search can find them. */
 export const SHORTCUTS: Array<{ label: string; description: string; to: string; icon: LucideIcon }> = [
