@@ -19,6 +19,8 @@ import {
   Users,
   Wallet,
   WalletCards,
+  Menu,
+  X,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useEmployeeAuth } from '../../contexts/EmployeeAuthContext'
@@ -42,7 +44,6 @@ const menuItems = [
   { name: 'Payroll & Compensation', icon: Wallet, path: '/admin/payroll' },
   { name: 'My Salary', icon: WalletCards, path: '/admin/salary' },
   { name: 'Leave Request', icon: CalendarPlus, path: '/admin/leave-request' },
-  { name: 'Help & Support', icon: CircleHelp, path: '/admin/help-support' },
   { name: 'Profile', icon: UserRound, path: '/admin/profile' },
   { name: 'Settings', icon: Settings, path: '/admin/settings' },
   { name: 'Help & Support', icon: CircleHelp, path: '/admin/help-support' },
@@ -53,16 +54,31 @@ const AdminSidebar: React.FC = () => {
   const { logout } = useAuth()
   const { logout: employeeLogout } = useEmployeeAuth()
   const navRef = React.useRef<HTMLElement | null>(null)
+  const [mobileOpen, setMobileOpen] = React.useState(false)
   useSidebarScroll('admin', navRef)
 
   const handleLogout = () => {
+    setMobileOpen(false)
     employeeLogout()
     logout()
     navigate('/')
   }
 
   return (
-    <aside className="admin-sidebar fixed left-0 top-0 z-30 flex h-screen w-60 min-w-[15rem] shrink-0 flex-col overflow-hidden overscroll-none rounded-r-xl border-r border-blue-950/20 bg-gradient-to-b from-[#0B1F4D] via-[#123A85] to-[#1D4ED8] text-white shadow-lg">
+    <>
+      {mobileOpen && (
+        <button type="button" aria-label="Close admin navigation" onClick={() => setMobileOpen(false)} className="admin-mobile-nav-backdrop" />
+      )}
+      <button
+        type="button"
+        aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+        aria-expanded={mobileOpen}
+        onClick={() => setMobileOpen((open) => !open)}
+        className="admin-mobile-nav-toggle"
+      >
+        {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+      </button>
+    <aside className={`admin-sidebar fixed left-0 top-0 z-30 flex h-screen w-60 min-w-[15rem] shrink-0 flex-col overflow-hidden overscroll-none rounded-r-xl border-r border-blue-950/20 bg-gradient-to-b from-[#0B1F4D] via-[#123A85] to-[#1D4ED8] text-white shadow-lg${mobileOpen ? " admin-mobile-nav-open" : ""}`}>
       <div className="flex h-24 shrink-0 items-center justify-center px-5">
         <div className="employee-sidebar-logo translate-y-3">
           <Link to="/" className="relative z-10 flex h-full w-full items-center justify-center">
@@ -87,6 +103,7 @@ const AdminSidebar: React.FC = () => {
               key={item.path}
               to={item.path}
               end={item.end}
+              onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
                 `flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[15px] transition ${
                   isActive
@@ -113,6 +130,7 @@ const AdminSidebar: React.FC = () => {
         </button>
       </div>
     </aside>
+    </>
   )
 }
 

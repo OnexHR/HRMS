@@ -10,6 +10,7 @@ import Announcements from "./pages/EmployeeDashboard/Sections/Announcements";
 import Holidays from "./pages/EmployeeDashboard/Sections/Holidays";
 import EmployeeSalaryPage from "./pages/EmployeeDashboard/Sections/EmployeeSalaryPage";
 import EmployeeTeam from "./pages/EmployeeDashboard/Sections/EmployeeTeam";
+import EmployeeHelpSupport from "./pages/EmployeeDashboard/Sections/EmployeeHelpSupport";
 import ManagerDashboard from "./pages/ManagerDashboard/ManagerDashboard";
 import AdminDashboard from "./pages/HR-Admin/AdminDashboard/AdminDashboard";
 import EventBannerOverlay from "./components/EventBannerOverlay";
@@ -159,6 +160,7 @@ function App() {
         <Route path="/employee/announcements" element={<EmployeePanel><RequireSignIn><Announcements /></RequireSignIn></EmployeePanel>} />
         <Route path="/employee/holidays" element={<EmployeePanel><RequireSignIn><Holidays /></RequireSignIn></EmployeePanel>} />
         <Route path="/employee/salary" element={<EmployeePanel><RequireSignIn><EmployeeSalaryPage /></RequireSignIn></EmployeePanel>} />
+        <Route path="/employee/help-support" element={<EmployeePanel><RequireSignIn><EmployeeHelpSupport /></RequireSignIn></EmployeePanel>} />
         <Route path="/employee/*" element={<RequireSignIn><Navigate to="/error404-not-found" replace /></RequireSignIn>} />
         <Route path="/manager/*" element={<RequireManager><ManagerDashboard /></RequireManager>} />
         <Route path="/admin/*" element={<AdminDashboard />} />

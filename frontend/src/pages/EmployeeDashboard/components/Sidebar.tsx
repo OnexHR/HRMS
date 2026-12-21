@@ -10,7 +10,10 @@ import {
   Wallet,
   UserRound,
   Settings,
+  CircleHelp,
   LogOut,
+  Menu,
+  X,
 } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useEmployeeAuth } from "../../../contexts/EmployeeAuthContext";
@@ -26,6 +29,7 @@ type SidebarProps = {
     | "holidays"
     | "announcements"
     | "salary"
+    | "help-support"
     | "profile"
     | "settings";
 };
@@ -35,6 +39,7 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
   const { logout } = useAuth();
   const { logout: employeeLogout } = useEmployeeAuth();
   const navRef = React.useRef<HTMLElement | null>(null);
+  const [mobileOpen, setMobileOpen] = React.useState(false);
   useSidebarScroll("employee", navRef);
 
   const navItems = [
@@ -92,17 +97,37 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
       icon: Settings,
       to: "/employee/settings",
     },
+    {
+      id: "help-support",
+      label: "Help & Support",
+      icon: CircleHelp,
+      to: "/employee/help-support",
+    },
   ] as const;
 
   const handleLogout = () => {
+    setMobileOpen(false);
     employeeLogout();
     logout();
     navigate("/");
   };
 
   return (
+    <>
+      {mobileOpen && (
+        <button type="button" aria-label="Close employee navigation" onClick={() => setMobileOpen(false)} className="employee-mobile-nav-backdrop" />
+      )}
+      <button
+        type="button"
+        aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+        aria-expanded={mobileOpen}
+        onClick={() => setMobileOpen((open) => !open)}
+        className="employee-mobile-nav-toggle"
+      >
+        {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+      </button>
     <aside
-      className="fixed left-0 top-0 z-30 flex h-screen w-60 min-w-[15rem] shrink-0 flex-col overflow-hidden overscroll-none rounded-r-xl border-r border-blue-950/20 bg-gradient-to-b from-[#0B1F4D] via-[#123A85] to-[#1D4ED8] text-white shadow-lg"
+      className={`employee-mobile-sidebar fixed left-0 top-0 z-30 flex h-screen w-60 min-w-[15rem] shrink-0 flex-col overflow-hidden overscroll-none rounded-r-xl border-r border-blue-950/20 bg-gradient-to-b from-[#0B1F4D] via-[#123A85] to-[#1D4ED8] text-white shadow-lg${mobileOpen ? " employee-mobile-nav-open" : ""}`}
     >
       <div className="flex h-24 shrink-0 items-center justify-center px-5">
         <div className="flex min-w-0 items-center justify-center">
@@ -133,6 +158,7 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
             <Link
               key={item.id}
               to={item.to}
+              onClick={() => setMobileOpen(false)}
               aria-current={isActive ? "page" : undefined}
               className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-[15px] transition ${
                 isActive
@@ -158,6 +184,7 @@ const Sidebar: React.FC<SidebarProps> = ({ active = "dashboard" }) => {
         </button>
       </div>
     </aside>
+    </>
   );
 };
 

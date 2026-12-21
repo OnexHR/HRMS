@@ -1,5 +1,23 @@
 @import 'tailwindcss';
 
+html,
+body,
+#root {
+  min-width: 0;
+  min-height: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
 html:has([aria-modal="true"]),
 body:has([aria-modal="true"]) {
   overflow: hidden !important;
@@ -412,6 +430,13 @@ body:has([aria-modal="true"]) {
   display: none;
 }
 
+.employee-mobile-nav-toggle,
+.employee-mobile-nav-backdrop,
+.admin-mobile-nav-toggle,
+.admin-mobile-nav-backdrop {
+  display: none;
+}
+
 @media (max-width: 767px) {
   .manager-panel > aside {
     z-index: 60;
@@ -468,6 +493,90 @@ body:has([aria-modal="true"]) {
 
   .manager-panel main .p-6 {
     padding: 1rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .employee-panel > aside.employee-mobile-sidebar,
+  .admin-workspace > aside.admin-sidebar {
+    z-index: 60;
+    width: min(17rem, 86vw);
+    min-width: 0;
+    border-radius: 0 1rem 1rem 0;
+    transform: translateX(-105%);
+    transition: transform 200ms ease;
+  }
+
+  .employee-panel > aside.employee-mobile-sidebar.employee-mobile-nav-open,
+  .admin-workspace > aside.admin-sidebar.admin-mobile-nav-open {
+    transform: translateX(0);
+  }
+
+  .employee-mobile-nav-toggle,
+  .admin-mobile-nav-toggle {
+    position: fixed;
+    top: 0.8rem;
+    left: 0.75rem;
+    z-index: 70;
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border: 1px solid #c9d8f4;
+    border-radius: 0.85rem;
+    background: white;
+    color: #123a85;
+    box-shadow: 0 6px 18px rgba(18, 58, 133, 0.16);
+  }
+
+  .employee-mobile-nav-backdrop,
+  .admin-mobile-nav-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    display: block;
+    border: 0;
+    background: rgba(7, 21, 51, 0.42);
+    backdrop-filter: blur(2px);
+  }
+
+  .employee-panel > main,
+  .admin-workspace > main {
+    margin-left: 0 !important;
+  }
+
+  .employee-panel > main > header,
+  .admin-workspace > main > header {
+    padding-right: 1rem !important;
+    padding-left: 4.25rem !important;
+  }
+
+  .admin-page-banner,
+  .employee-panel [class*="rounded-2xl"] {
+    max-width: 100%;
+  }
+
+  .admin-page-banner {
+    min-height: 5.75rem;
+    padding: 0.9rem 1rem;
+  }
+
+  .admin-page-banner h1 {
+    font-size: 1.35rem;
+  }
+
+  .employee-panel main,
+  .manager-panel main,
+  .admin-workspace main,
+  .org-dashboard main {
+    min-width: 0;
+  }
+
+  .employee-panel main [class*="grid-cols-"],
+  .manager-panel main [class*="grid-cols-"],
+  .admin-workspace main [class*="grid-cols-"],
+  .org-dashboard main [class*="grid-cols-"] {
+    min-width: 0;
   }
 }
 
